@@ -1,0 +1,45 @@
+[versions]
+kotlin = "2.3.10"
+kord = "0.18.0-SNAPSHOT"
+kotlinx-coroutines = "1.10.2"
+dotenv = "6.5.1"
+clash-api = "5.1.5"
+koin-bom = "4.1.1"
+postgresql = "42.7.10"
+hikaricp = "7.0.2"
+exposed = "1.0.0"
+ktor = "3.4.0"
+jsoup = "1.22.1"
+logback = "1.5.32"
+h2 = "2.4.240"
+mockk = "1.14.9"
+
+[libraries]
+kord-core = { group = "dev.kord", name = "kord-core", version.ref = "kord" }
+kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
+kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "kotlinx-coroutines" }
+dotenv-kotlin = { group = "io.github.cdimascio", name = "dotenv-kotlin", version.ref = "dotenv" }
+clash-api = { group = "io.github.lycoon", name = "clash-api", version.ref = "clash-api" }
+koin-bom = { module = "io.insert-koin:koin-bom", version.ref = "koin-bom" }
+koin-core = { group = "io.insert-koin", name = "koin-core" }
+koin-test = { module = "io.insert-koin:koin-test" }
+postgresql = { group = "org.postgresql", name = "postgresql", version.ref = "postgresql" }
+hikaricp = { group = "com.zaxxer", name = "HikariCP", version.ref = "hikaricp" }
+exposed-core = { group = "org.jetbrains.exposed", name = "exposed-core", version.ref = "exposed" }
+exposed-dao = { group = "org.jetbrains.exposed", name = "exposed-dao", version.ref = "exposed" }
+exposed-jdbc = { group = "org.jetbrains.exposed", name = "exposed-jdbc", version.ref = "exposed" }
+exposed-r2dbc = { group = "org.jetbrains.exposed", name = "exposed-r2dbc", version.ref = "exposed" }
+exposed-java-time = { group = "org.jetbrains.exposed", name = "exposed-java-time", version.ref = "exposed" }
+ktor-client-core = { group = "io.ktor", name = "ktor-client-core", version.ref = "ktor" }
+ktor-client-cio = { group = "io.ktor", name = "ktor-client-cio", version.ref = "ktor" }
+jsoup = { group = "org.jsoup", name = "jsoup", version.ref = "jsoup" }
+logback-classic = { group = "ch.qos.logback", name = "logback-classic", version.ref = "logback" }
+h2 = { group = "com.h2database", name = "h2", version.ref = "h2" }
+mockk = { group = "io.mockk", name = "mockk", version.ref = "mockk" }
+
+[bundles]
+exposed = ["exposed-core", "exposed-dao", "exposed-jdbc", "exposed-r2dbc", "exposed-java-time"]
+ktor-client = ["ktor-client-core", "ktor-client-cio"]
+
+[plugins]
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }

@@ -1,0 +1,54 @@
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
+
+plugins {
+    alias(libs.plugins.kotlin.jvm)
+}
+
+group = "com.jimmy"
+version = "1.0-SNAPSHOT"
+
+repositories {
+    mavenCentral()
+    maven("https://snapshots.kord.dev/")
+}
+
+dependencies {
+    implementation(libs.kord.core)
+
+    implementation(libs.kotlinx.coroutines.core)
+    implementation(libs.dotenv.kotlin)
+    implementation(libs.clash.api)
+    implementation(platform(libs.koin.bom))
+    implementation(libs.koin.core)
+
+    implementation(libs.postgresql)
+    implementation(libs.hikaricp)
+
+    implementation(libs.bundles.exposed)
+
+    implementation(libs.bundles.ktor.client)
+    implementation(libs.jsoup)
+
+    implementation(libs.logback.classic)
+
+    testImplementation(kotlin("test"))
+    testImplementation(libs.h2)
+    testImplementation(libs.mockk)
+    testImplementation(libs.kotlinx.coroutines.test)
+}
+
+tasks.test {
+    useJUnitPlatform()
+}
+
+kotlin {
+    jvmToolchain(19)
+    compilerOptions{
+    }
+}
+val compileKotlin: KotlinCompile by tasks
+compileKotlin.compilerOptions {
+    freeCompilerArgs.add("-Xcontext-parameters")
+    freeCompilerArgs.add("-Xreturn-value-checker=full")
+    freeCompilerArgs.add("-Xcontext-sensitive-resolution")
+}
