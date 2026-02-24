@@ -79,6 +79,7 @@ val allEmoji = mutableSetOf(
     Emoji(1380163647397040280UL, "th15", false),
     Emoji(1380163662907576463UL, "th16", false),
     Emoji(1380163679928061972UL, "th17", false),
+    Emoji(1475804836799844476UL, "th18", false),
     Emoji(1380164427655020674UL, "cgman", false),
     Emoji(1380166010912509972UL, "arrowb", true),
     Emoji(1380166027735994378UL, "divider", true),

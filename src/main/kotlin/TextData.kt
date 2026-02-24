@@ -299,8 +299,8 @@ fun reqsInjection(thLevel: Int, list: List<Boolean>? = null): String {
         return injectEmoji(message)
     }
 
-    val neg = if (thLevel !in 13..17) "<[redcross]>" else ""
-    for (th in 13..17) {
+    val neg = if (thLevel !in 13..18) "<[redcross]>" else ""
+    for (th in 13..18) {
         val regex = Regex("TH$th(?!\\s*<[greentick|redcross]*>)") // optional: avoid re-replacing
         message = message.replace(regex, if (thLevel == th) "TH$th <[greentick]>" else "TH$th $neg")
     }
