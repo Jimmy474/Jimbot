@@ -1,23 +1,5 @@
 package com.jimmy
 
-data class JimbotCommand(
-    val commandType: CommandType,
-    val commands: List<JimbotSubCommand>,
-    val validators: List<Validator> = emptyList(),
-) {
-    val description: String get() = commandType.description
-}
-
-data class JimbotSubCommand(
-    val subCommandType: SubCommandType,
-    val arguments: List<Argument> = emptyList(),
-    val subValidators: List<Validator> = emptyList(),
-){
-    val description: String get() = subCommandType.description
-    fun getCommand(): String = "/${subCommandType.n}"
-    val syntax = "/${subCommandType.n} " + arguments.joinToString(" ") { it.syntax }
-}
-
 data class Argument(
     val type: ArgumentType,
     val optional: Boolean = true,
@@ -86,6 +68,8 @@ enum class SubCommandType(val description: String) {
     Staff("Assigns User Staff Role Of Selected Clan"),
     UnStaff("Removes User From All Clans Staff Role"),
     NewClan("Creates A New Clan And Associated Channels With The Given Name."),
+    SpotsInitiate("Creates Messages In Spots Info Channel For Recruitment Tracking."),
+    Temp("Temporary Command For Development Purposes.")
 
     ;val n = name.lowercase()
 }

@@ -1,7 +1,7 @@
 package com.jimmy.classes
 
 import com.jimmy.JimbotStorage
-import com.jimmy.confirmExit
+import com.jimmy.commands.clan.confirmExit
 import com.lycoon.clashapi.models.player.Player
 import dev.kord.cache.api.ConcurrentHashMap
 import dev.kord.common.entity.Snowflake

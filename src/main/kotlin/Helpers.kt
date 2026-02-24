@@ -30,6 +30,14 @@ import kotlin.time.toJavaInstant
 fun getRandomColor(): Color = Color(Random.nextInt(0x1000000))
 fun String.withPrefix(prefix: String) = if(startsWith(prefix)) this else "$prefix$this"
 
+inline fun <reified E : Enum<E>> Enum.Companion.valueOfOrNull(name: String): E? {
+    return try {
+        enumValueOf<E>(name)
+    } catch (e: IllegalArgumentException) {
+        null
+    }
+}
+
 fun parseChocolatePage(clanName: String?,html: String): ChocolateClashResult {
     val doc = Jsoup.parse(html)
 
@@ -150,6 +158,14 @@ fun getTHSuperScript(level: Int): String{
     }
 }
 fun Player.getAchievement(name: String) = "${this.achievements.find { it.name == name }?.value ?: "Not Found"}"
+
+suspend fun Message.removeActionRows() {
+    this.edit {
+        this@removeActionRows.data.components.value?.indexOfFirst { it.type == ActionRow }?.let {
+            components?.removeAt(it)
+        }
+    }
+}
 
 suspend fun EmbedBuilder.authorFooter(msg: Message) {
     footer {
