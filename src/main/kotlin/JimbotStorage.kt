@@ -21,6 +21,7 @@ object JimbotStorage {
         SpotsInfo(15, Color(0x766D8E)),
         SpotsInfo(16, Color(0xB88B51)),
         SpotsInfo(17, Color(0x242523)),
+        SpotsInfo(18, Color(0xd3c0af)),
     )
 
     private val _clansList = mutableMapOf<String, ClanDTO>()

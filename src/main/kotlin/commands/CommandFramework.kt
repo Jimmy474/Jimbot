@@ -1,5 +1,9 @@
 package com.jimmy.commands
 
+import com.jimmy.Argument
+import com.jimmy.CommandType
+import com.jimmy.JimLogger
+import com.jimmy.SubCommandType
 import dev.kord.common.entity.Snowflake
 import dev.kord.core.event.interaction.ButtonInteractionCreateEvent
 import dev.kord.core.event.interaction.GuildChatInputCommandInteractionCreateEvent
@@ -9,16 +13,45 @@ import dev.kord.core.event.message.ReactionAddEvent
 /**
  * Single place model for one slash command + all follow-up interactions.
  */
-interface CommandModule {
-    val root: String
-    val sub: String
+abstract class CommandModule {
 
-    suspend fun validate(context: SlashCommandContext): ValidationResult = ValidationResult.ok()
-    suspend fun execute(context: SlashCommandContext)
+    val log = JimLogger.getLogger(this::class.java)
 
-    suspend fun onButton(context: ButtonContext): Boolean = false
-    suspend fun onModal(context: ModalContext): Boolean = false
-    suspend fun onReaction(context: ReactionContext): Boolean = false
+    abstract val root: CommandType
+    abstract val sub: SubCommandType
+
+    open val allowedRoles: Set<Snowflake> get() = emptySet()
+    open val bannedRoles: Set<Snowflake> get() = emptySet()
+
+    open val allowedChannels: Set<Snowflake> get() = emptySet()
+    open val bannedChannels: Set<Snowflake> get() = emptySet()
+
+    open val arguments: List<Argument> get() = emptyList()
+
+    fun getCommand(): String = "/${sub.n}"
+    fun getSyntax(): String = "/${sub.n} " + arguments.joinToString(" ") { it.syntax }
+    fun getDescription(): String = sub.description
+
+    suspend fun validate(context: SlashCommandContext): ValidationResult {
+        val roles = context.event.interaction.user.roleIds
+        return when {
+            context.event.interaction.user.isBot -> ValidationResult.deny("Bots cannot use this command")
+            context.event.interaction.user.isOwner() -> ValidationResult.ok()
+            roles.intersect(allowedRoles).isEmpty() -> ValidationResult.deny("You are not allowed to use this command")
+            roles.intersect(bannedRoles)
+                .isNotEmpty() -> ValidationResult.deny("You are not allowed to use this command")
+
+            context.event.interaction.channelId !in allowedChannels -> ValidationResult.deny("You are not allowed to use this command in this channel")
+            context.event.interaction.channelId in bannedChannels -> ValidationResult.deny("You are not allowed to use this command in this channel")
+            else -> ValidationResult.ok()
+        }
+    }
+
+    abstract suspend fun execute(context: SlashCommandContext)
+
+    open suspend fun onButton(context: ButtonContext): Boolean = false
+    open suspend fun onModal(context: ModalContext): Boolean = false
+    open suspend fun onReaction(context: ReactionContext): Boolean = false
 }
 
 data class SlashCommandContext(
@@ -48,7 +81,7 @@ data class ValidationResult(
 }
 
 /**
- * Tracks ongoing multi-step flows. You can store one state object per message/user/etc.
+ * Tracks ongoing multistep flows. You can store one state object per message/user/etc.
  */
 interface FlowStateStore<S : Any> {
     fun put(key: Snowflake, state: S)
