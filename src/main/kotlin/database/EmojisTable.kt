@@ -116,7 +116,6 @@ val allEmoji = mutableSetOf(
     Emoji(1384212024661246124UL, "ch10", false),
     Emoji(1384213045030686982UL, "crown", true),
     Emoji(1384215859169595453UL, "diamond", true),
-
 )
 
 val emojiMap = allEmoji.associateBy { it.name }

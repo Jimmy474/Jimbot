@@ -18,7 +18,7 @@ class ClanEmbedsCommand : BaseClanCommand() {
             val cApi by inject<ClashAPI>(ClashAPI::class.java)
 
             interaction.respondPublic {
-                JimbotStorage.clansList.entries.forEach { entry ->
+                JimbotStorage.clansMap.entries.forEach { entry ->
                     val ci = entry.value
                     val clan = cApi.getClan(ci.tag)
                     embed {
@@ -27,6 +27,14 @@ class ClanEmbedsCommand : BaseClanCommand() {
                         clan.badgeUrls.large?.let { thumbnail { url = it } }
                         color = Color(0x478500)
                         description = CLAN_EMBED_MESSAGE
+                            .replace("[1]", "${clan.clanCapital?.capitalHallLevel ?: 0}")
+                            .replace(
+                                "[2]",
+                                clan.capitalLeague.let {
+                                    "${
+                                        emojiMap[(it.name ?: "unranked").replace(" ", "").lowercase()]!!
+                                    } ${it.name ?: "Unranked"}"
+                                })
                         field {
                             name = "${emojiMap["crown"]} __**Leader**__"
                             value = "<@${ci.leader.id}>"

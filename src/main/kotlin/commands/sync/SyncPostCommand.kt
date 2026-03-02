@@ -19,7 +19,6 @@ import dev.kord.core.behavior.interaction.response.respond
 import dev.kord.core.entity.channel.TextChannel
 import dev.kord.core.event.interaction.ButtonInteractionCreateEvent
 import dev.kord.rest.builder.component.actionRow
-import dev.kord.rest.builder.message.allowedMentions
 import dev.kord.rest.builder.message.embed
 import kotlin.time.Clock
 
@@ -35,10 +34,7 @@ class SyncPostCommand : BaseSyncCommand() {
             val syncDetails = interaction.guild.getChannelOf<TextChannel>(SyncHelper.details)
 
             val syncMessage = syncDetails.createMessage {
-                content = "<@&${roleAliasMap["hjRep"]!!.id}>"
-                allowedMentions {
-                    roles += Snowflake(roleAliasMap["hjRep"]!!.id)
-                }
+                content = JimbotStorage.clansList.joinToString(" ") { it.repsMention }
                 embed {
                     title = "${emojiMap["ticking"]} Next Sync ${emojiMap["ticking"]}"
                     color = Color(0x00FF00)
@@ -79,14 +75,11 @@ class SyncPostCommand : BaseSyncCommand() {
                 }
             }
 
-            JimbotStorage.syncMessageResponses[syncMessage.id] = listOf("hj").map {
-                interaction.guild.getChannelOf<TextChannel>(Snowflake(channelsList["${it}Rep"]!!)).createEmbed {
-                    title = "${emojiMap["ticking"]} ${it.uppercase()} Sync Participation ${emojiMap["ticking"]}"
-                    description = "This Is Sync Participation Of ${it.uppercase()} Reps For Sync Post ${
-                        getMessageLink(
-                            interaction.guildId.value,
-                            syncMessage
-                        )
+            JimbotStorage.syncMessageResponses[syncMessage.id] = JimbotStorage.clansList.map {
+                interaction.guild.getChannelOf<TextChannel>(Snowflake(it.repTalkChannel)).createEmbed {
+                    title = "${emojiMap["ticking"]} ${it.name} Sync Participation ${emojiMap["ticking"]}"
+                    description = "This Is Sync Participation Of ${it.repsMention} For Sync Post ${
+                        getMessageLink(interaction.guildId.value, syncMessage)
                     }"
                     color = Color(0x00FF00)
                     field { name = ButtonIds.SyncYes.name }

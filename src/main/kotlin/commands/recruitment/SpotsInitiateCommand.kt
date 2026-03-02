@@ -3,6 +3,7 @@ package com.jimmy.commands.recruitment
 import com.jimmy.*
 import com.jimmy.commands.ButtonContext
 import com.jimmy.commands.SlashCommandContext
+import com.jimmy.database.emojiMap
 import dev.kord.common.entity.ButtonStyle
 import dev.kord.common.entity.DiscordPartialEmoji
 import dev.kord.common.entity.Snowflake
@@ -14,12 +15,13 @@ import dev.kord.core.behavior.interaction.response.respond
 import dev.kord.core.entity.channel.TextChannel
 import dev.kord.core.event.interaction.ButtonInteractionCreateEvent
 import dev.kord.rest.builder.component.actionRow
+import dev.kord.rest.builder.message.EmbedBuilder
 import dev.kord.rest.builder.message.embed
 import kotlinx.coroutines.flow.collectLatest
+import kotlin.time.Clock
 
 class SpotsInitiateCommand : BaseRecruitmentCommand() {
     override val sub: SubCommandType = SpotsInitiate
-    override val arguments: List<Argument> = listOf(Argument(ArgumentType.PlayerTag, false))
 
     override suspend fun execute(context: SlashCommandContext) {
         with(context.event) {
@@ -44,7 +46,7 @@ class SpotsInitiateCommand : BaseRecruitmentCommand() {
 
         val response = interaction.deferEphemeralResponse()
 
-        val clanRoles = JimbotStorage.clansList.map { it.value.mainRole }
+        val clanRoles = JimbotStorage.clansList.map { it.mainRole }
 
         val msg = interaction.message
         val th = msg.embeds[0].title?.replaceBefore("TH", "")?.removePrefix("TH")?.trim()?.toIntOrNull()
@@ -73,6 +75,16 @@ class SpotsInitiateCommand : BaseRecruitmentCommand() {
             content = "1 Instance Of <@&${role.value}> ${if (add) "Added To" else "Removed  From"} TH$th Queue."
         }
     }
+}
+
+fun EmbedBuilder.queueEmbed(info: SpotsInfo) {
+    title = "${emojiMap["th${info.th}"]} TH${info.th}"
+    color = info.color
+    field {
+        name = "Queue"
+        value = info.queue.mapIndexed { i, it -> "$i. <@&${it.value}>" }.joinToString("\n")
+    }
+    timestamp = Clock.System.now()
 }
 
 suspend fun loadSpotsInfo(guild: GuildBehavior) {

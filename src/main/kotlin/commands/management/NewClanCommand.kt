@@ -126,6 +126,17 @@ class NewClanCommand : BaseManagementCommand() {
                     viewOnly(mainRole.id)
                 }
 
+                val repTalkChannel = guild.createTextChannel("\uD83D\uDDE3\uFE0F-$clanAbbr-reps-talk") {
+                    basicSetup(
+                        creationReason,
+                        SyncHelper.category,
+                        clanName,
+                        "Representative Talk Channel For",
+                        guild.id
+                    )
+                    fullAccess(repRole.id)
+                }
+
                 val voiceChannel = guild.createVoiceChannel("\uD83C\uDFA4-$clanAbbr-voice") {
                     reason = creationReason
                     parentId = category.id
@@ -174,6 +185,7 @@ class NewClanCommand : BaseManagementCommand() {
                     capitalGoldTrackerChannel = capitalGoldTrackerChannel.id.value,
                     clanGamesChannel = clanGamesChannel.id.value,
                     voiceChannel = voiceChannel.id.value,
+                    repTalkChannel = repTalkChannel.id.value,
                 )
 
                 val _ = clanService.addNewClan(clanDTO)
@@ -206,9 +218,7 @@ fun TextChannelCreateBuilder.basicSetup(
     addOverwrite(PermissionOverwriteBuilder(OverwriteType.Role, id).apply {
         denied += Permission.ViewChannel
     }.toOverwrite())
-    addOverwrite(PermissionOverwriteBuilder(OverwriteType.Role, roleAliasMap["lead"]!!.sf).apply {
-        allowed += Permission.ViewChannel
-    }.toOverwrite())
+    fullAccess(roleAliasMap["lead"]!!.sf)
 }
 
 fun TextChannelCreateBuilder.viewOnly(id: Snowflake) {

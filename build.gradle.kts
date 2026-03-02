@@ -31,10 +31,13 @@ dependencies {
 
     implementation(libs.logback.classic)
 
-    testImplementation(kotlin("test"))
     testImplementation(libs.h2)
+
+    testImplementation(kotlin("test"))
     testImplementation(libs.mockk)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.koin.test)
+    testImplementation(libs.koin.test.junit)
 }
 
 tasks.test {
@@ -51,4 +54,5 @@ compileKotlin.compilerOptions {
     freeCompilerArgs.add("-Xcontext-parameters")
     freeCompilerArgs.add("-Xreturn-value-checker=full")
     freeCompilerArgs.add("-Xcontext-sensitive-resolution")
+    freeCompilerArgs.add("-Xexplicit-backing-fields")
 }

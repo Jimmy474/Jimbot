@@ -30,13 +30,8 @@ import kotlin.time.toJavaInstant
 fun getRandomColor(): Color = Color(Random.nextInt(0x1000000))
 fun String.withPrefix(prefix: String) = if(startsWith(prefix)) this else "$prefix$this"
 
-inline fun <reified E : Enum<E>> Enum.Companion.valueOfOrNull(name: String): E? {
-    return try {
-        enumValueOf<E>(name)
-    } catch (e: IllegalArgumentException) {
-        null
-    }
-}
+inline fun <reified E : Enum<E>> Enum.Companion.valueOfOrNull(name: String): E? =
+    enumValues<E>().find { it.name.equals(name, ignoreCase = true) }
 
 fun parseChocolatePage(clanName: String?,html: String): ChocolateClashResult {
     val doc = Jsoup.parse(html)
@@ -161,9 +156,11 @@ fun Player.getAchievement(name: String) = "${this.achievements.find { it.name ==
 
 suspend fun Message.removeActionRows() {
     this.edit {
-        this@removeActionRows.data.components.value?.indexOfFirst { it.type == ActionRow }?.let {
-            components?.removeAt(it)
-        }
+        components = mutableListOf()
+//        println(this@removeActionRows.data.components.value?.map { it.type })
+//        this@removeActionRows.data.components.value?.indexOfFirst { it.type == ActionRow }?.let {
+//            components?.removeAt(it)
+//        }
     }
 }
 
@@ -372,8 +369,13 @@ suspend fun manageRoleGroupSeparators(member: Member, group: RoleGroup){
     if(relevantRoles.isEmpty() && Snowflake(group.separator.id) in roleIds) member.removeRole(Snowflake(group.separator.id))
 }
 
+suspend fun manageRoleGroupSeparators(member: Member, groupName: String) {
+    val group = JimbotStorage.roleGroups.firstOrNull { it.name == groupName } ?: return
+    manageRoleGroupSeparators(member, group)
+}
+
 suspend fun updateMemberRoleGroup(member: Member, roleAlias: String?, groupName: String, skipRename: Boolean = false) {
-    val group = roleGroups.firstOrNull { it.name == groupName } ?: return
+    val group = JimbotStorage.roleGroups.firstOrNull { it.name == groupName } ?: return
 
     val expectedRole = roleAlias?.let{
         group.roles.find { roleInfo ->
@@ -407,10 +409,9 @@ suspend fun updateMemberRoleGroup(member: Member, roleAlias: String?, groupName:
 }
 
 suspend fun manageClanRoles(member: Member,roleAliases: List<String>){
-    val group = roleGroups.firstOrNull { it.name == "Clan" } ?: return
+    val group = JimbotStorage.roleGroups.firstOrNull { it.name == "Clan" } ?: return
 
     val relevantRoleIds = member.roleIds.filter { roleId -> group.roles.any { it.id == roleId.value } }.toMutableSet()
-
     group.roles.forEach { role ->
         if(role.aliases.any { it in roleAliases }) {
             member.addRole(Snowflake(role.id))
@@ -432,15 +433,19 @@ suspend fun manageClanNicknames(member: Member, players: List<Player>) {
     val seenClanTags = mutableSetOf<String>()
 
     val validPlayers = players.filter { player ->
-        player.clan?.tag != null && JimbotStorage.clansList.values.any { it.tag == player.clan?.tag }
+        player.clan?.tag != null && JimbotStorage.clansMap.values.any {
+            it.tag.equals(
+                player.clan?.tag,
+                ignoreCase = true
+            )
+        }
     }
-
     val clanPrefixList = mutableListOf<String>()
     val playerSuffixList = mutableListOf<String>()
 
     for (player in validPlayers) {
-        val clanTag = player.clan?.tag
-        val clanKey = JimbotStorage.clansList.entries.find { it.value.tag == clanTag }?.key
+        val clanTag = player.clan?.tag?.uppercase()
+        val clanKey = JimbotStorage.clansMap.entries.find { it.value.tag.uppercase() == clanTag }?.key
 
         if (clanKey != null) {
             if (clanTag !in seenClanTags) {
@@ -450,15 +455,13 @@ suspend fun manageClanNicknames(member: Member, players: List<Player>) {
             playerSuffixList += player.name
         }
     }
-
     var prefixList = clanPrefixList
     var nickname = buildNickname(prefixList, playerSuffixList)
 
     while (nickname.length > 32 && prefixList.isNotEmpty() && playerSuffixList.isNotEmpty()) {
-        val lastPlayer = playerSuffixList.removeLast()
-
-        val usedClans = validPlayers.filter { it.name in playerSuffixList }.mapNotNull { it.clan?.tag }.toSet()
-        prefixList = prefixList.filter { JimbotStorage.clansList[it]?.tag in usedClans }.toMutableList()
+        val usedClans =
+            validPlayers.filter { it.name in playerSuffixList }.mapNotNull { it.clan?.tag?.uppercase() }.toSet()
+        prefixList = prefixList.filter { JimbotStorage.clansMap[it]?.tag?.uppercase() in usedClans }.toMutableList()
 
         nickname = buildNickname(prefixList, playerSuffixList)
     }
@@ -482,7 +485,7 @@ private fun buildNickname(prefixList: List<String>, suffixList: List<String>): S
 
 
 suspend fun GuildChatInputCommandInteractionCreateEvent.hierarchyUpdate(member: Member, group: String, promote: Boolean) {
-    roleGroups.firstOrNull { it.name == group }?.let { group ->
+    JimbotStorage.roleGroups.firstOrNull { it.name == group }?.let { group ->
         val roleIds = member.roleIds.toMutableList()
         val currentRole = roleIds.firstOrNull { roleId -> group.roles.any { it.id == roleId.value } }
 

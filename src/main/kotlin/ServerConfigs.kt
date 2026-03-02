@@ -21,15 +21,6 @@ data class RoleGroup(
     val sameWeight: Boolean = false,
 )
 
-data class ToBeRemovedClanInfo(
-    val name: String,
-    val tag: String,
-    val channelId: Snowflake,
-    val channel2Id: Snowflake,
-    val leaderId: Snowflake,
-    val roleId: Snowflake,
-)
-
 val rolesList = listOf(
     RoleInfo(id = 1378997753249796190UL, name = "Jimbot"),
     RoleInfo(id = 1377697512835645592UL, name = "Dyno"),
@@ -44,19 +35,10 @@ val rolesList = listOf(
     RoleInfo(id = 1377705296407040120UL, name = "Elder", prefix = "Eld", aliases = listOf("eld")),
     RoleInfo(id = 1379123948993773608UL, name = "Trainee", prefix = "Trn", aliases = listOf("trn")),
     RoleInfo(id = 1383114904868749442UL, name = "--------Sync--------", aliases = listOf("repLns")),
-    RoleInfo(id = 1383115018324676678UL, name = "LL Rep", aliases = listOf("llRep")),
-    RoleInfo(id = 1383115055171895327UL, name = "LC Rep", aliases = listOf("lcRep")),
-    RoleInfo(id = 1383115085089865810UL, name = "BK Rep", aliases = listOf("bkRep")),
     RoleInfo(id = 1385169016489902100UL, name = "--------CWL--------", aliases = listOf("cwlLns")),
     RoleInfo(id = 1385169728472875028UL, name = "M1", aliases = listOf("m1")),
     RoleInfo(id = 1378034187868831864UL, name = "--------Clan--------", aliases = listOf("clanLns")),
-    RoleInfo(id = 1377711756264210442UL, name = "LaLoon Legion", prefix = "LL", aliases = listOf("ll")),
-    RoleInfo(id = 1377711376897675274UL, name = "Legends Clans", prefix = "LC", aliases = listOf("lc")),
-    RoleInfo(id = 1377711718230261782UL, name = "Blitz Kings", prefix = "BK", aliases = listOf("bk")),
     RoleInfo(id = 1377714782484037735UL, name = "--------Staff--------", aliases = listOf("stfLns")),
-    RoleInfo(id = 1377715035714883637UL, name = "LL Staff", prefix = "LLS", aliases = listOf("lls")),
-    RoleInfo(id = 1377714936066740265UL, name = "LC Staff", prefix = "LCS", aliases = listOf("lcs")),
-    RoleInfo(id = 1377715048234881114UL, name = "BK Staff", prefix = "BKS", aliases = listOf("bks")),
     RoleInfo(id = 1382985180108689458UL, name = "--------TH--------", aliases = listOf("thLns")),
     RoleInfo(id = 1382985463585050764UL, name = "TH18", prefix = "TH18", aliases = listOf("th18")),
     RoleInfo(id = 1382985434178523176UL, name = "TH17", prefix = "TH17", aliases = listOf("th17")),
@@ -76,12 +58,9 @@ val rolesList = listOf(
 val channelsList = mapOf(
     "entry" to 1380480508802236568UL,
     "spots" to 1379868259469234277UL,
-    "reApp" to 1378038290724294777UL,
     "landing" to 1377976117708849172UL,
-    "approved" to 1378037009347645470UL,
     "support" to 1379133640860110878UL,
     "memLog" to 1380096243518148638UL,
-    "missing" to 1378038544748122232UL,
     "whatFwa" to 1378993541774053376UL,
     "fwaBaseGuide" to 1380505707757047818UL,
     "clans" to 1378993746292768869UL,
@@ -94,9 +73,7 @@ val channelsList = mapOf(
     "cwlVE" to 1379729547238572102UL,
 
     "syncDet" to 1383117541932531752UL,
-    "llRep" to 1383117727467831316UL,
-    "lcRep" to 1383118204494417920UL,
-    "bkRep" to 1383118237067382896UL,
+    "staffCat" to 1380475191075016724UL,
 )
 
 val tagList = mapOf(
@@ -110,49 +87,11 @@ val tagList = mapOf(
 
 val roleAliasMap = rolesList.associateBy { it.aliases.firstOrNull() ?: it.name }
 
-val roleGroups = listOf(
-    RoleGroup(
-        "Leadership",
-        roleAliasMap["leadLns"]!!,
-        listOf(roleAliasMap["lead"]!!,roleAliasMap["co"]!!,roleAliasMap["eld"]!!,roleAliasMap["trn"]!!)
-    ),
-    RoleGroup(
-        "Staff",
-        roleAliasMap["stfLns"]!!,
-        listOf(roleAliasMap["lcs"]!!,roleAliasMap["bks"]!!,roleAliasMap["lls"]!!),
-        true
-    ),
-    RoleGroup(
-        "Clan",
-        roleAliasMap["clanLns"]!!,
-        listOf(roleAliasMap["lc"]!!,roleAliasMap["bk"]!!,roleAliasMap["ll"]!!),
-        true
-    ),
-    RoleGroup(
-        "New",
-        roleAliasMap["newLns"]!!,
-        listOf(roleAliasMap["app"]!!,roleAliasMap["member"]!!,roleAliasMap["reApp"]!!,roleAliasMap["miss"]!!,roleAliasMap["uqf"]!!),
-    ),
-    RoleGroup(
-        "TH",
-        roleAliasMap["thLns"]!!,
-        listOf(roleAliasMap["th18"]!!,roleAliasMap["th17"]!!,roleAliasMap["th16"]!!,roleAliasMap["th15"]!!,roleAliasMap["th14"]!!,roleAliasMap["th13"]!!),
-    ),
-    RoleGroup(
-        "Rep",
-        roleAliasMap["repLns"]!!,
-        listOf(roleAliasMap["llRep"]!!,roleAliasMap["lcRep"]!!,roleAliasMap["bkRep"]!!),
-    ),
-)
-
 object SyncHelper {
     val details = Snowflake(channelsList["syncDet"]!!)
+    val category = Snowflake(1383114783959679147UL)
 
-    val rolesToChannel = mapOf(
-        Snowflake(roleAliasMap["llRep"]!!.id) to Snowflake(channelsList["llRep"]!!),
-        Snowflake(roleAliasMap["lcRep"]!!.id) to Snowflake(channelsList["lcRep"]!!),
-        Snowflake(roleAliasMap["bkRep"]!!.id) to Snowflake(channelsList["bkRep"]!!)
-    )
+    val rolesToChannel = JimbotStorage.clansList.associate { Snowflake(it.repRole) to Snowflake(it.repTalkChannel) }
 }
 
 const val REQUIRED_TOWNHALL_LEVEL = 13

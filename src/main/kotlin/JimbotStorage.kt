@@ -24,14 +24,80 @@ object JimbotStorage {
         SpotsInfo(18, Color(0xd3c0af)),
     )
 
-    private val _clansList = mutableMapOf<String, ClanDTO>()
-    val clansList: Map<String, ClanDTO> = _clansList
+    val clansMap: Map<String, ClanDTO> field = mutableMapOf<String, ClanDTO>()
+    val clansList get() = clansMap.values.toList()
+
+    val roleGroups: List<RoleGroup> field = mutableListOf()
+
+    fun buildRoleGroups() {
+        roleGroups.clear()
+        roleGroups.addAll(
+            listOf(
+                RoleGroup(
+                    "Leadership",
+                    roleAliasMap["leadLns"]!!,
+                    listOf(roleAliasMap["lead"]!!, roleAliasMap["co"]!!, roleAliasMap["eld"]!!, roleAliasMap["trn"]!!)
+                ),
+                RoleGroup(
+                    "Staff",
+                    roleAliasMap["stfLns"]!!,
+                    clansList.map { RoleInfo(it.staffRole, it.name, null, listOf("${it.abbreviation}s")) },
+                    true
+                ),
+                RoleGroup(
+                    "Clan",
+                    roleAliasMap["clanLns"]!!,
+                    clansList.map {
+                        RoleInfo(
+                            it.mainRole,
+                            it.name,
+                            it.abbreviation.uppercase(),
+                            listOf(it.abbreviation)
+                        )
+                    },
+                    true
+                ),
+                RoleGroup(
+                    "New",
+                    roleAliasMap["newLns"]!!,
+                    listOf(
+                        roleAliasMap["app"]!!,
+                        roleAliasMap["member"]!!,
+                        roleAliasMap["reApp"]!!,
+                        roleAliasMap["miss"]!!,
+                        roleAliasMap["uqf"]!!
+                    ),
+                ),
+                RoleGroup(
+                    "TH",
+                    roleAliasMap["thLns"]!!,
+                    listOf(
+                        roleAliasMap["th18"]!!,
+                        roleAliasMap["th17"]!!,
+                        roleAliasMap["th16"]!!,
+                        roleAliasMap["th15"]!!,
+                        roleAliasMap["th14"]!!,
+                        roleAliasMap["th13"]!!
+                    ),
+                ),
+                RoleGroup(
+                    "Rep",
+                    roleAliasMap["repLns"]!!,
+                    clansList.map { RoleInfo(it.repRole, it.name, null, listOf("${it.abbreviation}Rep")) },
+                    true
+                ),
+            )
+        )
+    }
 
     suspend fun refreshClansList(){
         val cs: ClanService by inject(ClanService::class.java)
 
-        _clansList.clear()
-        cs.getAllClans().forEach { clan -> _clansList[clan.abbreviation] = clan }
+        clansMap.clear()
+        cs.getAllClans().forEach { clan ->
+            clansMap[clan.abbreviation] = clan
+        }
+        buildRoleGroups()
     }
 
 }

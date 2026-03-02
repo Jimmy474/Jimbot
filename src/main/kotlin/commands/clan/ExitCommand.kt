@@ -6,6 +6,7 @@ import com.jimmy.commands.ButtonContext
 import com.jimmy.commands.FlowStateStore
 import com.jimmy.commands.ModalContext
 import com.jimmy.commands.SlashCommandContext
+import com.jimmy.commands.recruitment.createCancellableConfirmation
 import com.jimmy.database.ServerLogService
 import com.jimmy.database.UserService
 import com.jimmy.database.emojiMap
@@ -27,10 +28,6 @@ import dev.kord.core.entity.channel.TextChannel
 import dev.kord.core.event.interaction.ModalSubmitInteractionCreateEvent
 import dev.kord.rest.builder.component.actionRow
 import dev.kord.rest.builder.message.embed
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import org.koin.java.KoinJavaComponent.inject
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
@@ -127,7 +124,9 @@ class ExitCommand(
                 if (member == null) {
                     field { name = "⚠️ Already Left The Server ⚠️" }
                 }
-                field { value = "-# ${interaction.user.mention} Have **30 Seconds** To Respond" }
+                field {
+                    value = "-# Window To Respond Closes <t:${Clock.System.now().plus(30.seconds).epochSeconds}:R>"
+                }
                 timestamp = Clock.System.now()
                 footer {
                     icon = interaction.user.avatar?.cdnUrl?.toUrl()
@@ -140,18 +139,12 @@ class ExitCommand(
             }
         }
 
-        val job = CoroutineScope(Dispatchers.Default).launch {
-            delay(30.seconds)
-            store.get(newMsg.id)?.let {
-                store.remove(newMsg.id)
-                newMsg.removeActionRows()
-                interaction.channel.createEmbed {
-                    title = "Timed Out"
-                    description = "Exit Confirmation Timed Out After 30s."
-                }
-            }
+        interaction.respondEphemeral {
+            content =
+                "Exiting User ${user.mention} Confirmation Required. Please React Appropriately To The Above Embed."
         }
 
+        val job = createCancellableConfirmation(newMsg, store)
         val dbUser = us.getUserById(user.id.value)!!
 
         val firstTag = dbUser.tags.firstOrNull() ?: run {
@@ -193,9 +186,8 @@ suspend fun confirmExit(msg: Message, ec: ExitConfirmation) {
     val oldName = ec.member?.nickname ?: ec.user.username
 
     ec.member?.let { mem ->
-        val roleIds = mem.roleIds.map { it.value }
-        rolesList.forEach { ri ->
-            if (ri.id in roleIds) mem.removeRole(Snowflake(ri.id))
+        mem.roleIds.forEach {
+            mem.removeRole(it, "Exiting User From Alliance, Therefor They Are Not Allowed To Have Privileged Roles.")
         }
 
         mem.addRole(Snowflake(roleAliasMap["newLns"]!!.id))
@@ -217,7 +209,7 @@ suspend fun confirmExit(msg: Message, ec: ExitConfirmation) {
         description = "Player $oldName Has Been Exited From All Clans And All Roles Are Removed."
         field {
             name = "Re Apply"
-            value = "The Player Has Been Given The Re Apply Role And Moved To <#${channelsList["reApp"]}>"
+            value = "The Player Has Been Given The Re Apply."
         }
         authorFooter(ec.authorizer)
     }

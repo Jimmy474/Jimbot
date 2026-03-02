@@ -32,7 +32,7 @@ class RestartCommand : BaseRecruitmentCommand() {
 
                 if (reqsMet) {
                     channel.edit {
-                        appliedTags?.remove(Snowflake(tagList["miss"]!!))
+                        appliedTags = mutableListOf()
                     }
                 }
 

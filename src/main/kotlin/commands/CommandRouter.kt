@@ -1,5 +1,6 @@
 package com.jimmy.commands
 
+import com.jimmy.JimLogger
 import dev.kord.core.Kord
 import dev.kord.core.behavior.interaction.respondEphemeral
 import dev.kord.core.entity.interaction.SubCommand
@@ -15,20 +16,15 @@ import dev.kord.core.on
 class CommandRouter(
     val modules: List<CommandModule>,
 ) {
-    private val bySlashName = modules.associateBy { "${it.root}:${it.sub}" }
+    private val bySlashName = modules.associateBy { "${it.root.n}:${it.sub.n}" }
     private val allModules = modules
+    private val log = JimLogger.getLogger(this::class.java)
 
-    suspend fun routeSlash(event: GuildChatInputCommandInteractionCreateEvent): CommandModule? {
-        if (event.interaction.user.isBot) return null
+    suspend fun routeSlash(event: GuildChatInputCommandInteractionCreateEvent): ValidationResult {
+        if (event.interaction.user.isBot) return ValidationResult.deny("Bots cannot use commands")
         val sub = (event.interaction.command as SubCommand).name.lowercase()
         val key = "${event.interaction.command.rootName.lowercase()}:${sub.lowercase()}"
-        val module = bySlashName[key] ?: return null
-
-        val validation = module.validate(SlashCommandContext(event))
-        if (!validation.allowed) return null
-
-        module.execute(SlashCommandContext(event))
-        return module
+        return bySlashName[key]?.validate(SlashCommandContext(event)) ?: ValidationResult.deny("Command not found")
     }
 
     suspend fun routeButton(event: ButtonInteractionCreateEvent): Boolean {
@@ -48,9 +44,13 @@ class CommandRouter(
 
     fun initialize(jimBot: Kord) {
         jimBot.on<GuildChatInputCommandInteractionCreateEvent> {
-            val module = routeSlash(this)
-            if (module == null) {
-                interaction.respondEphemeral { content = "Command not found" }
+            val result = routeSlash(this)
+            if (!result.allowed) {
+                interaction.respondEphemeral {
+                    content = "An error occurred: ${result.reason}"
+                }
+            } else {
+                result.module?.execute(SlashCommandContext(this))
             }
         }
 

@@ -10,9 +10,6 @@ import dev.kord.core.event.interaction.GuildChatInputCommandInteractionCreateEve
 import dev.kord.core.event.interaction.ModalSubmitInteractionCreateEvent
 import dev.kord.core.event.message.ReactionAddEvent
 
-/**
- * Single place model for one slash command + all follow-up interactions.
- */
 abstract class CommandModule {
 
     val log = JimLogger.getLogger(this::class.java)
@@ -36,14 +33,14 @@ abstract class CommandModule {
         val roles = context.event.interaction.user.roleIds
         return when {
             context.event.interaction.user.isBot -> ValidationResult.deny("Bots cannot use this command")
-            context.event.interaction.user.isOwner() -> ValidationResult.ok()
+            context.event.interaction.user.isOwner() -> ValidationResult.ok(this)
             roles.intersect(allowedRoles).isEmpty() -> ValidationResult.deny("You are not allowed to use this command")
             roles.intersect(bannedRoles)
                 .isNotEmpty() -> ValidationResult.deny("You are not allowed to use this command")
 
             context.event.interaction.channelId !in allowedChannels -> ValidationResult.deny("You are not allowed to use this command in this channel")
             context.event.interaction.channelId in bannedChannels -> ValidationResult.deny("You are not allowed to use this command in this channel")
-            else -> ValidationResult.ok()
+            else -> ValidationResult.ok(this)
         }
     }
 
@@ -73,9 +70,10 @@ data class ReactionContext(
 data class ValidationResult(
     val allowed: Boolean,
     val reason: String? = null,
+    val module: CommandModule? = null,
 ) {
     companion object {
-        fun ok() = ValidationResult(true)
+        fun ok(module: CommandModule) = ValidationResult(true, module = module)
         fun deny(reason: String) = ValidationResult(false, reason)
     }
 }

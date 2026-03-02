@@ -6,32 +6,36 @@ import com.jimmy.commands.clan.ClanEmbedsCommand
 import com.jimmy.commands.clan.EnterCommand
 import com.jimmy.commands.clan.ExitCommand
 import com.jimmy.commands.help.*
-import com.jimmy.commands.leadership.*
+import com.jimmy.commands.leadership.GatekeeperCommand
+import com.jimmy.commands.leadership.HierarchyCommand
+import com.jimmy.commands.leadership.RsRoleCommand
+import com.jimmy.commands.leadership.StaffCommand
 import com.jimmy.commands.management.NewClanCommand
 import com.jimmy.commands.management.TempCommand
 import com.jimmy.commands.player.M1Command
 import com.jimmy.commands.player.ProfileCommand
-import com.jimmy.commands.player.THDownCommand
-import com.jimmy.commands.player.THUpCommand
+import com.jimmy.commands.player.THUpdateCommand
 import com.jimmy.commands.recruitment.*
 import com.jimmy.commands.sync.RepCommand
 import com.jimmy.commands.sync.SyncPostCommand
-import com.jimmy.commands.sync.UnRepCommand
 import com.jimmy.database.*
 import com.lycoon.clashapi.core.ClashAPI
 import dev.kord.common.annotation.KordExperimental
 import dev.kord.common.annotation.KordPreview
 import dev.kord.common.entity.optional.value
 import dev.kord.core.Kord
+import dev.kord.core.behavior.edit
+import dev.kord.core.behavior.interaction.suggestString
+import dev.kord.core.entity.interaction.SubCommand
 import dev.kord.core.event.gateway.ReadyEvent
 import dev.kord.core.event.guild.MemberJoinEvent
 import dev.kord.core.event.guild.MemberLeaveEvent
+import dev.kord.core.event.interaction.AutoCompleteInteractionCreateEvent
 import dev.kord.core.event.interaction.ButtonInteractionCreateEvent
 import dev.kord.core.on
 import dev.kord.gateway.Intent
 import dev.kord.gateway.PrivilegedIntent
 import dev.kord.rest.builder.interaction.*
-import dev.kord.rest.builder.message.EmbedBuilder
 import io.github.cdimascio.dotenv.Dotenv
 import io.github.cdimascio.dotenv.dotenv
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -41,7 +45,6 @@ import org.koin.core.context.startKoin
 import org.koin.dsl.module
 import org.koin.java.KoinJavaComponent.inject
 import org.slf4j.Logger
-import kotlin.time.Clock
 
 @OptIn(ExperimentalCoroutinesApi::class, KordExperimental::class, KordPreview::class)
 fun main() = runBlocking {
@@ -86,13 +89,10 @@ fun main() = runBlocking {
             ExitCommand(),
 
             //leadership
-            DemoteCommand(),
-            PromoteCommand(),
+            HierarchyCommand(),
             GatekeeperCommand(),
-            UnGatekeeperCommand(),
             RsRoleCommand(),
             StaffCommand(),
-            UnStaffCommand(),
 
             //management
             NewClanCommand(),
@@ -101,8 +101,7 @@ fun main() = runBlocking {
             //player
             M1Command(),
             ProfileCommand(),
-            THDownCommand(),
-            THUpCommand(),
+            THUpdateCommand(),
 
             //recruitment
             ApproveCommand(),
@@ -115,7 +114,6 @@ fun main() = runBlocking {
             //sync
             RepCommand(),
             SyncPostCommand(),
-            UnRepCommand(),
         )
     )
 
@@ -163,6 +161,10 @@ private fun initializeJimBotEvents(jimBot: Kord) {
         if (user.isBot) return@on
         memberLeaveHandler()
     }
+
+    jimBot.on<AutoCompleteInteractionCreateEvent> {
+        handleAutoCompleteArguments()
+    }
 }
 
 private suspend fun handleStartCommandArgs(dotenv: Dotenv, jimBot: Kord, log: Logger) {
@@ -184,6 +186,9 @@ private suspend fun handleStartCommandArgs(dotenv: Dotenv, jimBot: Kord, log: Lo
 
 suspend fun ButtonInteractionCreateEvent.processConfirmation(id: ButtonIds, confirmation: Confirmation): Boolean {
     interaction.message.removeActionRows()
+    interaction.message.edit {
+        embeds?.get(0)?.fields?.removeLast()
+    }
     confirmation.getStorageMap().remove(interaction.message.id)
     confirmation.autoCancelJob.cancel()
 
@@ -248,7 +253,7 @@ private fun SubCommandBuilder.processSubCommandType(arg: Argument) {
 
         ArgumentType.Clan -> string(arg.name, arg.type.description) {
             required = true
-            JimbotStorage.clansList.entries.forEach {
+            JimbotStorage.clansMap.entries.forEach {
                 choice(it.key.uppercase(), it.value.name)
             }
         }
@@ -274,14 +279,9 @@ private fun SubCommandBuilder.processSubCommandType(arg: Argument) {
             required = !arg.optional
         }
 
-        ArgumentType.SubCommand -> {
-            val commandRouter by inject<CommandRouter>(CommandRouter::class.java)
-
-            string(ArgumentType.SubCommand.n, "Choose A Subcommand To Know More About It.") {
-                commandRouter.modules.map { it.root to it.sub }.forEach {
-                    choice("${it.first.n} ${it.second.n}", "Get Help For ${it.first.n} ${it.second.n} Command")
-                }
-            }
+        ArgumentType.SubCommand -> string(arg.name, arg.type.description) {
+            required = !arg.optional
+            autocomplete = true
         }
 
         ArgumentType.String -> string(arg.name, arg.type.description) {
@@ -301,14 +301,32 @@ private fun SubCommandBuilder.processSubCommandType(arg: Argument) {
     }
 }
 
-fun EmbedBuilder.queueEmbed(info: SpotsInfo){
-    title = "${emojiMap["th${info.th}"]} TH${info.th}"
-    color = info.color
-    field {
-        name = "Queue"
-        value = info.queue.mapIndexed { i, it -> "$i. <@&${it.value}>" }.joinToString("\n")
+suspend fun AutoCompleteInteractionCreateEvent.handleAutoCompleteArguments() {
+    val cmd = Enum.valueOfOrNull<CommandType>(interaction.command.rootName) ?: run {
+        println("${interaction.command.rootName} is not a valid command type")
+        return
     }
-    timestamp = Clock.System.now()
+    val subCmd = Enum.valueOfOrNull<SubCommandType>((interaction.command as SubCommand).name) ?: run {
+        println("${(interaction.command as SubCommand).name} is not a valid subcommand type")
+        return
+    }
+
+    if (cmd != Help || subCmd != SubCommandType.SubCommand) {
+        println("$cmd and $subCmd are not valid subcommands for autocomplete")
+        return
+    }
+    val userInput = interaction.focusedOption.value
+    val commandRouter by inject<CommandRouter>(CommandRouter::class.java)
+
+    val matches = commandRouter.modules
+        .filter { it.sub.name.contains(userInput, ignoreCase = true) }
+        .take(25)
+
+    interaction.suggestString {
+        matches.forEach { cmd ->
+            choice(cmd.sub.name, cmd.sub.name)
+        }
+    }
 }
 
 /*fun startPeriodicRenameTasks(kord: Kord,es: EventService) {
@@ -390,3 +408,4 @@ enum class ModalIds(val tInputIds: List<String>){
 
     val n = name.lowercase()
 }
+

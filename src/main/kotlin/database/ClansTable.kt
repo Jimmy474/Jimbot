@@ -36,6 +36,7 @@ object Clans: ULongIdTable("clans"){
     val capitalGoldTrackerChannel = ulong("capital_gold_tracker_channel")
     val clanGamesChannel = ulong("clan_games_channel")
     val voiceChannel = ulong("voice_channel")
+    val repTalkChannel = ulong("rep_talk_channel")
 }
 
 class Clan(id: EntityID<ULong>) : ULongEntity(id) {
@@ -61,8 +62,32 @@ class Clan(id: EntityID<ULong>) : ULongEntity(id) {
     var capitalGoldTrackerChannel by Clans.capitalGoldTrackerChannel
     var clanGamesChannel by Clans.clanGamesChannel
     var voiceChannel by Clans.voiceChannel
+    var repTalkChannel by Clans.repTalkChannel
 
-    fun toDTO() = ClanDTO(name, abbreviation, tag, leader.toDTO(), mainRole, staffRole, repRole, category, announcementChannel, staffChannel, chatChannel, clanCapitalChatChannel, botSpamChannel, donationsLogChannel, donationSummaryChannel, warLogChannel, clanLogChannel, feedChannel, capitalGoldTrackerChannel, clanGamesChannel, voiceChannel)
+    fun toDTO() = ClanDTO(
+        name,
+        abbreviation,
+        tag,
+        leader.toDTO(),
+        mainRole,
+        staffRole,
+        repRole,
+        category,
+        announcementChannel,
+        staffChannel,
+        chatChannel,
+        clanCapitalChatChannel,
+        botSpamChannel,
+        donationsLogChannel,
+        donationSummaryChannel,
+        warLogChannel,
+        clanLogChannel,
+        feedChannel,
+        capitalGoldTrackerChannel,
+        clanGamesChannel,
+        voiceChannel,
+        repTalkChannel
+    )
     fun fromDTO(dto: ClanDTO) {
         name = dto.name
         abbreviation = dto.abbreviation
@@ -85,6 +110,7 @@ class Clan(id: EntityID<ULong>) : ULongEntity(id) {
         capitalGoldTrackerChannel = dto.capitalGoldTrackerChannel
         clanGamesChannel = dto.clanGamesChannel
         voiceChannel = dto.voiceChannel
+        repTalkChannel = dto.repTalkChannel
     }
 
     override fun toString(): String {
@@ -114,8 +140,12 @@ data class ClanDTO(
     val feedChannel: ULong,
     val capitalGoldTrackerChannel: ULong,
     val clanGamesChannel: ULong,
-    val voiceChannel: ULong
-)
+    val voiceChannel: ULong,
+    val repTalkChannel: ULong,
+) {
+    val mention = "<@&$mainRole>"
+    val repsMention = "<@&$repRole>"
+}
 
 class ClanService(val database: Database) {
     private val log = logger()

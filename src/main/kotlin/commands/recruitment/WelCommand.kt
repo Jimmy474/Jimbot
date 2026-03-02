@@ -91,7 +91,7 @@ class WelCommand : BaseRecruitmentCommand() {
 
     @Suppress("D")
     override suspend fun onModal(context: ModalContext): Boolean {
-        if (context.event.interaction.modalId != ModalIds.NEW_ENTRY_POST.name) return false
+        if (context.event.interaction.modalId != ModalIds.NEW_ENTRY_POST.n) return false
         with(context.event) {
             var ts = Clock.System.now()
             val pTag = interaction.textInputs[ModalIds.NEW_ENTRY_POST.tInputIds[0]]!!.value!!.withPrefix("#")

@@ -48,7 +48,7 @@ val WELCOME_MESSAGE = """
 */
 
 val REQUIREMENTS_MESSAGE = """
-<[th13]> TH13 / <[th14]> TH14 / <[th15]> TH15 / <[th16]> TH16 / <[th17]> TH17
+<[th13]> TH13 / <[th14]> TH14 / <[th15]> TH15 / <[th16]> TH16 / <[th17]> TH17 / <[th18]> TH18
 ### Required Troops
 * <[icgoblin]> Goblins : `7+` [(0)]
 * <[icballoon]> Balloons : `9+` [(1)]
@@ -119,14 +119,14 @@ Your Entry Process Has Been Paused Because You Didn't Met Our Basic Requirements
 val CLAN_EMBED_MESSAGE = """
 ${emojiMap["info"]} __**Info**__
 ${emojiMap["bullet"]} $SERVER_NAME_WITH_ANIME
-${emojiMap["bullet"]} ${emojiMap["diamond"]} Official FWA
-${emojiMap["bullet"]} ${emojiMap["ch10"]} Capital Hall 10
-> ${emojiMap["bullet"]} ${emojiMap["legendsleague"]} Legends League
-${emojiMap["bullet"]} ${emojiMap["envelope"]} Accepting ${emojiMap["th14"]} TH14+
-${emojiMap["bullet"]} ${emojiMap["cocfight"]} CWL In Separate Clans
-> ${emojiMap["bullet"]} ${emojiMap["th13"]} TH13+ : ${emojiMap["mastersleague"]} Masters League II
-> ${emojiMap["bullet"]} ${emojiMap["th17"]} TH17 : ${emojiMap["mastersleague"]} Masters League I
+${emojiMap["bullet"]} ${emojiMap["diamond"]} Future FWA
+${emojiMap["bullet"]} ${emojiMap["ch10"]} Capital Hall [1]
+> ${emojiMap["bullet"]} [2]
+${emojiMap["bullet"]} ${emojiMap["envelope"]} Accepting ${emojiMap["th13"]} TH13+
 """.trimIndent()
+//${emojiMap["bullet"]} ${emojiMap["cocfight"]} CWL In Separate Clans
+//> ${emojiMap["bullet"]} ${emojiMap["th13"]} TH13+ : ${emojiMap["mastersleague"]} Masters League II
+//> ${emojiMap["bullet"]} ${emojiMap["th18"]} TH18 : ${emojiMap["mastersleague"]} Masters League I
 
 val LAZY_CWL_MESSAGE = """
 ${emojiMap["bullet"]} Basically "Lazy Cwl" Means You Continue Playing Fwa In Your Home Clans And Play Cwl In Separate Disposable Clans At The Same Time For Double Profit.
@@ -164,7 +164,7 @@ ${emojiMap["bullet"]} You Can Check The Points Of Every Fwa Clan At - [FWA Point
 ## Still Confused
 ${emojiMap["bullet"]} For More Information About Fwa Go To 
 > ${emojiMap["arrowb"]} [Website](https://farmwaralliance.org/)
-> ${emojiMap["arrowb"]} [Youtube](https://youtu.be/wREMBjFC4gA
+> ${emojiMap["arrowb"]} [Youtube](https://youtu.be/wREMBjFC4gA)
 """.trimIndent()
 
 val TH_UPGRADE_FAQS_MESSAGE = """
@@ -293,7 +293,7 @@ fun reqsInjection(thLevel: Int, list: List<Boolean>? = null): String {
     list?.forEachIndexed { i, value ->
         message = message.replace("\\[\\($i\\)]".toRegex(), if (value) "<[greentick]>" else "<[redcross]>")
     } ?: run{
-        (0..1).forEach { i ->
+        (0..10).forEach { i ->
             message = message.replace("\\[\\($i\\)]".toRegex(), "")
         }
         return injectEmoji(message)

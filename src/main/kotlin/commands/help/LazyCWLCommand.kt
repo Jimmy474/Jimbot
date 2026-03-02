@@ -7,7 +7,9 @@ import com.jimmy.commands.SlashCommandContext
 import com.jimmy.database.emojiMap
 import dev.kord.common.Color
 import dev.kord.core.behavior.interaction.respondPublic
+import dev.kord.rest.builder.message.addFile
 import dev.kord.rest.builder.message.embed
+import java.nio.file.Path
 import kotlin.time.Clock
 
 class LazyCWLCommand : BaseHelpCommand() {
@@ -16,12 +18,12 @@ class LazyCWLCommand : BaseHelpCommand() {
     override suspend fun execute(context: SlashCommandContext) {
         with(context.event) {
             interaction.respondPublic {
+                addFile(Path.of("src/main/resources/cwlmedalschart.png"))
                 embed {
                     title = "${emojiMap["info"]} Lazy CWL Info"
                     color = Color(0x478500)
                     description = LAZY_CWL_MESSAGE
-                    image =
-                        "https://cdn.discordapp.com/attachments/1379787432500789288/1384226452999770143/cwlmedalschart.png?ex=6851a8d8&is=68505758&hm=17251c614f5c574b80302a8067464b5ba86b87683b268cf994767ae2d262b64a&"
+                    image = "attachment://cwlmedalschart.png"
                     timestamp = Clock.System.now()
                     authorFooter()
                 }

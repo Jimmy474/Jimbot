@@ -6,8 +6,12 @@ import com.jimmy.database.UserService
 import com.jimmy.database.emojiMap
 import com.lycoon.clashapi.core.ClashAPI
 import dev.kord.common.Color
+import dev.kord.common.entity.Snowflake
+import dev.kord.core.behavior.channel.createEmbed
+import dev.kord.core.behavior.getChannelOfOrNull
 import dev.kord.core.behavior.interaction.respondEphemeral
 import dev.kord.core.behavior.interaction.respondPublic
+import dev.kord.core.entity.channel.TextChannel
 import dev.kord.core.event.interaction.GuildChatInputCommandInteractionCreateEvent
 import dev.kord.rest.builder.message.embed
 import org.koin.java.KoinJavaComponent.inject
@@ -32,9 +36,9 @@ class EnterCommand : BaseClanCommand() {
                 }
 
                 val players = dbUser.tags.map { cApi.getPlayer(it) }
-                val clans =
-                    JimbotStorage.clansList.entries.filter { entry -> entry.value.tag in players.mapNotNull { it.clan?.tag } }
-                        .map { it.toPair() }
+                val clans = JimbotStorage.clansMap.entries.filter { entry ->
+                    entry.value.tag.uppercase() in players.mapNotNull { it.clan?.tag?.uppercase() }
+                }.map { it.toPair() }
 
                 if (clans.isEmpty()) {
                     sendError("${emojiMap["bullet"]} No Linked Account Of Player Is In Any Family Clan.")
@@ -48,7 +52,7 @@ class EnterCommand : BaseClanCommand() {
                 manageClanNicknames(member, players)
 
                 val p2cList = players.mapNotNull { p ->
-                    val c = clans.firstOrNull { it.second.tag == p.clan?.tag }?.second
+                    val c = clans.firstOrNull { it.second.tag.equals(p.clan?.tag, ignoreCase = true) }?.second
                     if (c != null)
                         "[${p.name} ~ ${p.tag}](${getCocPlayerLink(p.tag)}) In [${c.name} ~ ${c.tag}](${getCocClanLink(c.tag)})"
                     else null
@@ -66,6 +70,18 @@ class EnterCommand : BaseClanCommand() {
                         timestamp = Clock.System.now()
                         authorFooter()
                     }
+                }
+
+                val memLog = interaction.guild.getChannelOfOrNull<TextChannel>(Snowflake(channelsList["memLog"]!!))
+                memLog?.createEmbed {
+                    title = "${emojiMap["confetti"]} ${member.nickname} Joined Family Clan ${emojiMap["confetti"]}"
+                    color = Color(0x478500)
+                    field {
+                        name = "Accounts In Clans"
+                        value = p2cList
+                    }
+                    timestamp = Clock.System.now()
+                    authorFooter()
                 }
             }
         }

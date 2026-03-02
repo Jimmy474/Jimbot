@@ -18,15 +18,14 @@ class SubCommandCommand : BaseHelpCommand() {
         with(context.event) {
             val commandRouter by inject<CommandRouter>(CommandRouter::class.java)
 
-            val selected =
-                interaction.command.strings[ArgumentType.SubCommand.n]?.split(" ")?.map { it.trim() } ?: return
-            val root = Enum.valueOfOrNull<CommandType>(selected[0]) ?: run {
-                interaction.respondPublic { content = "Command Type Not Found" }
+            val selected = interaction.command.strings[ArgumentType.SubCommand.n] ?: return
+            val sub = Enum.valueOfOrNull<SubCommandType>(selected) ?: run {
+                interaction.respondPublic { content = "SubCommand Type Not Found" }
                 return
             }
 
-            val sub = Enum.valueOfOrNull<SubCommandType>(selected[1]) ?: run {
-                interaction.respondPublic { content = "SubCommand Type Not Found" }
+            val root = commandRouter.modules.firstOrNull { it.sub == sub }?.root ?: run {
+                interaction.respondPublic { content = "Root Command Not Found" }
                 return
             }
 

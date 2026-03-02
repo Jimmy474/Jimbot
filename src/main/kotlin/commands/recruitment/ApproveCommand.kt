@@ -16,18 +16,15 @@ import dev.kord.core.behavior.channel.asChannelOfOrNull
 import dev.kord.core.behavior.channel.createEmbed
 import dev.kord.core.behavior.channel.createMessage
 import dev.kord.core.behavior.channel.threads.edit
+import dev.kord.core.behavior.edit
 import dev.kord.core.behavior.interaction.respondEphemeral
 import dev.kord.core.behavior.interaction.respondPublic
 import dev.kord.core.entity.Message
-import dev.kord.core.entity.channel.TextChannel
 import dev.kord.core.entity.channel.thread.TextChannelThread
 import dev.kord.rest.builder.channel.thread.applyTag
 import dev.kord.rest.builder.component.actionRow
 import dev.kord.rest.builder.message.embed
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.*
 import org.koin.java.KoinJavaComponent.inject
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
@@ -36,11 +33,12 @@ class ApproveCommand(
     private val store: ApproveFlowStore = ApproveFlowStore()
 ) : BaseRecruitmentCommand() {
     override val sub: SubCommandType = Approve
+    override val arguments: List<Argument> = listOf(Argument(ArgumentType.Bool, name = "force"))
 
     override suspend fun execute(context: SlashCommandContext) {
         with(context.event) {
             val validChannel = interaction.channel.asChannelOfOrNull<TextChannelThread>()
-            val force = interaction.command.booleans["force"] ?: return
+            val force = interaction.command.booleans["force"] ?: false
             when {
                 (validChannel == null || validChannel.parentId.value != channelsList["entry"]) -> "Not Allowed"
                 (validChannel.appliedTags.contains(Snowflake(tagList["comp"]!!))) -> "Already Completed"
@@ -78,7 +76,14 @@ class ApproveCommand(
             } // Missing Reqs
 
             val playerTag = validChannel!!.name.split(" | ")[1].trim().let { if (it.startsWith('#')) it else "#$it" }
-            val mem = validChannel.owner.asMember(validChannel.guildId)
+            val mem = validChannel.guild.getMember(
+                Snowflake(
+                    validChannel.getMessageOrNull(validChannel.id)?.content?.removeSurrounding(
+                        "<@",
+                        ">"
+                    )?.toULongOrNull() ?: return
+                )
+            )
 
             val clashApi: ClashAPI by inject(ClashAPI::class.java)
 
@@ -90,10 +95,11 @@ class ApproveCommand(
                     title = "${player.name} | $playerTag"
                     description = "[Chocolate Clash ${emojiMap["magnifying"]}](${getChocolateLink(playerTag)})"
                     color = Color(0x85FFC7)
+                    field { value = "Make Sure FWA Base Is Correct And Check CC Before You Confirm." }
                     field {
-                        name = "Make Sure FWA Base Is Correct And Check CC Before You Confirm."
+                        value = "-# Window To Respond Closes <t:${Clock.System.now().plus(30.seconds).epochSeconds}:R>"
                     }
-                    field { value = "-# You Have **30 Seconds** To Respond" }
+                    authorFooter()
                 }
                 actionRow {
                     interactionButton(ButtonStyle.Success, ButtonIds.ApproveYes.name) { label = "Confirm" }
@@ -106,17 +112,7 @@ class ApproveCommand(
                     "Approving User ${mem.mention} Confirmation Required. Please React Appropriately To The Above Embed."
             }
 
-            val job = CoroutineScope(Dispatchers.Default).launch {
-                delay(30.seconds)
-                store.get(newMsg.id)?.let {
-                    store.remove(newMsg.id)
-                    newMsg.removeActionRows()
-                    interaction.channel.createEmbed {
-                        title = "Timed Out"
-                        description = "Approve Confirmation Timed Out After 30s."
-                    }
-                }
-            }
+            val job = createCancellableConfirmation(newMsg, store)
             store.put(newMsg.id, CheckPlayer(interaction.user, job, player, mem, validChannel))
         }
     }
@@ -135,6 +131,22 @@ class ApproveCommand(
         }
     }
 }
+
+fun <T : Any> createCancellableConfirmation(newMsg: Message, store: FlowStateStore<T>): Job =
+    CoroutineScope(Dispatchers.Default).launch {
+        delay(30.seconds)
+        store.get(newMsg.id)?.let {
+            store.remove(newMsg.id)
+            newMsg.removeActionRows()
+            newMsg.edit {
+                embeds = mutableListOf()
+                embed {
+                    title = "Timed Out"
+                    description = "Confirmation Timed Out After 30s."
+                }
+            }
+        }
+    }
 
 suspend fun approveCommandConfirmed(msg: Message, checkPlayer: CheckPlayer) {
     val us: UserService by inject(UserService::class.java)
@@ -155,11 +167,10 @@ suspend fun approveCommandConfirmed(msg: Message, checkPlayer: CheckPlayer) {
             "${emojiMap["greentick"]} Player (${checkPlayer.player.name} | ${checkPlayer.player.tag}) Approved And Linked To Discord Account ${checkPlayer.targetMember.mention}"
     }
 
-    val appChannel = checkPlayer.authorizer.guild.getChannel(Snowflake(channelsList["approved"]!!)) as TextChannel
     val peak = JimbotStorage.spots.firstOrNull { it.th == checkPlayer.player.townHallLevel }?.queue?.firstOrNull()
-    val clan = JimbotStorage.clansList.firstNotNullOfOrNull { if (it.value.mainRole == peak?.value) it.value else null }
+    val clan = JimbotStorage.clansList.firstOrNull { it.mainRole == peak?.value }
 
-    appChannel.createMessage {
+    checkPlayer.entryPost.createMessage {
         content = "Welcome To The Community ${checkPlayer.targetMember.mention}"
         embed {
             color = Color(0x00FF88)
