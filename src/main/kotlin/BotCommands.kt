@@ -42,31 +42,20 @@ suspend fun MemberJoinEvent.memberJoinHandler(){
 
             roleIds.forEach { roleId ->
                 member.addRole(roleId)
-//                try {
-//                } catch (e: Exception) {
-//                    log.error("Failed to add role $roleId to user ${member.id}: ${e.message}")
-//                }
             }
 
             if (latestExitLog.nickname != null) {
                 member.edit {
                     this.nickname = latestExitLog.nickname
                 }
-//                try {
-//                    log.info("Restored nickname for user ${member.username} (${member.id}): ${latestExitLog.nickname}")
-//                } catch (e: Exception) {
-//                    log.error("Failed to set nickname ${latestExitLog.nickname} for user ${member.id}: ${e.message}")
-//                }
             }
 
             val _ = serverLogService.logUserServerJoin(member.id.value)
 
-            log.info("Restored roles for user ${member.username} (${member.id}): ${latestExitLog.roles}")
-
             val landChan = member.guild.getChannel(Snowflake(channelsList["landing"]!!)) as TextChannel
             landChan.createMessage { content = member.mention }
             landChan.createEmbed {
-                title = "**Welcome Back To $SERVER_NAME_WITH_EMOJI**"
+                title = "**Welcome Back To ${JimbotStorage.SERVER_NAME_WITH_EMOJI}**"
                 color = getRandomColor()
                 description = "Welcome Back! Your Previous Roles Have Been Restored." + 
                     (if (latestExitLog.nickname != null) " Your Nickname Has Been Restored As Well." else "")
@@ -81,11 +70,13 @@ suspend fun MemberJoinEvent.memberJoinHandler(){
     val _ = serverLogService.logUserServerJoin(member.id.value)
 
     val landChan = member.guild.getChannel(Snowflake(channelsList["landing"]!!)) as TextChannel
-    landChan.createMessage { content = member.mention }
-    landChan.createEmbed {
-        title = "**Welcome To $SERVER_NAME_WITH_EMOJI**"
-        color = getRandomColor()
-        description = injectEmoji(WELCOME_MESSAGE)
+    landChan.createMessage {
+        content = member.mention
+        embed {
+            title = "**Welcome To ${JimbotStorage.SERVER_NAME_WITH_EMOJI}**"
+            color = getRandomColor()
+            description = "Check <#${channelsList["apply"]}> To Apply For A Clan!"
+        }
     }
 }
 

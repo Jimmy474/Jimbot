@@ -1,8 +1,11 @@
 package com.jimmy.commands.clan
 
-import com.jimmy.*
+import com.jimmy.JimbotStorage
+import com.jimmy.SubCommandType
+import com.jimmy.authorFooter
 import com.jimmy.commands.SlashCommandContext
 import com.jimmy.database.emojiMap
+import com.jimmy.getCocClanLink
 import com.lycoon.clashapi.core.ClashAPI
 import dev.kord.common.Color
 import dev.kord.core.behavior.interaction.respondPublic
@@ -26,15 +29,11 @@ class ClanEmbedsCommand : BaseClanCommand() {
                         url = getCocClanLink(ci.tag)
                         clan.badgeUrls.large?.let { thumbnail { url = it } }
                         color = Color(0x478500)
-                        description = CLAN_EMBED_MESSAGE
+                        description = JimbotStorage.data.clanEmbed
                             .replace("[1]", "${clan.clanCapital?.capitalHallLevel ?: 0}")
                             .replace(
                                 "[2]",
-                                clan.capitalLeague.let {
-                                    "${
-                                        emojiMap[(it.name ?: "unranked").replace(" ", "").lowercase()]!!
-                                    } ${it.name ?: "Unranked"}"
-                                })
+                                clan.capitalLeague.let { "${emojiMap[leagueToEmoji(it.name ?: "unranked")]!!} ${it.name ?: "Unranked"}" })
                         field {
                             name = "${emojiMap["crown"]} __**Leader**__"
                             value = "<@${ci.leader.id}>"
@@ -46,4 +45,6 @@ class ClanEmbedsCommand : BaseClanCommand() {
             }
         }
     }
+
+    private fun leagueToEmoji(league: String) = league.split(" ").take(2).joinToString("") { it.lowercase() }
 }

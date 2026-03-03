@@ -1,7 +1,6 @@
 package com.jimmy.commands.help
 
-import com.jimmy.RULES_MESSAGE
-import com.jimmy.SERVER_NAME_WITH_ANIME
+import com.jimmy.JimbotStorage
 import com.jimmy.SubCommandType
 import com.jimmy.authorFooter
 import com.jimmy.commands.SlashCommandContext
@@ -20,9 +19,9 @@ class RulesCommand : BaseHelpCommand() {
             interaction.respondPublic {
                 addFile(Path.of("src/main/resources/rules.png"))
                 embed {
-                    title = "$SERVER_NAME_WITH_ANIME SERVER RULES"
+                    title = "${JimbotStorage.SERVER_NAME_WITH_ANIME} SERVER RULES"
                     color = Color(0x478500)
-                    description = RULES_MESSAGE
+                    description = JimbotStorage.data.rules
                     image = "attachment://rules.png"
                     timestamp = Clock.System.now()
                     authorFooter()

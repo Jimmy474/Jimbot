@@ -56,6 +56,7 @@ val rolesList = listOf(
 )
 
 val channelsList = mapOf(
+    "apply" to 1478436708545593425UL,
     "entry" to 1380480508802236568UL,
     "spots" to 1379868259469234277UL,
     "landing" to 1377976117708849172UL,
@@ -83,6 +84,13 @@ val tagList = mapOf(
     "susHis" to 1380590631285559337UL,
     "banHis" to 1380590737950900356UL,
     "comp" to 1381552229634408458UL,
+    "Uth" to 1478398010093211708UL,
+    "th13" to 1478396095754272951UL,
+    "th14" to 1478396190751195147UL,
+    "th15" to 1478396259986313419UL,
+    "th16" to 1478396289837170821UL,
+    "th17" to 1478396320333959219UL,
+    "th18" to 1478396350881337475UL,
 )
 
 val roleAliasMap = rolesList.associateBy { it.aliases.firstOrNull() ?: it.name }

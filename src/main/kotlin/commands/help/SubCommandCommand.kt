@@ -54,7 +54,7 @@ class SubCommandCommand : BaseHelpCommand() {
                                 value = """
                                     ${emojiMap["bullet"]} Type: `${argType.name}`
                                     ${emojiMap["bullet"]} Description: ${argType.description}
-                                    ${emojiMap["bullet"]} Example: `${argType.exs.joinToString("`, `")}`
+                                    ${emojiMap["bullet"]} Example: `${argType.exs().joinToString("`, `")}`
                                 """.trimIndent()
                                 inline = false
                             }

@@ -29,6 +29,9 @@ dependencies {
     implementation(libs.bundles.ktor.client)
     implementation(libs.jsoup)
 
+    implementation(libs.ktoml.core)
+    implementation(libs.ktoml.file)
+
     implementation(libs.logback.classic)
 
     testImplementation(libs.h2)

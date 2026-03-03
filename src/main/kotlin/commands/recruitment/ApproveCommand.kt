@@ -41,7 +41,9 @@ class ApproveCommand(
             val force = interaction.command.booleans["force"] ?: false
             when {
                 (validChannel == null || validChannel.parentId.value != channelsList["entry"]) -> "Not Allowed"
-                (validChannel.appliedTags.contains(Snowflake(tagList["comp"]!!))) -> "Already Completed"
+                (validChannel.appliedTags.any { tag ->
+                    tag in tagList.entries.filter { it.key.startsWith("th") }.map { Snowflake(it.value) }
+                }) -> "Already Approved"
                 else -> null
             }?.let {
                 interaction.respondPublic {
@@ -49,7 +51,7 @@ class ApproveCommand(
                         title = it
                         color = Color(0xFF3300)
                         description =
-                            "`Approve` Command Can Only Be Used In Forum Posts Where The Entry Process Is Not Completed Yet."
+                            "`Approve` Command Can Only Be Used In Forum Posts Where The Entry Process Is Not Approved Yet."
                         timestamp = Clock.System.now()
                         authorFooter()
                     }
@@ -157,7 +159,15 @@ suspend fun approveCommandConfirmed(msg: Message, checkPlayer: CheckPlayer) {
     val _ = us.approveUser(checkPlayer.targetMember.id.value, checkPlayer.player.tag)
 
     msg.channel.asChannelOf<TextChannelThread>().edit {
-        applyTag(Snowflake(tagList["comp"]!!))
+        tagList["th${checkPlayer.player.townHallLevel}"]?.let {
+            applyTag(Snowflake(it))
+        } ?: run {
+            msg.channel.createMessage {
+                content = "{${roleAliasMap["gate"]!!.mention} Unknown Town Hall Detected"
+            }
+            logger().warn("Unknown Town Hall Detected ${msg.channelId.value}")
+            applyTag(Snowflake(tagList["miss"]!!))
+        }
     }
 
     msg.channel.createEmbed {
@@ -175,8 +185,8 @@ suspend fun approveCommandConfirmed(msg: Message, checkPlayer: CheckPlayer) {
         embed {
             color = Color(0x00FF88)
             title =
-                "${emojiMap["confetti"]} Congratulations, You Are Now Part Of $SERVER_NAME_WITH_EMOJI Family ${emojiMap["confetti"]}"
-            description = injectEmoji(APPROVED_MESSAGE)
+                "${emojiMap["confetti"]} Congratulations, You Are Now Part Of ${JimbotStorage.SERVER_NAME_WITH_EMOJI} Family ${emojiMap["confetti"]}"
+            description = JimbotStorage.data.approved
             authorFooter(checkPlayer.authorizer)
         }
         clan?.let {
@@ -185,10 +195,6 @@ suspend fun approveCommandConfirmed(msg: Message, checkPlayer: CheckPlayer) {
                 color = Color(0x00FF88)
                 description =
                     "<@${clan.leader.id}> The Newly Approved Member ${checkPlayer.targetMember.mention} Matches The Town Hall You Were Looking For."
-                field {
-                    name = "Entry Info"
-                    value = checkPlayer.entryPost.mention
-                }
                 timestamp = Clock.System.now()
             }
         }

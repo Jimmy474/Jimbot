@@ -1,7 +1,7 @@
 package com.jimmy.commands.help
 
+import com.jimmy.JimbotStorage
 import com.jimmy.SubCommandType
-import com.jimmy.WHAT_IS_FWA_MESSAGE
 import com.jimmy.authorFooter
 import com.jimmy.commands.SlashCommandContext
 import com.jimmy.database.emojiMap
@@ -24,7 +24,7 @@ class WhatIsFwaCommand : BaseHelpCommand() {
                     title = "${emojiMap["info"]} What Is FWA"
                     color = Color(0x478500)
                     thumbnail { url = "attachment://fwa.png" }
-                    description = WHAT_IS_FWA_MESSAGE
+                    description = JimbotStorage.data.whatIsFwa
                     image = "attachment://fwapoints.jpg"
                     timestamp = Clock.System.now()
                     authorFooter()

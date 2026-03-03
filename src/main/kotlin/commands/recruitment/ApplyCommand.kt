@@ -26,18 +26,16 @@ import dev.kord.rest.builder.message.embed
 import org.koin.java.KoinJavaComponent.inject
 import kotlin.time.Clock
 
-class WelCommand : BaseRecruitmentCommand() {
-    override val sub: SubCommandType = Wel
+class ApplyCommand : BaseRecruitmentCommand() {
+    override val sub: SubCommandType = Apply
 
     override suspend fun execute(context: SlashCommandContext) {
         with(context.event) {
-            val col = getRandomColor()
-            val desc = injectEmoji(WELCOME_MESSAGE)
             interaction.respondPublic {
                 embed {
-                    title = "Welcome To $SERVER_NAME_WITH_EMOJI"
-                    description = desc
-                    color = col
+                    title = "Welcome To ${JimbotStorage.SERVER_NAME_WITH_EMOJI}"
+                    description = JimbotStorage.data.applyInfo
+                    color = getRandomColor()
                     timestamp = Clock.System.now()
                     authorFooter()
                 }
@@ -209,7 +207,7 @@ class WelCommand : BaseRecruitmentCommand() {
                         embed {
                             title = "${emojiMap["stop"]} **Process Paused** ${emojiMap["stop"]}"
                             color = Color(0XFDE74C)
-                            description = "${member.mention} $FAILED_REQ_MESSAGE"
+                            description = "${member.mention} ${JimbotStorage.data.failedReq}"
                             timestamp = ts
                         } // Missing Reqs
                     }

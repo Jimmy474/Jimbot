@@ -1,6 +1,6 @@
 package com.jimmy.commands.help
 
-import com.jimmy.LAZY_CWL_MESSAGE
+import com.jimmy.JimbotStorage
 import com.jimmy.SubCommandType
 import com.jimmy.authorFooter
 import com.jimmy.commands.SlashCommandContext
@@ -22,7 +22,7 @@ class LazyCWLCommand : BaseHelpCommand() {
                 embed {
                     title = "${emojiMap["info"]} Lazy CWL Info"
                     color = Color(0x478500)
-                    description = LAZY_CWL_MESSAGE
+                    description = JimbotStorage.data.lazyCwl
                     image = "attachment://cwlmedalschart.png"
                     timestamp = Clock.System.now()
                     authorFooter()

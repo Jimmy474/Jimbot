@@ -108,8 +108,10 @@ fun main() = runBlocking {
             CCommand(),
             HelloCommand(),
             RestartCommand(),
-            WelCommand(),
+            ApplyCommand(),
             SpotsInitiateCommand(),
+            UnqualifyCommand(),
+            FWABaseCommand(),
 
             //sync
             RepCommand(),
@@ -133,7 +135,7 @@ fun main() = runBlocking {
         modules(modules)
     }
 
-    JimbotStorage.refreshClansList()
+    JimbotStorage.initialize()
 
     handleStartCommandArgs(dotenv, jimBot, log)
 
@@ -255,6 +257,13 @@ private fun SubCommandBuilder.processSubCommandType(arg: Argument) {
             required = true
             JimbotStorage.clansMap.entries.forEach {
                 choice(it.key.uppercase(), it.value.name)
+            }
+        }
+
+        ArgumentType.TownHall -> integer(arg.name, arg.type.description) {
+            required = true
+            (13L..18L).forEach {
+                choice("TH$it", it)
             }
         }
 

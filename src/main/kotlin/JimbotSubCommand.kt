@@ -8,23 +8,26 @@ data class Argument(
     val syntax = if(optional) "[${name}]" else name
 }
 
-enum class ArgumentType(val description: String,val exs: List<String>) {
-    User("User Parameter That Accepts Tag Or Id Of Any User. If Not Given It Uses The Author Instead",listOf("@user","1234567890")),
-    Role("Role Parameter That Accepts Tag Or Id Of Any Role.",listOf("@role","1234567890")),
-    Timestamp("Timestamp Parameter That Accepts Epoch Seconds",listOf("1234567890")),
+enum class ArgumentType(val description: String, val exs: () -> List<String>) {
+    User(
+        "User Parameter That Accepts Tag Or Id Of Any User. If Not Given It Uses The Author Instead",
+        { listOf("@user", "1234567890") }),
+    Role("Role Parameter That Accepts Tag Or Id Of Any Role.", { listOf("@role", "1234567890") }),
+    Timestamp("Timestamp Parameter That Accepts Epoch Seconds", { listOf("1234567890") }),
     Clan(
         "Clan Parameter That Accepts Clan Abbreviation Of A Family Clan.",
-        JimbotStorage.clansMap.map { it.key.uppercase() }),
-    Command("Command Parameter That Accepts Name Of Commands",listOf("Entry","Clan")),
-    SubCommand("SubCommand Parameter That Accepts Name Of Sub Commands",listOf("Wel","Hello")),
-    Bool("Bool Parameter That Accepts True Or False Type Values.",listOf("True","False")),
-    Count("Count Parameter That Accepts Only Numbers 1 - 5(Inclusive).",listOf("1","2","3")),
-    PlayerTag("PlayerTag Parameter That Accepts Only Players In Game Tag With HashTag.",listOf("#1abcd2efg")),
-    ClanTag("ClanTag Parameter That Accepts Only Clans In Game Tag With HashTag.",listOf("#1abcd2efg")),
-    String("String Parameter That Accepts Any String.",listOf("Hello","World")),
-    Color("Color Parameter That Accepts Hex Color Codes.",listOf("#ffffff","#000000")),
+        { JimbotStorage.clansMap.map { it.key.uppercase() } }),
+    Command("Command Parameter That Accepts Name Of Commands", { listOf("Entry", "Clan") }),
+    SubCommand("SubCommand Parameter That Accepts Name Of Sub Commands", { listOf("Wel", "Hello") }),
+    Bool("Bool Parameter That Accepts True Or False Type Values.", { listOf("True", "False") }),
+    Count("Count Parameter That Accepts Only Numbers 1 - 5(Inclusive).", { listOf("1", "2", "3") }),
+    TownHall("Town Hall Parameter That Accepts Town Hall Levels From 13 to 18.", { listOf("13", "14", "15") }),
+    PlayerTag("PlayerTag Parameter That Accepts Only Players In Game Tag With HashTag.", { listOf("#1abcd2efg") }),
+    ClanTag("ClanTag Parameter That Accepts Only Clans In Game Tag With HashTag.", { listOf("#1abcd2efg") }),
+    String("String Parameter That Accepts Any String.", { listOf("Hello", "World") }),
+    Color("Color Parameter That Accepts Hex Color Codes.", { listOf("#ffffff", "#000000") });
 
-    ;val n = name.lowercase()
+    val n = name.lowercase()
 }
 
 enum class CommandType(val description: String){
@@ -34,9 +37,9 @@ enum class CommandType(val description: String){
     Clan("Commands For Clan Related Tasks"),
     Player("Commands For Player Related Tasks"),
     Sync("Commands For Sync Related Tasks"),
-    Management("Commands For Server Management Tasks"),
+    Management("Commands For Server Management Tasks");
 
-    ;val n = name.lowercase()
+    val n = name.lowercase()
 }
 
 enum class SubCommandType(val description: String) {
@@ -47,10 +50,12 @@ enum class SubCommandType(val description: String) {
     RsRole("Reset All Roles For A User"),
     Gatekeeper("Assigns Or Removes The Gatekeeper Role From The User."),
     Hierarchy("Promote Or Demotes A User In Leadership Hierarchy."),
-    Wel("Welcome Message Will Be Sent # Amount Of Times.(5 Is Max)"),
+    Apply("Shows The Steps To Apply For A Spot In Our Clans."),
     C("Generates A Chocolate Clash Link"),
     Reqs("Shows The Basic Requirements To Join Our Clans"),
     Approve("Approves Player After Verification. Use Only If All Details Are Verified."),
+    Unqualify("Unqualifies The User."),
+    FWABase("Send An FWA Base Link For The Given Town Hall Level."),
     Restart("Re Starts Your Entry Process That Was Paused Because Of Missing Requirements"),
     Exit("Exits The User From The Clan."),
     THUpdate("Assigns TH Role 1 Higher Or Lower Than Their Currently Assigned Th Role."),
@@ -66,11 +71,12 @@ enum class SubCommandType(val description: String) {
     Staff("Assigns Or Removes The Staff Role Of Selected Clan From The User."),
     NewClan("Creates A New Clan And Associated Channels With The Given Name."),
     SpotsInitiate("Creates Messages In Spots Info Channel For Recruitment Tracking."),
-    Temp("Temporary Command For Development Purposes.")
+    Temp("Temporary Command For Development Purposes.");
 
-    ;val n = name.lowercase()
+    val n = name.lowercase()
 }
 
+@Suppress("unused")
 enum class JimbotError(val description: String) {
     InvalidArgument("Argument Is Invalid"),
     MissingArgument("Argument Is Missing"),

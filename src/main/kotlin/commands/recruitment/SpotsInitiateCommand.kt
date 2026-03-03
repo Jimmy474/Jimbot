@@ -72,7 +72,12 @@ class SpotsInitiateCommand : BaseRecruitmentCommand() {
         }
 
         response.respond {
-            content = "1 Instance Of <@&${role.value}> ${if (add) "Added To" else "Removed  From"} TH$th Queue."
+            embed {
+                description = """
+                    1 Instance Of <@&${role.value}> ${if (add) "Added To" else "Removed  From"} TH$th Queue.
+                    ${if (add) "> * Check For Already Waiting Players in the <#${channelsList["entry"]}> Forum By Filtering Using TH$th Tag." else ""}
+                """.trimIndent()
+            }
         }
     }
 }

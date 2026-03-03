@@ -1,20 +1,30 @@
 package com.jimmy
 
+import com.akuleshov7.ktoml.Toml
+import com.akuleshov7.ktoml.TomlInputConfig
 import com.jimmy.classes.CheckPlayer
 import com.jimmy.classes.ExitConfirmation
 import com.jimmy.database.ClanDTO
 import com.jimmy.database.ClanService
+import com.jimmy.database.emojiMap
 import dev.kord.cache.api.ConcurrentHashMap
 import dev.kord.common.Color
 import dev.kord.common.entity.Snowflake
 import dev.kord.core.entity.Message
+import kotlinx.serialization.decodeFromString
 import org.koin.java.KoinJavaComponent.inject
+import java.io.File
 
 object JimbotStorage {
+    const val SERVER_NAME = "Hakai Jins"
+    const val SERVER_NAME_WITH_EMOJI = "<:thestatue:1383382077386260500> $SERVER_NAME"
+    const val SERVER_NAME_WITH_ANIME = "<a:stewsmile:1380113483151966278> $SERVER_NAME"
     val syncMessageResponses = ConcurrentHashMap<Snowflake, Set<SyncInfo>>()
     val trackedApproveConfirmations = ConcurrentHashMap<Snowflake, CheckPlayer>()
     val trackedExitConfirmations = ConcurrentHashMap<Snowflake, ExitConfirmation>()
+    private val toml = Toml(TomlInputConfig(ignoreUnknownNames = true))
 
+    lateinit var data: TextData
     val spots: Set<SpotsInfo> = setOf(
         SpotsInfo(13, Color(0x7AB1C5)),
         SpotsInfo(14, Color(0xAC9175)),
@@ -90,6 +100,11 @@ object JimbotStorage {
         )
     }
 
+    suspend fun initialize() {
+        loadConfig()
+        refreshClansList()
+    }
+
     suspend fun refreshClansList(){
         val cs: ClanService by inject(ClanService::class.java)
 
@@ -100,6 +115,39 @@ object JimbotStorage {
         buildRoleGroups()
     }
 
+    fun loadConfig() {
+        val fileContent = File("resources/config.toml").readText()
+        val rawData = toml.decodeFromString<TextData>(fileContent)
+
+        data = rawData.copy(
+            applyInfo = transform(rawData.applyInfo),
+            requirements = transform(rawData.requirements),
+            approved = transform(rawData.approved),
+            failedReq = transform(rawData.failedReq),
+            clanEmbed = transform(rawData.clanEmbed),
+            lazyCwl = transform(rawData.lazyCwl),
+            whatIsFwa = transform(rawData.whatIsFwa),
+            thUpgradeFaqs = rawData.thUpgradeFaqs.map { transform(it) },
+            rules = transform(rawData.rules),
+            fwaBases = rawData.fwaBases
+        )
+    }
+
+    private fun transform(input: String): String {
+        val emojiReplaced = Regex("<\\[[A-z]+]>").replace(input) {
+            val key = it.groupValues[1]
+            emojiMap[key]?.toString() ?: it.value
+        }
+        val channelReplaced = Regex("<#[A-z]+>").replace(emojiReplaced) {
+            val key = it.groupValues[1]
+            "<#${channelsList[key] ?: it.value}>"
+        }
+        val roleReplaced = Regex("<&[0-9]+>").replace(channelReplaced) {
+            val key = it.groupValues[1]
+            roleAliasMap[key]?.mention ?: it.value
+        }
+        return roleReplaced
+    }
 }
 
 data class SpotsInfo(
