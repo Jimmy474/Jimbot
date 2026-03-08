@@ -14,7 +14,7 @@ import kotlinx.coroutines.Job
 interface Confirmation {
     val authorizer: Member
     val autoCancelJob: Job
-    val player: Player
+    val player: Player?
 
     suspend fun onConfirm(message: Message)
 

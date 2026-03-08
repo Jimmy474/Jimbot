@@ -4,6 +4,8 @@ import com.jimmy.*
 import com.jimmy.commands.ButtonContext
 import com.jimmy.commands.ModalContext
 import com.jimmy.commands.SlashCommandContext
+import com.jimmy.database.ServerLogService
+import com.jimmy.database.ServerLogType.*
 import com.jimmy.database.emojiMap
 import com.lycoon.clashapi.core.ClashAPI
 import com.lycoon.clashapi.core.exceptions.NotFoundException
@@ -22,6 +24,7 @@ import dev.kord.core.behavior.interaction.response.respond
 import dev.kord.core.entity.channel.ForumChannel
 import dev.kord.rest.builder.channel.thread.applyTag
 import dev.kord.rest.builder.component.actionRow
+import dev.kord.rest.builder.message.create.UserMessageCreateBuilder
 import dev.kord.rest.builder.message.embed
 import org.koin.java.KoinJavaComponent.inject
 import kotlin.time.Clock
@@ -227,6 +230,65 @@ class ApplyCommand : BaseRecruitmentCommand() {
             }
         }
         return true
+    }
+
+    suspend fun UserMessageCreateBuilder.logEmbeds(id: ULong) {
+        val sls: ServerLogService by inject(ServerLogService::class.java)
+        val allLogs = sls.getServerLogsByUserId(id).groupBy { it.type }
+        val joinLogs = allLogs[JOIN] ?: emptyList()
+        val exitLogs = allLogs[EXIT] ?: emptyList()
+        val serverJoinLogs = allLogs[SERVER_JOIN] ?: emptyList()
+        val serverExitLogs = allLogs[SERVER_EXIT] ?: emptyList()
+
+        embed {
+            title = "${emojiMap["serverjoin"]} **Server Join Logs** ${emojiMap["serverjoin"]}"
+            color = Color(0xAAFF5E)
+            field {
+                name = "Time(s)"
+                value = serverJoinLogs.map { it.timestamp }.joinToString("\n") { "<t:${it.toEpochSecond()}:F>" }
+            }
+        } // Server Join Log
+
+        if (joinLogs.isNotEmpty()) {
+            embed {
+                title = "${emojiMap["join"]} **Join Logs** ${emojiMap["join"]}"
+                color = Color(0xC2FF8C)
+                joinLogs.forEachIndexed { i, log ->
+                    field {
+                        name = "${i + 1}. ${log.notes}"
+                        value = "Authorized By : <@${log.authorizerId}>\n" +
+                                "Clan : ${log.notes}\n" +
+                                "Time : <t:${log.timestamp.toEpochSecond()}:F>\n"
+                    }
+                }
+            } // Join Log
+        }
+
+        if (serverExitLogs.isNotEmpty()) {
+            embed {
+                title = "${emojiMap["serverexit"]} **Server Exit Logs** ${emojiMap["serverexit"]}"
+                color = Color(0xFF5353)
+                field {
+                    name = "Time(s)"
+                    value = serverExitLogs.map { it.timestamp }.joinToString("\n") { "<t:${it.toEpochSecond()}:F>" }
+                }
+            } // Server Exit Log
+        }
+
+        if (exitLogs.isNotEmpty()) {
+            embed {
+                title = "${emojiMap["exit"]} **Exit Logs** ${emojiMap["exit"]}"
+                color = Color(0xFF8A8A)
+                exitLogs.forEachIndexed { i, log ->
+                    field {
+                        name = "${i + 1}."
+                        value = "Authorized By : <@${log.authorizerId}>\n" +
+                                "Reason : ${log.notes}\n" +
+                                "Time : <t:${log.timestamp.toEpochSecond()}:F>\n"
+                    }
+                }
+            } // Exit Log
+        }
     }
 }
 

@@ -18,7 +18,7 @@ class LazyCWLCommand : BaseHelpCommand() {
     override suspend fun execute(context: SlashCommandContext) {
         with(context.event) {
             interaction.respondPublic {
-                addFile(Path.of("src/main/resources/cwlmedalschart.png"))
+                addFile(Path.of("./resources/images/cwlmedalschart.png"))
                 embed {
                     title = "${emojiMap["info"]} Lazy CWL Info"
                     color = Color(0x478500)

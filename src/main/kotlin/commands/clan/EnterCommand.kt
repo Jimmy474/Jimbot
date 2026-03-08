@@ -52,16 +52,15 @@ class EnterCommand : BaseClanCommand() {
             val member = interaction.command.members[ArgumentType.User.n] ?: return
             val dbUser = us.getUserById(member.id.value)
             dbUser?.let {
-
-                if (dbUser.tags.isEmpty()) {
+                if (dbUser.players.isEmpty()) {
                     sendError("${emojiMap["bullet"]} Member Has No Linked Accounts.\n${emojiMap["bullet"]} Approve Member First To Link An Account.")
                     return
                 }
 
-                val players = dbUser.tags.map { cApi.getPlayer(it) }
-                val clans = JimbotStorage.clansMap.entries.filter { entry ->
-                    entry.value.tag.uppercase() in players.mapNotNull { it.clan?.tag?.uppercase() }
-                }.map { it.toPair() }
+                val players = dbUser.players.map { cApi.getPlayer(it.id) }
+                val clans = JimbotStorage.clansList.filter { entry ->
+                    entry.tag.uppercase() in players.mapNotNull { it.clan?.tag?.uppercase() }
+                }
 
                 if (clans.isEmpty()) {
                     sendError("${emojiMap["bullet"]} No Linked Account Of Player Is In Any Family Clan.")
@@ -69,13 +68,13 @@ class EnterCommand : BaseClanCommand() {
                 }
 
                 updateMemberRoleGroup(member, null, "New", true)
-                manageClanRoles(member, clans.map { it.first })
+                manageClanRoles(member, clans.map { it.abbreviation })
                 val _ = us.joinClanUser(dbUser.id)
 
                 manageClanNicknames(member, players)
 
                 val p2cList = players.mapNotNull { p ->
-                    val c = clans.firstOrNull { it.second.tag.equals(p.clan?.tag, ignoreCase = true) }?.second
+                    val c = clans.firstOrNull { it.tag.equals(p.clan?.tag, ignoreCase = true) }
                     if (c != null)
                         "[${p.name} ~ ${p.tag}](${getCocPlayerLink(p.tag)}) In [${c.name} ~ ${c.tag}](${getCocClanLink(c.tag)})"
                     else null

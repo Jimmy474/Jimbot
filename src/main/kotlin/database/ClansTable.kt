@@ -65,6 +65,7 @@ class Clan(id: EntityID<ULong>) : ULongEntity(id) {
     var repTalkChannel by Clans.repTalkChannel
 
     fun toDTO() = ClanDTO(
+        id.value,
         name,
         abbreviation,
         tag,
@@ -120,6 +121,7 @@ class Clan(id: EntityID<ULong>) : ULongEntity(id) {
 
 @Serializable
 data class ClanDTO(
+    val id: ULong,
     val name: String,
     val abbreviation: String,
     val tag: String,

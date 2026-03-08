@@ -10,6 +10,7 @@ import dev.kord.rest.builder.message.addFile
 import dev.kord.rest.builder.message.create.InteractionResponseCreateBuilder
 import dev.kord.rest.builder.message.embed
 import java.nio.file.Path
+import kotlin.io.path.exists
 
 class FWABaseCommand : BaseRecruitmentCommand() {
     override val sub: SubCommandType = FWABase
@@ -25,12 +26,17 @@ class FWABaseCommand : BaseRecruitmentCommand() {
     }
 
     fun InteractionResponseCreateBuilder.thLinkEmbed(th: Long) {
-        addFile(Path.of("src/main/resources/th$th.png"))
+        val addImage = Path.of("./resources/images/th$th.png").let {
+            if (it.exists()) {
+                addFile(it)
+                true
+            } else false
+        }
         embed {
             title = "FWA Base Link For Town Hall $th"
             color = JimbotStorage.spots.first { it.th.toLong() == th }.color
             description = JimbotStorage.data.fwaBases["th$th"] ?: "No FWA Base Found"
-            image = "attachment://th$th.png"
+            if (addImage) image = "attachment://th$th.png"
         }
     }
 }

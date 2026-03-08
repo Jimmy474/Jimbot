@@ -1,6 +1,5 @@
 package com.jimmy
 
-import com.lycoon.clashapi.models.clan.Clan
 import com.lycoon.clashapi.models.player.Player
 import com.lycoon.clashapi.models.player.PlayerClan
 

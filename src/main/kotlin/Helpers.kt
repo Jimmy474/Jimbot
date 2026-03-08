@@ -4,7 +4,6 @@ import com.jimmy.database.emojiMap
 import com.lycoon.clashapi.models.player.Player
 import dev.kord.common.Color
 import dev.kord.common.entity.Snowflake
-import dev.kord.core.behavior.channel.createEmbed
 import dev.kord.core.behavior.edit
 import dev.kord.core.behavior.interaction.respondPublic
 import dev.kord.core.entity.Member
@@ -33,7 +32,8 @@ fun String.withPrefix(prefix: String) = if(startsWith(prefix)) this else "$prefi
 inline fun <reified E : Enum<E>> Enum.Companion.valueOfOrNull(name: String): E? =
     enumValues<E>().find { it.name.equals(name, ignoreCase = true) }
 
-fun parseChocolatePage(clanName: String?,html: String): ChocolateClashResult {
+@Suppress("D")
+fun parseChocolatePage(clanName: String?, html: String): ChocolateClashResult {
     val doc = Jsoup.parse(html)
 
     val allTables = doc.getElementsByTag("table")
@@ -199,130 +199,6 @@ suspend fun getTopRole(member: Member): String =
 
 fun getMessageLink(guildId: ULong, msg: Message): String = "https://discord.com/channels/$guildId/${msg.channelId.value}/${msg.id.value}"
 
-suspend fun createErrorEmbed(msg: Message, error: JimbotError, context: String? = null) {
-    val exception = JimbotException(error, context)
-    msg.channel.createEmbed {
-        title = "${emojiMap["redcross"]} ${error.name} Error ${emojiMap["redcross"]}"
-        color = Color(0xFF0000)
-        field {
-            name = "Error Description"
-            value = exception.toString()
-        }
-        timestamp = Clock.System.now()
-        authorFooter(msg)
-    }
-}
-
-/*suspend fun paramExtract(cmd: SubCommandType, msg: Message): Map<ArgumentType, Any>? {
-    val command = commands.firstOrNull { it.command == cmd } ?: run {
-        createErrorEmbed(msg, JimbotError.CommandNotFound, "${cmd.name} Not Found")
-        return null
-    }
-
-    val commandPrefix = command.getCommand()
-    val content = msg.content
-
-    val inputParts = content.removePrefix(commandPrefix).trim().split(Regex("\\s+")).filter { it.isNotBlank() }
-
-    val requiredArgs = command.arguments.filter { !it.optional }
-    if (inputParts.size < requiredArgs.size) {
-        val missingArg = requiredArgs[inputParts.size]
-        createErrorEmbed(msg, JimbotError.MissingArgument, "Missing Required Argument: ${missingArg.type.name}")
-        return null
-    }
-
-    val result = mutableMapOf<ArgumentType, Any>()
-
-    command.arguments.forEachIndexed { index, arg ->
-        val argValue = if (index < inputParts.size) inputParts[index] else null
-
-        if (argValue == null && !arg.optional) {
-            createErrorEmbed(msg, JimbotError.MissingArgument, "Missing Required Argument: ${arg.type.name}")
-            return null
-        }
-
-        if (argValue == null && arg.optional) {
-            val defaultValue = when (arg.type) {
-                ArgumentType.User -> msg.getAuthorAsMember().id.value
-                ArgumentType.Command -> "*"
-                ArgumentType.Count -> 1
-                ArgumentType.Bool -> "n"
-                else -> null
-            }
-
-            if (defaultValue != null) {
-                result[arg.type] = defaultValue
-            }
-            return@forEachIndexed
-        }
-
-        when (arg.type) {
-            ArgumentType.User -> {
-                val id = argValue!!.trim().removePrefix("<@").removeSuffix(">").toULongOrNull()
-                if(id == null){
-                    createErrorEmbed(msg, JimbotError.InvalidUser, "Invalid User: $argValue")
-                    return null
-                }
-                result[arg.type] = id
-            }
-            ArgumentType.Role -> {
-                val id = argValue!!.trim().removePrefix("<@&").removeSuffix(">").toULongOrNull()
-                if(id == null){
-                    createErrorEmbed(msg, JimbotError.InvalidRole, "Invalid Role: $argValue")
-                    return null
-                }
-                result[arg.type] = id
-            }
-            ArgumentType.Timestamp -> {
-                val timestamp = argValue!!.toLongOrNull()
-                if (timestamp == null) {
-                    createErrorEmbed(msg, JimbotError.InvalidArgument, "Invalid Timestamp: $argValue")
-                    return null
-                }
-                result[arg.type] = timestamp
-            }
-            ArgumentType.Clan -> {
-                if (!arg.type.exs.contains(argValue!!.uppercase())) {
-                    createErrorEmbed(msg, JimbotError.InvalidArgument, "Invalid Clan: $argValue. Must be one of: ${arg.type.exs.joinToString(", ")}")
-                    return null
-                }
-                result[arg.type] = argValue.uppercase()
-            }
-            ArgumentType.Command -> {
-                if (argValue != "*" && commands.none { it.command.name.equals(argValue!!, ignoreCase = true) }) {
-                    createErrorEmbed(msg, JimbotError.InvalidArgument, "Invalid Command: $argValue")
-                    return null
-                }
-                result[arg.type] = argValue!!
-            }
-            ArgumentType.Bool -> {
-                if (!arg.type.exs.contains(argValue!!)) {
-                    createErrorEmbed(msg, JimbotError.InvalidArgument, "Invalid Boolean: $argValue. Must be one of: ${arg.type.exs.joinToString(", ")}")
-                    return null
-                }
-                result[arg.type] = argValue in listOf("y","Y","1")
-            }
-            ArgumentType.Count -> {
-                val count = argValue!!.toIntOrNull()
-                if (count == null || count < 1 || count > 5) {
-                    createErrorEmbed(msg, JimbotError.InvalidArgument, "Invalid Count: $argValue. Must be a number between 1 and 5")
-                    return null
-                }
-                result[arg.type] = count
-            }
-            ArgumentType.PlayerTag -> {
-                if (!argValue!!.startsWith("#") || !argValue.substring(1).all { it.isLetterOrDigit() }) {
-                    createErrorEmbed(msg, JimbotError.InvalidArgument, "Invalid Player Tag: $argValue. Must start with # followed by alphanumeric characters")
-                    return null
-                }
-                result[arg.type] = argValue
-            }
-        }
-    }
-
-    return result
-}*/
-
 suspend fun manageNickname(member: Member){
     var nick = (member.nickname ?: member.username).replace(Regex("^[a-zA-Z0-9]* ~ "), "")
 
@@ -344,18 +220,6 @@ suspend fun manageNickname(member: Member){
 
     member.edit {
         nickname = nick
-    }
-}
-
-suspend fun manageApprovedNickname(member: Member,player: Player){
-    member.edit {
-        nickname = "TH${player.townHallLevel} ~ ${player.name}"
-    }
-}
-
-suspend fun manageMissingNickname(member: Member,player: Player){
-    member.edit {
-        nickname = "Miss ~ ${player.name}"
     }
 }
 
@@ -383,28 +247,18 @@ suspend fun updateMemberRoleGroup(member: Member, roleAlias: String?, groupName:
         } ?: return
     }
 
-
-    val memberRoleIds = member.roleIds.toMutableSet()
-
     for (role in group.roles) {
         if (role.id == expectedRole?.id) {
-            if (!memberRoleIds.contains(Snowflake(role.id))) {
+            if (!member.roleIds.contains(Snowflake(role.id))) {
                 member.addRole(Snowflake(role.id))
-                memberRoleIds.add(Snowflake(role.id))
             }
         }else {
-            if (memberRoleIds.contains(Snowflake(role.id))) {
+            if (member.roleIds.contains(Snowflake(role.id))) {
                 member.removeRole(Snowflake(role.id))
-                memberRoleIds.remove(Snowflake(role.id))
             }
         }
     }
-
-    if(memberRoleIds.any { it.value in group.roles.map { it.id } }) {
-        if(!memberRoleIds.contains(Snowflake(group.separator.id))) member.addRole(Snowflake(group.separator.id))
-    }else{
-        if(memberRoleIds.contains(Snowflake(group.separator.id))) member.removeRole(Snowflake(group.separator.id))
-    }
+    manageRoleGroupSeparators(member, group)
     if(!skipRename) manageNickname(member)
 }
 
@@ -422,7 +276,7 @@ suspend fun manageClanRoles(member: Member,roleAliases: List<String>){
         }
     }
 
-    if(relevantRoleIds.any { it.value in group.roles.map { it.id } }) {
+    if (relevantRoleIds.any { snowflake -> snowflake.value in group.roles.map { it.id } }) {
         member.addRole(Snowflake(group.separator.id))
     }else{
         member.removeRole(Snowflake(group.separator.id))
@@ -483,7 +337,7 @@ private fun buildNickname(prefixList: List<String>, suffixList: List<String>): S
 }
 
 
-
+@Suppress("D")
 suspend fun GuildChatInputCommandInteractionCreateEvent.hierarchyUpdate(member: Member, group: String, promote: Boolean) {
     JimbotStorage.roleGroups.firstOrNull { it.name == group }?.let { group ->
         val roleIds = member.roleIds.toMutableList()
@@ -548,24 +402,22 @@ suspend fun GuildChatInputCommandInteractionCreateEvent.hierarchyUpdate(member: 
                 }
             }
 
-            val cRoles = rolesList.filter { it.aliases.any { alias -> alias in listOf("lc","bk","ll") } }
+            val cRoles = JimbotStorage.clansList
             val clanRole = member.roleIds.mapNotNull { id ->
-                cRoles.firstOrNull { it.id == id.value }
+                cRoles.firstOrNull { it.mainRole == id.value }
             }.singleOrNull()
 
-            val stfLns = rolesList.firstOrNull { it.aliases.contains("stfLns") }
-            val staffRole = clanRole?.let {
-                rolesList.firstOrNull { rl -> rl.aliases.contains("${it.aliases[0]}s") }
-            }
+            val stfLns = roleAliasMap["stfLns"]!!
+            val staffRole = clanRole?.staffRole
 
-            if (clanRole != null && stfLns != null && staffRole != null) {
+            if (clanRole != null && staffRole != null) {
                 val isTopLeadership = nextRoleIndex <= group.roles.size - 2
                 if(isTopLeadership){
                     member.addRole(Snowflake(stfLns.id))
-                    member.addRole(Snowflake(staffRole.id))
+                    member.addRole(Snowflake(staffRole))
                 }else{
                     member.removeRole(Snowflake(stfLns.id))
-                    member.removeRole(Snowflake(staffRole.id))
+                    member.removeRole(Snowflake(staffRole))
                 }
             }
         }
@@ -591,78 +443,3 @@ fun parseColor(hex: String): Color {
         else Color(it.toInt(16))
     }
 }
-
-/*
-suspend fun hierarchyUpdate(message: Message, member: Member, group: String, promote: Boolean){
-    println("here 1")
-    val roleIds = member.roleIds.toMutableList()
-
-    roleGroups.firstOrNull{ it.name == group }?.let{ group ->
-        println("here 2")
-        val currentRole = roleIds.firstOrNull { roleId -> group.roles.any { it.id == roleId.value } }
-        if(currentRole == null && !promote){
-            message.channel.createEmbed {
-                title = "Unable To Demote"
-                description = "${member.mention} Does Not Have A Role From ${group.name} Group"
-                color = Color(0xFF0000)
-                authorFooter(message)
-            }
-            return
-        }
-
-        val nextRoleIndex = currentRole?.let{ group.roles.indexOfFirst { rls -> rls.id == it.value } + if(promote) -1 else 1 } ?: (group.roles.size - 1)
-
-        println("here 3")
-        if(promote && nextRoleIndex < 0){
-            println("here 3.1")
-            message.channel.createEmbed {
-                title = "Unable To Promote"
-                description = "${member.mention} Is Already Having The Highest Rank From ${group.name} Group"
-                color = Color(0xFFFF00)
-                authorFooter(message)
-            }
-        }else if(!promote && nextRoleIndex > group.roles.size - 1){
-            println("here 3.2")
-            member.removeRole(currentRole!!)
-            roleIds.remove(currentRole)
-            manageNickname(member, roleIds.toSet())
-            message.channel.createEmbed {
-                title = "Demoted Out Of Leadership"
-                description = "${member.mention} Is No Longer In The ${group.name} Group."
-                color = Color(0xFFFF00)
-                authorFooter(message)
-            }
-        }else{
-            println("here 3.3")
-            val nextRole = group.roles[nextRoleIndex]
-            println("nextRole: $nextRole")
-            if(currentRole != null){
-                println("here 3.3.1 : $currentRole -> $nextRole")
-                member.removeRole(currentRole)
-                roleIds.remove(currentRole)
-            }
-            println(member.roleIds)
-            member.addRole(Snowflake(nextRole.id))
-            println(member.roleIds)
-            roleIds.add(Snowflake(nextRole.id))
-            manageNickname(member, roleIds.toSet())
-            message.channel.createEmbed {   
-                title = "Role ${if(promote) "Promotion" else "Demotion"}"
-                description = "${member.mention} Has Been ${if(promote) "Promoted" else "Demoted"} To <@&${nextRole.id}> In The ${group.name} Group."
-                color = Color(0x00FF00)
-                authorFooter(message)
-            }
-        }
-        manageRoleGroupSeparators(member, group, roleIds)
-
-        return
-    }
-
-    println("Group Not Found: $group")
-    message.channel.createEmbed {
-        title = "Programming Error: Group Not Found"
-        description = "Contact Tech Lead For More Details. Timestamp : <t:${LocalDateTime.now().toEpochSecond(ZoneOffset.UTC) / 1000}:F>"
-        color = Color(0xFF0000)
-        authorFooter(message)
-    }
-}*/

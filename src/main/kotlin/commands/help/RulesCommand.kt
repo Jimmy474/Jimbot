@@ -17,7 +17,7 @@ class RulesCommand : BaseHelpCommand() {
     override suspend fun execute(context: SlashCommandContext) {
         with(context.event) {
             interaction.respondPublic {
-                addFile(Path.of("src/main/resources/rules.png"))
+                addFile(Path.of("./resources/images/rules.png"))
                 embed {
                     title = "${JimbotStorage.SERVER_NAME_WITH_ANIME} SERVER RULES"
                     color = Color(0x478500)

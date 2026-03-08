@@ -1,7 +1,7 @@
 package com.jimmy
 
 import com.jimmy.database.ServerLogService
-import com.jimmy.database.ServerLogType.*
+import com.jimmy.database.ServerLogType.SERVER_EXIT
 import com.jimmy.database.UserDTO
 import com.jimmy.database.UserService
 import com.jimmy.database.emojiMap
@@ -12,19 +12,15 @@ import dev.kord.core.behavior.channel.createEmbed
 import dev.kord.core.behavior.channel.createMessage
 import dev.kord.core.behavior.edit
 import dev.kord.core.entity.Member
-import dev.kord.core.entity.Message
 import dev.kord.core.entity.channel.TextChannel
 import dev.kord.core.event.guild.MemberJoinEvent
 import dev.kord.core.event.guild.MemberLeaveEvent
 import dev.kord.rest.builder.message.MessageBuilder
-import dev.kord.rest.builder.message.create.UserMessageCreateBuilder
 import dev.kord.rest.builder.message.embed
 import org.koin.java.KoinJavaComponent.get
 import org.koin.java.KoinJavaComponent.inject
 import kotlin.time.Clock
 import kotlin.time.Instant
-
-private val log = JimLogger.getLogger(object {}.javaClass.enclosingClass)
 
 suspend fun MemberJoinEvent.memberJoinHandler(){
     val userService: UserService by inject(UserService::class.java)
@@ -94,91 +90,6 @@ suspend fun MemberLeaveEvent.memberLeaveHandler(serverLogService: ServerLogServi
         roles = roles ?: emptyList(),
         nickname = nickname,
     )
-}
-
-suspend fun UserMessageCreateBuilder.logEmbeds(id: ULong){
-    val sls: ServerLogService by inject(ServerLogService::class.java)
-    val allLogs = sls.getServerLogsByUserId(id).groupBy{it.type}
-    val joinLogs = allLogs[JOIN] ?: emptyList()
-    val exitLogs = allLogs[EXIT] ?: emptyList()
-    val serverJoinLogs = allLogs[SERVER_JOIN] ?: emptyList()
-    val serverExitLogs = allLogs[SERVER_EXIT] ?: emptyList()
-
-    embed{
-        title = "${emojiMap["serverjoin"]} **Server Join Logs** ${emojiMap["serverjoin"]}"
-        color = Color(0xAAFF5E)
-        field {
-            name = "Time(s)"
-            value = serverJoinLogs.map { it.timestamp }.joinToString("\n") { "<t:${it.toEpochSecond()}:F>" }
-        }
-    } // Server Join Log
-
-    if(joinLogs.isNotEmpty()){
-        embed{
-            title = "${emojiMap["join"]} **Join Logs** ${emojiMap["join"]}"
-            color = Color(0xC2FF8C)
-            joinLogs.forEachIndexed { i,log ->
-                field {
-                    name = "${i+1}. ${log.notes}"
-                    value = "Authorized By : <@${log.authorizerId}>\n" +
-                            "Clan : ${log.notes}\n" +
-                            "Time : <t:${log.timestamp.toEpochSecond()}:F>\n"
-                }
-            }
-        } // Join Log
-    }
-
-    if(serverExitLogs.isNotEmpty()){
-        embed{
-            title = "${emojiMap["serverexit"]} **Server Exit Logs** ${emojiMap["serverexit"]}"
-            color = Color(0xFF5353)
-            field {
-                name = "Time(s)"
-                value = serverExitLogs.map { it.timestamp }.joinToString("\n")  { "<t:${it.toEpochSecond()}:F>" }
-            }
-        } // Server Exit Log
-    }
-
-    if(exitLogs.isNotEmpty()){
-        embed{
-            title = "${emojiMap["exit"]} **Exit Logs** ${emojiMap["exit"]}"
-            color = Color(0xFF8A8A)
-            exitLogs.forEachIndexed { i,log ->
-                field {
-                    name = "${i+1}."
-                    value = "Authorized By : <@${log.authorizerId}>\n" +
-                            "Reason : ${log.notes}\n" +
-                            "Time : <t:${log.timestamp.toEpochSecond()}:F>\n"
-                }
-            }
-        } // Exit Log
-    }
-}
-
-/*suspend fun stRmRoleCommand(msg: Message, add: Boolean = true) {
-    val params = paramExtract(if(add) CommandType.StRole else CommandType.RmRole, msg) ?: return
-    val role = Snowflake(params[ArgumentType.Role] as ULong)
-    getMemberWithCallback(msg,params[ArgumentType.User] as ULong){ member ->
-        if(add) member.addRole(role)
-        else member.removeRole(role)
-
-        manageNickname(member)
-        msg.channel.createEmbed {
-            title = "${if(add) "Add" else "Remove"} Role"
-            description = "Role <@&${role.value}> ${if(add) "Assigned To" else "Removed From"} ${member.mention}"
-            timestamp = Clock.System.now()
-            authorFooter(msg)
-        }
-    }
-}*/
-
-suspend fun getMemberWithCallback(msg: Message, user: ULong, callback: suspend (member: Member) -> Unit){
-    val member = msg.getGuild().getMemberOrNull(Snowflake(user))
-    member?.let{ mem ->
-        callback(mem)
-        return
-    }
-    createErrorEmbed(msg,JimbotError.UserNotFound,"User With Id : $user Not Found")
 }
 
 suspend fun addRmRoles(add: Boolean, member: Member, vararg roles: Snowflake){
@@ -301,19 +212,14 @@ fun MessageBuilder.playerEmbeds(player: Player, ccResult: ChocolateClashResult, 
 fun playerReqsCheck(player: Player): Pair<Boolean,String>{
     val troops = player.troops.filter { it.village.name == "HOME_VILLAGE" }
 
-    val mustHave = listOf(
-        player.townHallLevel >= REQUIRED_TOWNHALL_LEVEL,
-        troops.first { it.name == "Goblin" }.level >= REQUIRED_GOBLIN_LEVEL,
-        troops.first { it.name == "Balloon" }.level >= REQUIRED_BALLOON_LEVEL,
-        troops.first { it.name == "Battle Blimp" }.level >= REQUIRED_BLIMP_LEVEL,
-    )
+    val mustHave = listOf(player.townHallLevel >= JimbotStorage.thRange.first) + JimbotStorage.requirementsMap.filter {
+        !it.key.startsWith("o-")
+    }.map { req -> troops.first { it.name == req.key.removePrefix("o-") }.level >= req.value }
+    val anyNum = JimbotStorage.requirementsMap.filter { it.key.startsWith("o-") }
+        .map { req -> troops.first { it.name == req.key }.level >= req.value }
 
-    val anyNum = listOf(
-        troops.first { it.name == "Dragon" }.level >= REQUIRED_DRAGON_LEVEL,
-        troops.first { it.name == "Electro Dragon" }.level >= REQUIRED_EDRAG_LEVEL,
-        troops.first { it.name == "Yeti" }.level >= REQUIRED_YETI_LEVEL,
-        troops.first { it.name == "Valkyrie" }.level >= REQUIRED_VALKYRIE_LEVEL,
-    )
-
-    return (mustHave.all{it} && (anyNum.filter{it}.size >= 2)) to reqsInjection(player.townHallLevel,mustHave + anyNum)
+    return ((mustHave.all { it } && (anyNum.filter { it }.size >= JimbotStorage.requirementsMap["Optionals"]!!)) to reqsInjection(
+        player.townHallLevel,
+        mustHave + anyNum
+    ))
 }

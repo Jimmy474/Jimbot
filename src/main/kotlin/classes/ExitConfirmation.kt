@@ -14,10 +14,10 @@ data class ExitConfirmation(
     val user: User,
     val member: Member? = null,
     val dbUser: com.jimmy.database.UserDTO,
-    override val player: Player,
     override val authorizer: Member,
     val reason: String,
     override val autoCancelJob: Job,
+    override val player: Player? = null,
 ) : Confirmation {
 
     override suspend fun onConfirm(message: Message) {

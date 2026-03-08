@@ -61,8 +61,8 @@ class ProfileCommand : BasePlayerCommand() {
                         timestamp = Clock.System.now()
                         authorFooter()
                     }
-                    dbUser.tags.forEachIndexed { i, it ->
-                        val player = cApi.getPlayer(it)
+                    dbUser.players.forEachIndexed { i, it ->
+                        val player = cApi.getPlayer(it.id)
                         embed {
                             title =
                                 "**${i + 1}.** ${emojiMap["th${player.townHallLevel}"]} ${player.name} ~ ${player.tag}"

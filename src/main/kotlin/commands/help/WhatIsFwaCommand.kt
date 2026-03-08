@@ -18,8 +18,8 @@ class WhatIsFwaCommand : BaseHelpCommand() {
     override suspend fun execute(context: SlashCommandContext) {
         with(context.event) {
             interaction.respondPublic {
-                addFile(Path.of("src/main/resources/fwa.png"))
-                addFile(Path.of("src/main/resources/fwapoints.jpg"))
+                addFile(Path.of("./resources/images/fwa.png"))
+                addFile(Path.of("./resources/images/fwapoints.jpg"))
                 embed {
                     title = "${emojiMap["info"]} What Is FWA"
                     color = Color(0x478500)

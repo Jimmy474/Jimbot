@@ -12,6 +12,7 @@ enum class ArgumentType(val description: String, val exs: () -> List<String>) {
     User(
         "User Parameter That Accepts Tag Or Id Of Any User. If Not Given It Uses The Author Instead",
         { listOf("@user", "1234567890") }),
+    Player("Player Parameter That Accepts Tag Of Users In Game Account.", { listOf("#abc123efg", "#hj47hj85") }),
     Role("Role Parameter That Accepts Tag Or Id Of Any Role.", { listOf("@role", "1234567890") }),
     Timestamp("Timestamp Parameter That Accepts Epoch Seconds", { listOf("1234567890") }),
     Clan(
@@ -25,7 +26,9 @@ enum class ArgumentType(val description: String, val exs: () -> List<String>) {
     PlayerTag("PlayerTag Parameter That Accepts Only Players In Game Tag With HashTag.", { listOf("#1abcd2efg") }),
     ClanTag("ClanTag Parameter That Accepts Only Clans In Game Tag With HashTag.", { listOf("#1abcd2efg") }),
     String("String Parameter That Accepts Any String.", { listOf("Hello", "World") }),
-    Color("Color Parameter That Accepts Hex Color Codes.", { listOf("#ffffff", "#000000") });
+    Color("Color Parameter That Accepts Hex Color Codes.", { listOf("#ffffff", "#000000") }),
+    Integer("Integer Parameter That Accepts Only Numbers.", { listOf("1", "2", "3") }),
+    ;
 
     val n = name.lowercase()
 }
@@ -71,7 +74,13 @@ enum class SubCommandType(val description: String) {
     Staff("Assigns Or Removes The Staff Role Of Selected Clan From The User."),
     NewClan("Creates A New Clan And Associated Channels With The Given Name."),
     SpotsInitiate("Creates Messages In Spots Info Channel For Recruitment Tracking."),
-    Temp("Temporary Command For Development Purposes.");
+    Temp("Temporary Command For Development Purposes."),
+    RefreshTemplates("Refreshes Message Templates Based On The TOML File."),
+    THUpgrades("Sends A List Of Priority Upgrades For All Townhalls"),
+    WarWeight("Lets You Edit War Weights Of Users."),
+    Link("Links Players In Game Account With The Selected User."),
+    WarWeightList("Sends A List Of All Users With War Weights"),
+    ;
 
     val n = name.lowercase()
 }
@@ -102,13 +111,4 @@ enum class JimbotError(val description: String) {
     InvalidColor("Color Is Invalid"),
     PlayerNotLinked("No Player Tag Is Linked With This User."),
     PlayerNotInClan("No Linked Account Of The Player Is In Any Family Clan."),
-}
-
-data class JimbotException(
-    val type: JimbotError,
-    val context: String? = null
-) {
-    override fun toString(): String {
-        return context?.let { "${type.description}: $it" } ?: type.description
-    }
 }

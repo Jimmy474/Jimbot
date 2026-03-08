@@ -1,17 +1,15 @@
 package com.jimmy
 
-import com.akuleshov7.ktoml.Toml
-import com.akuleshov7.ktoml.TomlInputConfig
 import com.jimmy.classes.CheckPlayer
 import com.jimmy.classes.ExitConfirmation
 import com.jimmy.database.ClanDTO
 import com.jimmy.database.ClanService
 import com.jimmy.database.emojiMap
+import com.moandjiezana.toml.Toml
 import dev.kord.cache.api.ConcurrentHashMap
 import dev.kord.common.Color
 import dev.kord.common.entity.Snowflake
 import dev.kord.core.entity.Message
-import kotlinx.serialization.decodeFromString
 import org.koin.java.KoinJavaComponent.inject
 import java.io.File
 
@@ -22,7 +20,7 @@ object JimbotStorage {
     val syncMessageResponses = ConcurrentHashMap<Snowflake, Set<SyncInfo>>()
     val trackedApproveConfirmations = ConcurrentHashMap<Snowflake, CheckPlayer>()
     val trackedExitConfirmations = ConcurrentHashMap<Snowflake, ExitConfirmation>()
-    private val toml = Toml(TomlInputConfig(ignoreUnknownNames = true))
+    private val toml = Toml()
 
     lateinit var data: TextData
     val spots: Set<SpotsInfo> = setOf(
@@ -32,6 +30,18 @@ object JimbotStorage {
         SpotsInfo(16, Color(0xB88B51)),
         SpotsInfo(17, Color(0x242523)),
         SpotsInfo(18, Color(0xd3c0af)),
+    )
+
+    val thRange = 13..18
+    val requirementsMap = mapOf(
+        "Optionals" to 2,
+        "Goblin" to 7,
+        "Balloon" to 9,
+        "Battle Blimp" to 2,
+        "o-Dragon" to 9,
+        "o-Electro Dragon" to 5,
+        "o-Yeti" to 4,
+        "o-Valkyrie" to 9,
     )
 
     val clansMap: Map<String, ClanDTO> field = mutableMapOf<String, ClanDTO>()
@@ -116,8 +126,8 @@ object JimbotStorage {
     }
 
     fun loadConfig() {
-        val fileContent = File("resources/config.toml").readText()
-        val rawData = toml.decodeFromString<TextData>(fileContent)
+        val fileContent = File("./resources/messages.toml")
+        val rawData = toml.read(fileContent).to(TextData::class.java)
 
         data = rawData.copy(
             applyInfo = transform(rawData.applyInfo),
@@ -127,26 +137,29 @@ object JimbotStorage {
             clanEmbed = transform(rawData.clanEmbed),
             lazyCwl = transform(rawData.lazyCwl),
             whatIsFwa = transform(rawData.whatIsFwa),
-            thUpgradeFaqs = rawData.thUpgradeFaqs.map { transform(it) },
+            thUpgradeFaqs = rawData.thUpgradeFaqs.map { transform(it).trimIndent() },
             rules = transform(rawData.rules),
             fwaBases = rawData.fwaBases
         )
     }
 
     private fun transform(input: String): String {
-        val emojiReplaced = Regex("<\\[[A-z]+]>").replace(input) {
-            val key = it.groupValues[1]
+        val emojiReplaced = Regex("<\\[[A-z0-9]+]>").replace(input) {
+            val key = it.groupValues[0].removeSurrounding("<", ">").removeSurrounding("[", "]")
             emojiMap[key]?.toString() ?: it.value
         }
-        val channelReplaced = Regex("<#[A-z]+>").replace(emojiReplaced) {
-            val key = it.groupValues[1]
+        val channelReplaced = Regex("<#[A-z0-9]+>").replace(emojiReplaced) {
+            val key = it.groupValues[0].removeSurrounding("<", ">").removePrefix("#")
             "<#${channelsList[key] ?: it.value}>"
         }
-        val roleReplaced = Regex("<&[0-9]+>").replace(channelReplaced) {
-            val key = it.groupValues[1]
+        val roleReplaced = Regex("<&[A-z0-9]+>").replace(channelReplaced) {
+            val key = it.groupValues[0].removeSurrounding("<", ">").removePrefix("&")
             roleAliasMap[key]?.mention ?: it.value
         }
         return roleReplaced
+            .replace("<SERVER_NAME_WITH_ANIME>", SERVER_NAME_WITH_ANIME)
+            .replace("<SERVER_NAME_WITH_EMOJI>", SERVER_NAME_WITH_EMOJI)
+            .replace("<SERVER_NAME>", SERVER_NAME)
     }
 }
 

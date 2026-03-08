@@ -10,7 +10,6 @@ import com.jimmy.commands.recruitment.createCancellableConfirmation
 import com.jimmy.database.ServerLogService
 import com.jimmy.database.UserService
 import com.jimmy.database.emojiMap
-import com.lycoon.clashapi.core.ClashAPI
 import dev.kord.common.Color
 import dev.kord.common.entity.ButtonStyle
 import dev.kord.common.entity.Snowflake
@@ -89,7 +88,6 @@ class ExitCommand(
 
         val jimBot: Kord by inject(Kord::class.java)
         val us: UserService by inject(UserService::class.java)
-        val clashApi: ClashAPI by inject(ClashAPI::class.java)
 
         val user = jimBot.getUser(userId)
 
@@ -147,11 +145,11 @@ class ExitCommand(
         val job = createCancellableConfirmation(newMsg, store)
         val dbUser = us.getUserById(user.id.value)!!
 
-        val firstTag = dbUser.tags.firstOrNull() ?: run {
+        if (dbUser.players.isEmpty()) {
             interaction.channel.createEmbed {
-                title = "No Tags Found"
+                title = "No Player Found"
                 color = Color(0xFF3300)
-                description = "User ${user.mention} Has No Tags Associated With Their Account."
+                description = "User ${user.mention} Has No Player Associated With Their Account."
             }
             return
         }
@@ -161,7 +159,6 @@ class ExitCommand(
                 user,
                 member,
                 dbUser,
-                clashApi.getPlayer(firstTag),
                 interaction.user.asMember(guildId),
                 reason,
                 job
@@ -182,8 +179,11 @@ suspend fun confirmExit(msg: Message, ec: ExitConfirmation) {
         }
     }
 
+    val us: UserService by inject(UserService::class.java)
     val serverLogService: ServerLogService by inject(ServerLogService::class.java)
     val oldName = ec.member?.nickname ?: ec.user.username
+
+    val _ = us.exitUser(ec.user.id.value)
 
     ec.member?.let { mem ->
         mem.roleIds.forEach {
@@ -239,8 +239,8 @@ suspend fun confirmExit(msg: Message, ec: ExitConfirmation) {
         }
         field {
             name = "__**Player Tag(s)**__ ~ __**Chocolate Clash**__"
-            value = ec.dbUser.tags.joinToString("\n") {
-                "[${it}](${getCocPlayerLink(it)}) ~ ${getChocolateTagWithLink(it, "CC")}"
+            value = ec.dbUser.players.joinToString("\n") {
+                "[${it.id}](${getCocPlayerLink(it.id)}) ~ ${getChocolateTagWithLink(it.id, "CC")}"
             }
         }
         field {

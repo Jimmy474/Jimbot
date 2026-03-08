@@ -11,10 +11,10 @@ import com.jimmy.commands.leadership.HierarchyCommand
 import com.jimmy.commands.leadership.RsRoleCommand
 import com.jimmy.commands.leadership.StaffCommand
 import com.jimmy.commands.management.NewClanCommand
+import com.jimmy.commands.management.RefreshTemplatesCommand
+import com.jimmy.commands.management.THUpgradesCommand
 import com.jimmy.commands.management.TempCommand
-import com.jimmy.commands.player.M1Command
-import com.jimmy.commands.player.ProfileCommand
-import com.jimmy.commands.player.THUpdateCommand
+import com.jimmy.commands.player.*
 import com.jimmy.commands.recruitment.*
 import com.jimmy.commands.sync.RepCommand
 import com.jimmy.commands.sync.SyncPostCommand
@@ -27,6 +27,7 @@ import dev.kord.core.Kord
 import dev.kord.core.behavior.edit
 import dev.kord.core.behavior.interaction.suggestString
 import dev.kord.core.entity.interaction.SubCommand
+import dev.kord.core.entity.interaction.UserOptionValue
 import dev.kord.core.event.gateway.ReadyEvent
 import dev.kord.core.event.guild.MemberJoinEvent
 import dev.kord.core.event.guild.MemberLeaveEvent
@@ -72,6 +73,9 @@ fun main() = runBlocking {
     val cs = ClanService(db)
     cs.init()
 
+    val ps = PlayerService(db)
+    ps.init()
+
     val commandRouter = CommandRouter(
         listOf(
             //help
@@ -97,11 +101,16 @@ fun main() = runBlocking {
             //management
             NewClanCommand(),
             TempCommand(),
+            RefreshTemplatesCommand(),
+            THUpgradesCommand(),
 
             //player
             M1Command(),
             ProfileCommand(),
             THUpdateCommand(),
+            WarWeightCommand(),
+            LinkCommand(),
+            WarWeightListCommand(),
 
             //recruitment
             ApproveCommand(),
@@ -127,6 +136,7 @@ fun main() = runBlocking {
         single { es }
         single { sls }
         single { cs }
+        single { ps }
         single { commandRouter }
     }
 
@@ -214,7 +224,7 @@ private suspend fun removeAllCommands(jimBot: Kord, log: Logger) {
 private suspend fun createGuildCommands(jimBot: Kord, log: Logger) {
     val commandRouter by inject<CommandRouter>(CommandRouter::class.java)
     commandRouter.modules.groupBy { it.root }
-//        .filter { it.root in listOf<CommandType>() }
+//        .filter { it.key in listOf<CommandType>() }
         .forEach { cmd ->
             try {
                 jimBot.createGuildChatInputCommand(
@@ -253,21 +263,26 @@ private fun SubCommandBuilder.processSubCommandType(arg: Argument) {
             required = !arg.optional
         }
 
+        ArgumentType.Integer -> integer(arg.name, arg.type.description) {
+            required = !arg.optional
+        }
+
         ArgumentType.Clan -> string(arg.name, arg.type.description) {
-            required = true
+            required = !arg.optional
             JimbotStorage.clansMap.entries.forEach {
                 choice(it.key.uppercase(), it.value.name)
             }
         }
 
         ArgumentType.TownHall -> integer(arg.name, arg.type.description) {
-            required = true
+            required = !arg.optional
             (13L..18L).forEach {
                 choice("TH$it", it)
             }
         }
 
         ArgumentType.Command -> string(arg.name, arg.type.description) {
+            required = !arg.optional
             CommandType.entries.forEach {
                 choice(it.name, it.name)
             }
@@ -289,6 +304,11 @@ private fun SubCommandBuilder.processSubCommandType(arg: Argument) {
         }
 
         ArgumentType.SubCommand -> string(arg.name, arg.type.description) {
+            required = !arg.optional
+            autocomplete = true
+        }
+
+        ArgumentType.Player -> string(arg.name, arg.type.description) {
             required = !arg.optional
             autocomplete = true
         }
@@ -320,21 +340,42 @@ suspend fun AutoCompleteInteractionCreateEvent.handleAutoCompleteArguments() {
         return
     }
 
-    if (cmd != Help || subCmd != SubCommandType.SubCommand) {
-        println("$cmd and $subCmd are not valid subcommands for autocomplete")
-        return
-    }
-    val userInput = interaction.focusedOption.value
-    val commandRouter by inject<CommandRouter>(CommandRouter::class.java)
+    when (cmd) {
+        Help if subCmd == SubCommandType.SubCommand -> {
+            val userInput = interaction.focusedOption.value
+            val commandRouter by inject<CommandRouter>(CommandRouter::class.java)
 
-    val matches = commandRouter.modules
-        .filter { it.sub.name.contains(userInput, ignoreCase = true) }
-        .take(25)
+            val matches = commandRouter.modules
+                .filter { it.sub.name.contains(userInput, ignoreCase = true) }
+                .take(25)
 
-    interaction.suggestString {
-        matches.forEach { cmd ->
-            choice(cmd.sub.name, cmd.sub.name)
+            interaction.suggestString {
+                matches.forEach { cmd ->
+                    choice(cmd.sub.name, cmd.sub.name)
+                }
+            }
+            return
         }
+
+        CommandType.Player if subCmd == WarWeight -> {
+            val user = (interaction.command.options[ArgumentType.User.n] as? UserOptionValue)?.value ?: run {
+                interaction.suggestString { choice("Select User First", "-") }
+                return
+            }
+
+            val us by inject<UserService>(UserService::class.java)
+            val dbUser = us.getUserById(user.value) ?: run {
+                interaction.suggestString { choice("User Not Found", "-") }
+                return
+            }
+            interaction.suggestString {
+                dbUser.players.forEach {
+                    choice(it.id, it.id)
+                }
+            }
+        }
+
+        else -> println("$cmd and $subCmd are not valid subcommands for autocomplete")
     }
 }
 
@@ -393,6 +434,9 @@ fun startLoop(kord: Kord, channel: ULong, es: EventService) {
 }*/
 
 enum class ButtonIds(val emoji: String){
+    WWListNextPage("▶️"),
+    WWListPrevPage("◀️"),
+    WWListRefresh("🔄"),
     TempRun("▶️"),
     TempDelete("🗑"),
     NewEntry("🆕"),

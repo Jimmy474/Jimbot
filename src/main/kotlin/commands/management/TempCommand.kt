@@ -97,7 +97,7 @@ class TempCommand : BaseManagementCommand() {
 //    mem.addRole(Snowflake(roleAliasMap["th17"]!!.id))
 //    manageNickname(mem)
 
-        val names = listOf("rules.png")
+        val names = listOf("resources/rules.png")
         val sentMessage = msg.channel.createMessage {
             names.forEach { name ->
                 val inpS = Thread.currentThread().contextClassLoader.getResourceAsStream(name)?.readAllBytes()

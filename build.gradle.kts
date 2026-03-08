@@ -2,6 +2,7 @@ import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
     alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 group = "com.jimmy"
@@ -16,6 +17,7 @@ dependencies {
     implementation(libs.kord.core)
 
     implementation(libs.kotlinx.coroutines.core)
+    implementation(libs.kotlinx.serialization.json)
     implementation(libs.dotenv.kotlin)
     implementation(libs.clash.api)
     implementation(platform(libs.koin.bom))
@@ -29,8 +31,7 @@ dependencies {
     implementation(libs.bundles.ktor.client)
     implementation(libs.jsoup)
 
-    implementation(libs.ktoml.core)
-    implementation(libs.ktoml.file)
+    implementation(libs.toml4j)
 
     implementation(libs.logback.classic)
 

@@ -22,10 +22,6 @@ data class RoleGroup(
 )
 
 val rolesList = listOf(
-    RoleInfo(id = 1378997753249796190UL, name = "Jimbot"),
-    RoleInfo(id = 1377697512835645592UL, name = "Dyno"),
-    RoleInfo(id = 1377696878438776906UL, name = "ClashPerk"),
-    RoleInfo(id = 1380476463228260397UL, name = "Carl", aliases = listOf("carl")),
     RoleInfo(id = 1378033748615888896UL, name = "--------Recruitment--------", aliases = listOf("recLns")),
     RoleInfo(id = 1378033957786095696UL, name = "Gatekeeper", prefix = "GK", aliases = listOf("gate")),
     RoleInfo(id = 1378034286933835948UL, name = "--------Leadership--------", aliases = listOf("leadLns")),
@@ -52,7 +48,6 @@ val rolesList = listOf(
     RoleInfo(id = 1378035125958479962UL, name = "Re-Apply", prefix = "RE", aliases = listOf("reApp")),
     RoleInfo(id = 1378034736038940732UL, name = "Missing-Requirements", prefix = "Miss", aliases = listOf("miss")),
     RoleInfo(id = 1378034651926626304UL, name = "Unqualified", prefix = "UQ", aliases = listOf("uqf")),
-    RoleInfo(id = 1377693725005844500UL, name = "@everyone"),
 )
 
 val channelsList = mapOf(
@@ -94,6 +89,8 @@ val tagList = mapOf(
 )
 
 val roleAliasMap = rolesList.associateBy { it.aliases.firstOrNull() ?: it.name }
+fun roleSet(vararg roleAliases: String): Set<Snowflake> =
+    roleAliases.mapNotNull { alias -> roleAliasMap[alias]?.let { Snowflake(it.id) } }.toSet()
 
 object SyncHelper {
     val details = Snowflake(channelsList["syncDet"]!!)
@@ -101,13 +98,3 @@ object SyncHelper {
 
     val rolesToChannel = JimbotStorage.clansList.associate { Snowflake(it.repRole) to Snowflake(it.repTalkChannel) }
 }
-
-const val REQUIRED_TOWNHALL_LEVEL = 13
-const val REQUIRED_GOBLIN_LEVEL = 7
-const val REQUIRED_BLIMP_LEVEL = 2
-const val REQUIRED_BALLOON_LEVEL = 9
-
-const val REQUIRED_DRAGON_LEVEL = 9
-const val REQUIRED_VALKYRIE_LEVEL = 9
-const val REQUIRED_EDRAG_LEVEL = 5
-const val REQUIRED_YETI_LEVEL = 4

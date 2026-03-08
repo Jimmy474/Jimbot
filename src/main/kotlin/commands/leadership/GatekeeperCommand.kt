@@ -18,8 +18,8 @@ class GatekeeperCommand : BaseLeadershipCommand() {
             val mem = interaction.command.members[ArgumentType.User.n] ?: return
             val remove = interaction.command.booleans["remove"] ?: false
 
-            val rec = rolesList.firstOrNull { it.aliases.contains("recLns") } ?: return
-            val gate = rolesList.firstOrNull { it.aliases.contains("gate") } ?: return
+            val rec = roleAliasMap["recLns"] ?: return
+            val gate = roleAliasMap["gate"] ?: return
 
             addRmRoles(!remove, mem, Snowflake(rec.id), Snowflake(gate.id))
             interaction.respondPublic {

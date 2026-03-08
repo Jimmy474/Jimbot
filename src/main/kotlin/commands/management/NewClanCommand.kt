@@ -164,6 +164,7 @@ class NewClanCommand : BaseManagementCommand() {
                 log.info("Clan $clanName ($clanTag) Created Successfully.")
 
                 val clanDTO = ClanDTO(
+                    id = 0UL,
                     name = clanName,
                     abbreviation = clanAbbr,
                     tag = clanTag,
