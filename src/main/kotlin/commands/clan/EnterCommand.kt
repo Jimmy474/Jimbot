@@ -2,9 +2,12 @@ package com.jimmy.commands.clan
 
 import com.jimmy.*
 import com.jimmy.commands.SlashCommandContext
+import com.jimmy.database.ClanDTO
+import com.jimmy.database.PlayerService
 import com.jimmy.database.UserService
 import com.jimmy.database.emojiMap
 import com.lycoon.clashapi.core.ClashAPI
+import com.lycoon.clashapi.models.player.Player
 import dev.kord.common.Color
 import dev.kord.common.entity.Snowflake
 import dev.kord.core.behavior.channel.asChannelOfOrNull
@@ -47,66 +50,62 @@ class EnterCommand : BaseClanCommand() {
             }
 
             val us by inject<UserService>(UserService::class.java)
-            val cApi by inject<ClashAPI>(ClashAPI::class.java)
+            val ps by inject<PlayerService>(PlayerService::class.java)
 
             val member = interaction.command.members[ArgumentType.User.n] ?: return
-            val dbUser = us.getUserById(member.id.value)
-            dbUser?.let {
-                if (dbUser.players.isEmpty()) {
-                    sendError("${emojiMap["bullet"]} Member Has No Linked Accounts.\n${emojiMap["bullet"]} Approve Member First To Link An Account.")
-                    return
-                }
+            val dbUser = us.getUserById(member.id.value) ?: return
 
-                val players = dbUser.players.map { cApi.getPlayer(it.id) }
-                val clans = JimbotStorage.clansList.filter { entry ->
-                    entry.tag.uppercase() in players.mapNotNull { it.clan?.tag?.uppercase() }
-                }
+            if (dbUser.players.isEmpty()) {
+                sendError("${emojiMap["bullet"]} Member Has No Linked Accounts.\n${emojiMap["bullet"]} Approve Member First To Link An Account.")
+                return
+            }
 
-                if (clans.isEmpty()) {
-                    sendError("${emojiMap["bullet"]} No Linked Account Of Player Is In Any Family Clan.")
-                    return
-                }
+            val p2c = getPlayerToClanList(member.id.value)
 
-                updateMemberRoleGroup(member, null, "New", true)
-                manageClanRoles(member, clans.map { it.abbreviation })
-                val _ = us.joinClanUser(dbUser.id)
+            if (p2c.isEmpty()) {
+                sendError("${emojiMap["bullet"]} No Linked Account Of Player Is In Any Family Clan.")
+                return
+            }
 
-                manageClanNicknames(member, players)
+            updateMemberRoleGroup(member, null, "New", true)
+            manageClanRoles(member, p2c.map { it.second.abbreviation })
+            val _ = us.joinClanUser(dbUser.id)
+            p2c.forEach { (p, c) ->
+                val _ = ps.joinClan(p.tag, c.id)
+            }
 
-                val p2cList = players.mapNotNull { p ->
-                    val c = clans.firstOrNull { it.tag.equals(p.clan?.tag, ignoreCase = true) }
-                    if (c != null)
-                        "[${p.name} ~ ${p.tag}](${getCocPlayerLink(p.tag)}) In [${c.name} ~ ${c.tag}](${getCocClanLink(c.tag)})"
-                    else null
-                }.joinToString("\n")
+            manageClanNicknames(member, p2c)
 
-                interaction.respondPublic {
-                    embed {
-                        title = "${emojiMap["confetti"]} Clan Roles Assigned ${emojiMap["confetti"]}"
-                        description = "${member.mention} Has Joined The Family Clan Successfully."
-                        color = Color(0x478500)
-                        field {
-                            name = "Accounts In Clans"
-                            value = p2cList
-                        }
-                        timestamp = Clock.System.now()
-                        authorFooter()
-                    }
-                }
+            val p2cString = p2c.joinToString("\n") { (p, c) ->
+                "[${p.name} ~ ${p.tag}](${getCocPlayerLink(p.tag)}) In [${c.name} ~ ${c.tag}](${getCocClanLink(c.tag)})"
+            }
 
-                validChannel?.edit { applyTag(Snowflake(tagList["comp"]!!)) }
-
-                val memLog = interaction.guild.getChannelOfOrNull<TextChannel>(Snowflake(channelsList["memLog"]!!))
-                memLog?.createEmbed {
-                    title = "${emojiMap["confetti"]} ${member.nickname} Joined Family Clan ${emojiMap["confetti"]}"
+            interaction.respondPublic {
+                embed {
+                    title = "${emojiMap["confetti"]} Clan Roles Assigned ${emojiMap["confetti"]}"
+                    description = "${member.mention} Has Joined The Family Clan Successfully."
                     color = Color(0x478500)
                     field {
                         name = "Accounts In Clans"
-                        value = p2cList
+                        value = p2cString
                     }
                     timestamp = Clock.System.now()
                     authorFooter()
                 }
+            }
+
+            validChannel?.edit { applyTag(Snowflake(tagList["comp"]!!)) }
+
+            val memLog = interaction.guild.getChannelOfOrNull<TextChannel>(Snowflake(channelsList["memLog"]!!))
+            memLog?.createEmbed {
+                title = "${emojiMap["confetti"]} ${member.nickname} Joined Family Clan ${emojiMap["confetti"]}"
+                color = Color(0x478500)
+                field {
+                    name = "Accounts In Clans"
+                    value = p2cString
+                }
+                timestamp = Clock.System.now()
+                authorFooter()
             }
         }
     }
@@ -120,5 +119,16 @@ class EnterCommand : BaseClanCommand() {
                 timestamp = Clock.System.now()
             }
         }
+    }
+}
+
+suspend fun getPlayerToClanList(userId: ULong): List<Pair<Player, ClanDTO>> {
+    val us by inject<UserService>(UserService::class.java)
+    val cApi by inject<ClashAPI>(ClashAPI::class.java)
+
+    val dbUser = us.getUserById(userId) ?: return emptyList()
+    val players = dbUser.players.map { cApi.getPlayer(it.id) }
+    return players.mapNotNull { p ->
+        JimbotStorage.clansList.firstOrNull { it.tag.equals(p.clan?.tag, ignoreCase = true) }?.let { p to it }
     }
 }

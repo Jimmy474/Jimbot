@@ -47,8 +47,13 @@ class WarWeightListCommand : BasePlayerCommand() {
         content = "War Weight List : $clanName"
         embed {
             title = "Page [${page + 1} / ${fullList.size / 25 + 1}]"
-            players.forEachIndexed { i, player ->
-                field { value = "`${i + 1}.` `${player.id}` : `${player.warWeight}` : ${player.userMention}" }
+            players.groupBy { it.userId }.entries.forEachIndexed { i, (userId, playerDTOS) ->
+                field {
+                    var j = 1
+                    value = "${i + 1}. <@$userId>\n" + playerDTOS.joinToString("\n") { player ->
+                        "`${j++}.` `${player.name}` : `${player.warWeight}` : ${player.lastUpdatedOnStamp}"
+                    }
+                }
             }
             authorFooter(member)
             timestamp = Clock.System.now()

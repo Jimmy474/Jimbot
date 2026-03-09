@@ -48,6 +48,7 @@ object JimbotStorage {
     val clansList get() = clansMap.values.toList()
 
     val roleGroups: List<RoleGroup> field = mutableListOf()
+    val roleGroupMap: Map<String, RoleGroup> get() = roleGroups.associateBy { it.name }
 
     fun buildRoleGroups() {
         roleGroups.clear()

@@ -7,6 +7,7 @@ import com.jimmy.commands.FlowStateStore
 import com.jimmy.commands.ModalContext
 import com.jimmy.commands.SlashCommandContext
 import com.jimmy.commands.recruitment.createCancellableConfirmation
+import com.jimmy.database.PlayerService
 import com.jimmy.database.ServerLogService
 import com.jimmy.database.UserService
 import com.jimmy.database.emojiMap
@@ -26,6 +27,7 @@ import dev.kord.core.entity.Message
 import dev.kord.core.entity.channel.TextChannel
 import dev.kord.core.event.interaction.ModalSubmitInteractionCreateEvent
 import dev.kord.rest.builder.component.actionRow
+import dev.kord.rest.builder.component.option
 import dev.kord.rest.builder.message.embed
 import org.koin.java.KoinJavaComponent.inject
 import kotlin.time.Clock
@@ -40,16 +42,38 @@ class ExitCommand(
     override suspend fun execute(context: SlashCommandContext) {
         with(context.event) {
             val user = interaction.command.users[ArgumentType.User.n] ?: return
+            val us: UserService by inject(UserService::class.java)
+            val dbUser = us.getUserById(user.id.value) ?: return
+
+            if (dbUser.players.isEmpty()) {
+                interaction.respondEphemeral {
+                    embed {
+                        title = "No Player Found"
+                        color = Color(0xFF3300)
+                        description = "User ${user.mention} Has No Player Associated With Their Account."
+                    }
+                }
+                return
+            }
 
             interaction.modal("Exit Confirmation", ModalIds.EXIT_CONFIRMATION.name) {
                 label("User") {
                     userSelect(ModalIds.EXIT_CONFIRMATION.tInputIds[0]) {
-                        placeholder = "Select The User To Exit..."
                         defaultUsers += user.id
+                        disabled = true
+                    }
+                }
+                label("Player") {
+                    description = "All Selected Players Associated With This User Will Be Exited."
+                    stringSelect(ModalIds.EXIT_CONFIRMATION.tInputIds[1]) {
+                        dbUser.players.forEach {
+                            option(it.name, it.id)
+                        }
+                        allowedValues = 1..dbUser.players.size
                     }
                 }
                 label("Reason") {
-                    textInput(TextInputStyle.Paragraph, ModalIds.EXIT_CONFIRMATION.tInputIds[1]) {
+                    textInput(TextInputStyle.Paragraph, ModalIds.EXIT_CONFIRMATION.tInputIds[2]) {
                         placeholder = "Enter The Reason For This Users Exit..."
                         required = true
                     }
@@ -84,19 +108,20 @@ class ExitCommand(
 
     suspend fun ModalSubmitInteractionCreateEvent.processExitCommand() {
         val userId = interaction.userSelects[ModalIds.EXIT_CONFIRMATION.tInputIds[0]]!!.valueIds[0]
-        val reason = interaction.textInputs[ModalIds.EXIT_CONFIRMATION.tInputIds[1]]!!.value!!
+        val playerTags = interaction.stringSelects[ModalIds.EXIT_CONFIRMATION.tInputIds[1]]!!.values
+        val reason = interaction.textInputs[ModalIds.EXIT_CONFIRMATION.tInputIds[2]]!!.value!!
 
         val jimBot: Kord by inject(Kord::class.java)
         val us: UserService by inject(UserService::class.java)
 
-        val user = jimBot.getUser(userId)
-
-        if (user == null) {
+        val user = jimBot.getUser(userId) ?: run {
             interaction.respondEphemeral {
                 embed { title = "${emojiMap["redcross"]} User Id Is Invalid ${emojiMap["redcross"]}" }
             }
             return
         }
+        val dbUser = us.getUserById(user.id.value)!!
+        val playersToBeRemoved = dbUser.players.filter { it.id in playerTags }
 
         val guildId = interaction.data.guildId.value!!
         val member = user.asMemberOrNull(guildId)
@@ -118,6 +143,12 @@ class ExitCommand(
                 field {
                     name = "**Reason**"
                     value = reason
+                }
+                field {
+                    name = "**Players To Be Removed**"
+                    value = playersToBeRemoved.joinToString("\n") {
+                        "[${it.name} : ${it.id}](${getCocPlayerLink(it.id)}) ~ ${getChocolateTagWithLink(it.id, "CC")}"
+                    }
                 }
                 if (member == null) {
                     field { name = "⚠️ Already Left The Server ⚠️" }
@@ -143,25 +174,18 @@ class ExitCommand(
         }
 
         val job = createCancellableConfirmation(newMsg, store)
-        val dbUser = us.getUserById(user.id.value)!!
 
-        if (dbUser.players.isEmpty()) {
-            interaction.channel.createEmbed {
-                title = "No Player Found"
-                color = Color(0xFF3300)
-                description = "User ${user.mention} Has No Player Associated With Their Account."
-            }
-            return
-        }
+
         store.put(
             newMsg.id,
             ExitConfirmation(
+                interaction.user.asMember(guildId),
+                job,
                 user,
                 member,
                 dbUser,
-                interaction.user.asMember(guildId),
+                playerTags,
                 reason,
-                job
             )
         )
         return
@@ -180,22 +204,46 @@ suspend fun confirmExit(msg: Message, ec: ExitConfirmation) {
     }
 
     val us: UserService by inject(UserService::class.java)
+    val ps: PlayerService by inject(PlayerService::class.java)
+
     val serverLogService: ServerLogService by inject(ServerLogService::class.java)
     val oldName = ec.member?.nickname ?: ec.user.username
 
-    val _ = us.exitUser(ec.user.id.value)
+    val removingAll = ec.dbUser.players.size == ec.playersToRemove.size
+    if (removingAll) {
+        val _ = us.exitUser(ec.user.id.value)
+        ec.member?.let { mem ->
+            mem.roleIds.forEach {
+                mem.removeRole(
+                    it,
+                    "Exiting User From Alliance, Therefor They Are Not Allowed To Have Privileged Roles."
+                )
+            }
 
-    ec.member?.let { mem ->
-        mem.roleIds.forEach {
-            mem.removeRole(it, "Exiting User From Alliance, Therefor They Are Not Allowed To Have Privileged Roles.")
+            mem.addRole(Snowflake(roleAliasMap["newLns"]!!.id))
+            mem.addRole(Snowflake(roleAliasMap["reApp"]!!.id))
+            mem.edit {
+                nickname = "RE ~ ${nickname?.split("~")[1]?.trim() ?: mem.username}"
+            }
         }
-
-        mem.addRole(Snowflake(roleAliasMap["newLns"]!!.id))
-        mem.addRole(Snowflake(roleAliasMap["reApp"]!!.id))
-        mem.edit {
-            nickname = "RE ~ ${nickname?.split("~")[1]?.trim() ?: mem.username}"
+    } else {
+        ec.playersToRemove.forEach { playerTag ->
+            ps.exitClan(playerTag)?.let { clan ->
+                ec.member?.let {
+                    it.removeRole(Snowflake(clan.mainRole))
+                    it.removeRole(Snowflake(clan.repRole))
+                    it.removeRole(Snowflake(clan.staffRole))
+                }
+            }
+        }
+        ec.member?.let {
+            manageRoleGroupSeparators(it, "Clan")
+            manageRoleGroupSeparators(it, "Rep")
+            manageRoleGroupSeparators(it, "Staff")
+            manageNickname(it)
         }
     }
+
 
     val _ = serverLogService.logUserExit(
         userId = ec.user.id.value,
@@ -206,10 +254,13 @@ suspend fun confirmExit(msg: Message, ec: ExitConfirmation) {
     msg.channel.createEmbed {
         title = "${emojiMap["greentick"]} **Player $oldName Exited Successfully** ${emojiMap["greentick"]}"
         color = Color(0x88FF00)
-        description = "Player $oldName Has Been Exited From All Clans And All Roles Are Removed."
-        field {
-            name = "Re Apply"
-            value = "The Player Has Been Given The Re Apply."
+        description =
+            "Player(s) ${ec.playersToRemove.joinToString()} Has/Have Been Exited From Their Clans And Relevant Roles Are Removed."
+        if (removingAll) {
+            field {
+                name = "Re Apply"
+                value = "The Player Has Been Given The Re Apply Role."
+            }
         }
         authorFooter(ec.authorizer)
     }
@@ -239,8 +290,8 @@ suspend fun confirmExit(msg: Message, ec: ExitConfirmation) {
         }
         field {
             name = "__**Player Tag(s)**__ ~ __**Chocolate Clash**__"
-            value = ec.dbUser.players.joinToString("\n") {
-                "[${it.id}](${getCocPlayerLink(it.id)}) ~ ${getChocolateTagWithLink(it.id, "CC")}"
+            value = ec.playersToRemove.joinToString("\n") {
+                "[$it](${getCocPlayerLink(it)}) ~ ${getChocolateTagWithLink(it, "CC")}"
             }
         }
         field {

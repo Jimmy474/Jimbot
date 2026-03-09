@@ -18,7 +18,7 @@ class THUpdateCommand : BasePlayerCommand() {
             val mem = interaction.command.members[ArgumentType.User.n] ?: return
             val down = interaction.command.booleans["down"] ?: false
 
-            val roles = JimbotStorage.roleGroups.first { it.name == "TH" }.roles
+            val roles = JimbotStorage.roleGroupMap["TH"]!!.roles
             val current = roles.firstOrNull { Snowflake(it.id) in mem.roleIds }
 
             current?.let {

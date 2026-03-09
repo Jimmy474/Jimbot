@@ -1,5 +1,7 @@
 package com.jimmy
 
+import com.jimmy.commands.clan.getPlayerToClanList
+import com.jimmy.database.ClanDTO
 import com.jimmy.database.emojiMap
 import com.lycoon.clashapi.models.player.Player
 import dev.kord.common.Color
@@ -200,7 +202,8 @@ suspend fun getTopRole(member: Member): String =
 fun getMessageLink(guildId: ULong, msg: Message): String = "https://discord.com/channels/$guildId/${msg.channelId.value}/${msg.id.value}"
 
 suspend fun manageNickname(member: Member){
-    var nick = (member.nickname ?: member.username).replace(Regex("^[a-zA-Z0-9]* ~ "), "")
+    var nick =
+        (member.nickname ?: member.username).replace(Regex("^[a-zA-Z0-9]+ ~ "), "").replace(Regex("\\[[0-9]+]$"), "")
 
     val prefixedRoleIds = rolesList
         .filter { it.prefix != null }
@@ -216,6 +219,8 @@ suspend fun manageNickname(member: Member){
         val highestRole = relevantRoles.first()
         val newPrefix = rolesList.firstOrNull{ it.id == highestRole.id.value }?.prefix ?: ""
         nick = "$newPrefix ~ $nick"
+    } else {
+        manageClanNicknames(member, getPlayerToClanList(member.id.value))
     }
 
     member.edit {
@@ -234,12 +239,12 @@ suspend fun manageRoleGroupSeparators(member: Member, group: RoleGroup){
 }
 
 suspend fun manageRoleGroupSeparators(member: Member, groupName: String) {
-    val group = JimbotStorage.roleGroups.firstOrNull { it.name == groupName } ?: return
+    val group = JimbotStorage.roleGroupMap[groupName] ?: return
     manageRoleGroupSeparators(member, group)
 }
 
 suspend fun updateMemberRoleGroup(member: Member, roleAlias: String?, groupName: String, skipRename: Boolean = false) {
-    val group = JimbotStorage.roleGroups.firstOrNull { it.name == groupName } ?: return
+    val group = JimbotStorage.roleGroupMap[groupName] ?: return
 
     val expectedRole = roleAlias?.let{
         group.roles.find { roleInfo ->
@@ -263,7 +268,7 @@ suspend fun updateMemberRoleGroup(member: Member, roleAlias: String?, groupName:
 }
 
 suspend fun manageClanRoles(member: Member,roleAliases: List<String>){
-    val group = JimbotStorage.roleGroups.firstOrNull { it.name == "Clan" } ?: return
+    val group = JimbotStorage.roleGroupMap["Clan"] ?: return
 
     val relevantRoleIds = member.roleIds.filter { roleId -> group.roles.any { it.id == roleId.value } }.toMutableSet()
     group.roles.forEach { role ->
@@ -283,63 +288,21 @@ suspend fun manageClanRoles(member: Member,roleAliases: List<String>){
     }
 }
 
-suspend fun manageClanNicknames(member: Member, players: List<Player>) {
-    val seenClanTags = mutableSetOf<String>()
-
-    val validPlayers = players.filter { player ->
-        player.clan?.tag != null && JimbotStorage.clansMap.values.any {
-            it.tag.equals(
-                player.clan?.tag,
-                ignoreCase = true
-            )
-        }
-    }
-    val clanPrefixList = mutableListOf<String>()
-    val playerSuffixList = mutableListOf<String>()
-
-    for (player in validPlayers) {
-        val clanTag = player.clan?.tag?.uppercase()
-        val clanKey = JimbotStorage.clansMap.entries.find { it.value.tag.uppercase() == clanTag }?.key
-
-        if (clanKey != null) {
-            if (clanTag !in seenClanTags) {
-                seenClanTags.add(clanTag!!)
-                clanPrefixList += clanKey
-            }
-            playerSuffixList += player.name
-        }
-    }
-    var prefixList = clanPrefixList
-    var nickname = buildNickname(prefixList, playerSuffixList)
-
-    while (nickname.length > 32 && prefixList.isNotEmpty() && playerSuffixList.isNotEmpty()) {
-        val usedClans =
-            validPlayers.filter { it.name in playerSuffixList }.mapNotNull { it.clan?.tag?.uppercase() }.toSet()
-        prefixList = prefixList.filter { JimbotStorage.clansMap[it]?.tag?.uppercase() in usedClans }.toMutableList()
-
-        nickname = buildNickname(prefixList, playerSuffixList)
-    }
-
-    println("Final nickname: $nickname")
+suspend fun manageClanNicknames(member: Member, p2c: List<Pair<Player, ClanDTO>>) {
+    val highestPlayerName = p2c.maxBy { it.first.townHallLevel }
+    val clanPrefix = p2c.map { it.second }.distinct()
+    val clanBit = clanPrefix.fold(0) { acc, dTO -> acc or (1 shl dTO.id.toInt()) }
 
     member.edit {
-        this.nickname = nickname
+        this.nickname =
+            "${highestPlayerName.second.abbreviation} ~ ${highestPlayerName.first.name}" + if (clanPrefix.size == 1) "" else " [$clanBit]"
     }
-}
-
-private fun buildNickname(prefixList: List<String>, suffixList: List<String>): String {
-    val prefix = prefixList.joinToString("/") { it.uppercase() }
-    val suffix = suffixList.joinToString("/") { it }
-    return if (prefix.isNotEmpty() && suffix.isNotEmpty())
-        "$prefix ~ $suffix"
-    else
-        (prefix + suffix).take(32)
 }
 
 
 @Suppress("D")
 suspend fun GuildChatInputCommandInteractionCreateEvent.hierarchyUpdate(member: Member, group: String, promote: Boolean) {
-    JimbotStorage.roleGroups.firstOrNull { it.name == group }?.let { group ->
+    JimbotStorage.roleGroupMap[group]?.let { group ->
         val roleIds = member.roleIds.toMutableList()
         val currentRole = roleIds.firstOrNull { roleId -> group.roles.any { it.id == roleId.value } }
 

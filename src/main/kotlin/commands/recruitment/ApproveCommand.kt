@@ -5,6 +5,7 @@ import com.jimmy.classes.CheckPlayer
 import com.jimmy.commands.ButtonContext
 import com.jimmy.commands.FlowStateStore
 import com.jimmy.commands.SlashCommandContext
+import com.jimmy.database.PlayerService
 import com.jimmy.database.UserService
 import com.jimmy.database.emojiMap
 import com.lycoon.clashapi.core.ClashAPI
@@ -152,11 +153,14 @@ fun <T : Any> createCancellableConfirmation(newMsg: Message, store: FlowStateSto
 
 suspend fun approveCommandConfirmed(msg: Message, checkPlayer: CheckPlayer) {
     val us: UserService by inject(UserService::class.java)
+    val ps: PlayerService by inject(PlayerService::class.java)
 
     updateMemberRoleGroup(checkPlayer.targetMember, "app", "New", true)
     updateMemberRoleGroup(checkPlayer.targetMember, "th${checkPlayer.player.townHallLevel}", "TH")
 
     val _ = us.approveUser(checkPlayer.targetMember.id.value, checkPlayer.player.tag)
+    val _ =
+        ps.addPlayer(checkPlayer.player.tag.withPrefix("#"), checkPlayer.player.name, checkPlayer.targetMember.id.value)
 
     msg.channel.asChannelOf<TextChannelThread>().edit {
         tagList["th${checkPlayer.player.townHallLevel}"]?.let {

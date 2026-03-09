@@ -56,9 +56,6 @@ class LinkCommand : BasePlayerCommand() {
                         clashPlayer.clan?.tag?.withPrefix("#"),
                         ignoreCase = true
                     )
-                } ?: run {
-                    interaction.respondEphemeral { content = "Player Is Not In Any Family Clan In Game." }
-                    return
                 }
                 player?.let {
                     if (it.userId != dbUser.id) {
@@ -74,7 +71,7 @@ class LinkCommand : BasePlayerCommand() {
                     return
                 }
 
-                val _ = ps.addPlayer(playerTag, dbUser.id, clan.id)
+                val _ = ps.addPlayer(playerTag, clashPlayer.name, dbUser.id, clan?.id)
                 interaction.respondEphemeral { content = "Player Account Linked With The User ${user.mention}" }
             }
         }

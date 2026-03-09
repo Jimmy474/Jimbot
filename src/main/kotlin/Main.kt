@@ -456,7 +456,7 @@ enum class ButtonIds(val emoji: String){
 }
 
 enum class ModalIds(val tInputIds: List<String>){
-    EXIT_CONFIRMATION(listOf("User","Reason")),
+    EXIT_CONFIRMATION(listOf("User", "Player", "Reason")),
     NEW_ENTRY_POST(listOf("PlayerTag", "AgeCountry", "Screenshot1", "Screenshot2", "Screenshot3"));
 
     val n = name.lowercase()
