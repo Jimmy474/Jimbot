@@ -245,7 +245,7 @@ class ApplyCommand : BaseRecruitmentCommand() {
             color = Color(0xAAFF5E)
             field {
                 name = "Time(s)"
-                value = serverJoinLogs.map { it.timestamp }.joinToString("\n") { "<t:${it.toEpochSecond()}:F>" }
+                value = serverJoinLogs.map { it.timestamp }.joinToString("\n") { "<t:${it.epochSeconds}:F>" }
             }
         } // Server Join Log
 
@@ -258,7 +258,7 @@ class ApplyCommand : BaseRecruitmentCommand() {
                         name = "${i + 1}. ${log.notes}"
                         value = "Authorized By : <@${log.authorizerId}>\n" +
                                 "Clan : ${log.notes}\n" +
-                                "Time : <t:${log.timestamp.toEpochSecond()}:F>\n"
+                                "Time : <t:${log.timestamp.epochSeconds}:F>\n"
                     }
                 }
             } // Join Log
@@ -270,7 +270,7 @@ class ApplyCommand : BaseRecruitmentCommand() {
                 color = Color(0xFF5353)
                 field {
                     name = "Time(s)"
-                    value = serverExitLogs.map { it.timestamp }.joinToString("\n") { "<t:${it.toEpochSecond()}:F>" }
+                    value = serverExitLogs.map { it.timestamp }.joinToString("\n") { "<t:${it.epochSeconds}:F>" }
                 }
             } // Server Exit Log
         }
@@ -284,7 +284,7 @@ class ApplyCommand : BaseRecruitmentCommand() {
                         name = "${i + 1}."
                         value = "Authorized By : <@${log.authorizerId}>\n" +
                                 "Reason : ${log.notes}\n" +
-                                "Time : <t:${log.timestamp.toEpochSecond()}:F>\n"
+                                "Time : <t:${log.timestamp.epochSeconds}:F>\n"
                     }
                 }
             } // Exit Log

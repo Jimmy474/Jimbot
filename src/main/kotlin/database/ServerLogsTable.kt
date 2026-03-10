@@ -1,22 +1,24 @@
 package com.jimmy.database
 
-import com.jimmy.logger
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.core.dao.id.ULongIdTable
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.dao.ULongEntity
 import org.jetbrains.exposed.v1.dao.ULongEntityClass
-import org.jetbrains.exposed.v1.javatime.timestampWithTimeZone
+import org.jetbrains.exposed.v1.javatime.CurrentTimestamp
+import org.jetbrains.exposed.v1.javatime.timestamp
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.transactions.suspendTransaction
-import java.time.OffsetDateTime
+import kotlin.time.Instant
+import kotlin.time.toJavaInstant
+import kotlin.time.toKotlinInstant
 
 object ServerLogs : ULongIdTable("server_logs") {
     val userId = ulong("user_id")
     val authorizerId = ulong("authorizer_id").nullable()
     val type = enumeration<ServerLogType>("type")
-    val timestamp = timestampWithTimeZone("timestamp").default(OffsetDateTime.now())
+    val timestamp = timestamp("timestamp").defaultExpression(CurrentTimestamp)
     val notes = text("notes").nullable()
     val roles = array<ULong>("roles").default(emptyList())
     val nickname = text("nickname").nullable()
@@ -32,12 +34,13 @@ class ServerLog(id: EntityID<ULong>) : ULongEntity(id) {
     var roles by ServerLogs.roles
     var nickname by ServerLogs.nickname
 
-    fun toDTO(): ServerLogDTO = ServerLogDTO(id.value, userId, authorizerId, type, timestamp, notes, roles, nickname)
+    fun toDTO(): ServerLogDTO =
+        ServerLogDTO(id.value, userId, authorizerId, type, timestamp.toKotlinInstant(), notes, roles, nickname)
     fun fromDTO(dto: ServerLogDTO) {
         userId = dto.userId
         authorizerId = dto.authorizerId
         type = dto.type
-        timestamp = dto.timestamp
+        timestamp = dto.timestamp.toJavaInstant()
         notes = dto.notes
         roles = dto.roles
         nickname = dto.nickname
@@ -48,11 +51,18 @@ class ServerLog(id: EntityID<ULong>) : ULongEntity(id) {
     }
 }
 
-data class ServerLogDTO(val id: ULong, val userId: ULong, val authorizerId: ULong?, val type: ServerLogType, val timestamp: OffsetDateTime, val notes: String?, val roles: List<ULong>, val nickname: String?)
+data class ServerLogDTO(
+    val id: ULong,
+    val userId: ULong,
+    val authorizerId: ULong?,
+    val type: ServerLogType,
+    val timestamp: Instant,
+    val notes: String?,
+    val roles: List<ULong>,
+    val nickname: String?
+)
 
 class ServerLogService(val database: Database) {
-    private val log = logger()
-
     suspend fun logUserJoin(userId: ULong, clanName: String, authorizerId: ULong): ULong = query {
         ServerLog.new {
             this.userId = userId

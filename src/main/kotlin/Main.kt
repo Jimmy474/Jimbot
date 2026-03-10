@@ -22,6 +22,7 @@ import com.jimmy.database.*
 import com.lycoon.clashapi.core.ClashAPI
 import dev.kord.common.annotation.KordExperimental
 import dev.kord.common.annotation.KordPreview
+import dev.kord.common.entity.ChannelType
 import dev.kord.common.entity.optional.value
 import dev.kord.core.Kord
 import dev.kord.core.behavior.edit
@@ -317,6 +318,16 @@ private fun SubCommandBuilder.processSubCommandType(arg: Argument) {
 
         ArgumentType.ClanTag -> string(arg.name, arg.type.description) {
             required = !arg.optional
+        }
+
+        ArgumentType.Channel -> channel(arg.name, arg.type.description) {
+            required = !arg.optional
+            channelTypes = listOf(ChannelType.GuildText, ChannelType.GuildVoice)
+        }
+
+        ArgumentType.Category -> channel(arg.name, arg.type.description) {
+            required = !arg.optional
+            channelTypes = listOf(ChannelType.GuildCategory)
         }
 
     }

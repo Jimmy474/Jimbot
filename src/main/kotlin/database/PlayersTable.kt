@@ -9,6 +9,7 @@ import org.jetbrains.exposed.v1.core.dao.id.IdTable
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.dao.Entity
 import org.jetbrains.exposed.v1.dao.EntityClass
+import org.jetbrains.exposed.v1.javatime.CurrentTimestamp
 import org.jetbrains.exposed.v1.javatime.timestamp
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
@@ -25,7 +26,7 @@ object Players : IdTable<String>("players") {
     val user = reference("user_id", Users)
     val clan = reference("clan_id", Clans).nullable()
     val warWeight = integer("war_weight").default(0)
-    val lastUpdatedOn = timestamp("timestamp").default(Clock.System.now().toJavaInstant())
+    val lastUpdatedOn = timestamp("timestamp").defaultExpression(CurrentTimestamp)
 }
 
 class Player(id: EntityID<String>) : Entity<String>(id) {

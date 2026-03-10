@@ -5,139 +5,171 @@ import com.jimmy.commands.SlashCommandContext
 import com.jimmy.database.ClanDTO
 import com.jimmy.database.ClanService
 import com.jimmy.database.UserService
+import com.lycoon.clashapi.core.ClashAPI
 import dev.kord.common.entity.OverwriteType
 import dev.kord.common.entity.Permission
 import dev.kord.common.entity.Snowflake
-import dev.kord.core.behavior.createCategory
-import dev.kord.core.behavior.createRole
-import dev.kord.core.behavior.createTextChannel
-import dev.kord.core.behavior.createVoiceChannel
+import dev.kord.core.behavior.*
+import dev.kord.core.behavior.channel.asChannelOf
+import dev.kord.core.behavior.channel.asChannelOfOrNull
 import dev.kord.core.behavior.interaction.response.respond
+import dev.kord.core.entity.channel.Category
+import dev.kord.core.entity.channel.TextChannel
+import dev.kord.core.entity.channel.VoiceChannel
 import dev.kord.rest.builder.channel.PermissionOverwriteBuilder
 import dev.kord.rest.builder.channel.TextChannelCreateBuilder
+import kotlinx.coroutines.flow.toList
 import org.koin.java.KoinJavaComponent.inject
 
 class NewClanCommand : BaseManagementCommand() {
     override val sub: SubCommandType = NewClan
     override val arguments: List<Argument> = listOf(
-        Argument(ArgumentType.String, false, "clan_full_name"),
-        Argument(ArgumentType.ClanTag, false, "clan_tag"),
-        Argument(ArgumentType.User, false, "leader"),
-        Argument(ArgumentType.Color, false)
+        Argument(User, false, "leader"),
+        Argument(ClanTag, false, "clan_tag"),
+        Argument(ArgumentType.Category, name = "category"),
+        Argument(Role, name = "clan_main_role"),
+        Argument(Role, name = "clan_staff_role"),
+        Argument(Role, name = "clan_rep_role"),
+        Argument(Color, name = "clan_color"),
     )
 
     override suspend fun execute(context: SlashCommandContext) {
         with(context.event) {
+            val response = interaction.deferEphemeralResponse()
+
             val clanService by inject<ClanService>(ClanService::class.java)
             val userService by inject<UserService>(UserService::class.java)
+            val cs by inject<ClashAPI>(ClashAPI::class.java)
 
-            val response = interaction.deferEphemeralResponse()
+            val guild = interaction.guild
 
             val leader = interaction.command.users["leader"] ?: return
             val leaderDTO = userService.getUserById(leader.id.value) ?: return
 
-            val clanName = interaction.command.strings["clan_full_name"] ?: return
-            val clanAbbr = clanName.split(" ").joinToString("") { it.first().lowercase() }
-
-            val clanTag = interaction.command.strings["clan_tag"] ?: return
-            val clanColor = (interaction.command.strings[ArgumentType.Color.n])?.let { parseColor(it) } ?: return
-
-            val guild = interaction.guild
-            val creationReason = "Clan Creation Requested By ${interaction.user.mention}"
+            val clanTag = interaction.command.strings["clan_tag"]?.withPrefix("#") ?: return
 
             try {
-                val mainRole = guild.createRole {
+                val clan = cs.getClan(clanTag)
+                val clanAbbr = clan.name.split(" ").joinToString("") { it.first().lowercase() }
+                val creationReason = "Clan Creation Requested By ${interaction.user.mention}"
+                val category = interaction.command.channels["category"]?.asChannelOfOrNull<Category>()
+                    ?: guild.createCategory(clan.name) {
+                        reason = creationReason
+                    }
+                val channels = category.channels.toList()
+
+                val syncCat = guild.getChannelOfOrNull<Category>(SyncHelper.category) ?: return
+                val syncChannels = syncCat.channels.toList()
+
+                val mainRole = interaction.command.roles["clan_main_role"] ?: guild.createRole {
                     reason = creationReason
-                    name = clanName
-                    color = clanColor
+                    name = clan.name
+                    color =
+                        interaction.command.strings[ArgumentType.Color.n]?.let { parseColor(it) } ?: getRandomColor()
                 }
-                val staffRole = guild.createRole {
+                val staffRole = interaction.command.roles["clan_staff_role"] ?: guild.createRole {
                     reason = creationReason
                     name = "${clanAbbr.uppercase()} Staff"
                 }
-                val repRole = guild.createRole {
+                val repRole = interaction.command.roles["clan_rep_role"] ?: guild.createRole {
                     reason = creationReason
                     name = "${clanAbbr.uppercase()} Rep"
                 }
 
-                val category = guild.createCategory("[\uD83D\uDEE1]~$clanName") {
-                    reason = creationReason
-                }
-
-                val announcementChannel = guild.createTextChannel("\uD83D\uDCE2-$clanAbbr-announcements") {
-                    basicSetup(creationReason, category.id, clanName, "Announcements For", guild.id)
+                val announcementChannel = channels.firstOrNull { it.name == "\uD83D\uDCE2-$clanAbbr-announcements" }
+                    ?.asChannelOf<TextChannel>() ?: guild.createTextChannel("\uD83D\uDCE2-$clanAbbr-announcements") {
+                    basicSetup(creationReason, category.id, clan.name, "Announcements For", guild.id)
                     viewOnly(mainRole.id)
                     viewOnly(roleAliasMap["co"]!!.sf)
                 }
-
-                val staffChannel = guild.createTextChannel("\uD83D\uDD74-$clanAbbr-staff") {
-                    basicSetup(creationReason, category.id, clanName, "Staff Channel For", guild.id)
+                val staffChannel =
+                    channels.firstOrNull { it.name == "\uD83D\uDD74-$clanAbbr-staff" }?.asChannelOf<TextChannel>()
+                        ?: guild.createTextChannel("\uD83D\uDD74-$clanAbbr-staff") {
+                            basicSetup(creationReason, category.id, clan.name, "Staff Channel For", guild.id)
                     fullAccess(staffRole.id)
                 }
-
-                val chatChannel = guild.createTextChannel("\uD83D\uDCAC-$clanAbbr-chat") {
-                    basicSetup(creationReason, category.id, clanName, "Chat Channel For", guild.id)
+                val chatChannel =
+                    channels.firstOrNull { it.name == "\uD83D\uDCAC-$clanAbbr-chat" }?.asChannelOf<TextChannel>()
+                        ?: guild.createTextChannel("\uD83D\uDCAC-$clanAbbr-chat") {
+                            basicSetup(creationReason, category.id, clan.name, "Chat Channel For", guild.id)
                     fullAccess(mainRole.id)
                 }
-
-                val clanCapitalChatChannel = guild.createTextChannel("⛰-$clanAbbr-clan-capital-chat") {
-                    basicSetup(creationReason, category.id, clanName, "Capital Chat Channel For", guild.id)
+                val clanCapitalChatChannel =
+                    channels.firstOrNull { it.name == "⛰-$clanAbbr-clan-capital-chat" }?.asChannelOf<TextChannel>()
+                        ?: guild.createTextChannel("⛰-$clanAbbr-clan-capital-chat") {
+                            basicSetup(creationReason, category.id, clan.name, "Capital Chat Channel For", guild.id)
                     fullAccess(mainRole.id)
                     fullAccess(roleAliasMap["carl"]!!.sf)
                 }
-
-                val botSpamChannel = guild.createTextChannel("\uD83E\uDD16-$clanAbbr-bot-spam") {
-                    basicSetup(creationReason, category.id, clanName, "Bot Spam Channel For", guild.id)
+                val botSpamChannel =
+                    channels.firstOrNull { it.name == "\uD83E\uDD16-$clanAbbr-bot-spam" }?.asChannelOf<TextChannel>()
+                        ?: guild.createTextChannel("\uD83E\uDD16-$clanAbbr-bot-spam") {
+                            basicSetup(creationReason, category.id, clan.name, "Bot Spam Channel For", guild.id)
                     fullAccess(mainRole.id)
                 }
-
-                val donationsLogChannel = guild.createTextChannel("\uD83D\uDDF3-$clanAbbr-donation-log") {
-                    basicSetup(creationReason, category.id, clanName, "Donation Logs Channel For", guild.id)
+                val donationsLogChannel = channels.firstOrNull { it.name == "\uD83D\uDDF3-$clanAbbr-donation-log" }
+                    ?.asChannelOf<TextChannel>() ?: guild.createTextChannel("\uD83D\uDDF3-$clanAbbr-donation-log") {
+                    basicSetup(creationReason, category.id, clan.name, "Donation Logs Channel For", guild.id)
                     viewOnly(mainRole.id)
                 }
-
-                val donationSummaryChannel = guild.createTextChannel("\uD83D\uDCCA-$clanAbbr-donation-summary") {
-                    basicSetup(creationReason, category.id, clanName, "Donation Summary Channel For", guild.id)
+                val donationSummaryChannel =
+                    channels.firstOrNull { it.name == "\uD83D\uDCCA-$clanAbbr-donation-summary" }
+                        ?.asChannelOf<TextChannel>()
+                        ?: guild.createTextChannel("\uD83D\uDCCA-$clanAbbr-donation-summary") {
+                            basicSetup(creationReason, category.id, clan.name, "Donation Summary Channel For", guild.id)
                     viewOnly(mainRole.id)
                 }
-
-                val warLogChannel = guild.createTextChannel("\uD83E\uDE96-$clanAbbr-war-log") {
-                    basicSetup(creationReason, category.id, clanName, "War Logs Channel For", guild.id)
+                val warLogChannel =
+                    channels.firstOrNull { it.name == "\uD83E\uDE96-$clanAbbr-war-log" }?.asChannelOf<TextChannel>()
+                        ?: guild.createTextChannel("\uD83E\uDE96-$clanAbbr-war-log") {
+                            basicSetup(creationReason, category.id, clan.name, "War Logs Channel For", guild.id)
                     viewOnly(mainRole.id)
                 }
-
-                val clanLogChannel = guild.createTextChannel("\uD83D\uDCDD-$clanAbbr-clan-log") {
-                    basicSetup(creationReason, category.id, clanName, "Clan Logs Channel For", guild.id)
+                val clanLogChannel =
+                    channels.firstOrNull { it.name == "\uD83D\uDCDD-$clanAbbr-clan-log" }?.asChannelOf<TextChannel>()
+                        ?: guild.createTextChannel("\uD83D\uDCDD-$clanAbbr-clan-log") {
+                            basicSetup(creationReason, category.id, clan.name, "Clan Logs Channel For", guild.id)
                     viewOnly(mainRole.id)
                 }
-
-                val feedChannel = guild.createTextChannel("\uD83D\uDCDC-$clanAbbr-feed") {
-                    basicSetup(creationReason, category.id, clanName, "Clan Feed Channel For", guild.id)
+                val feedChannel =
+                    channels.firstOrNull { it.name == "\uD83D\uDCDC-$clanAbbr-feed" }?.asChannelOf<TextChannel>()
+                        ?: guild.createTextChannel("\uD83D\uDCDC-$clanAbbr-feed") {
+                            basicSetup(creationReason, category.id, clan.name, "Clan Feed Channel For", guild.id)
                     viewOnly(mainRole.id)
                 }
-
-                val capitalGoldTrackerChannel = guild.createTextChannel("\uD83E\uDE99-$clanAbbr-capital-gold-tracker") {
-                    basicSetup(creationReason, category.id, clanName, "Capital Gold Tracker Channel For", guild.id)
+                val capitalGoldTrackerChannel =
+                    channels.firstOrNull { it.name == "\uD83E\uDE99-$clanAbbr-capital-gold-tracker" }
+                        ?.asChannelOf<TextChannel>()
+                        ?: guild.createTextChannel("\uD83E\uDE99-$clanAbbr-capital-gold-tracker") {
+                            basicSetup(
+                                creationReason,
+                                category.id,
+                                clan.name,
+                                "Capital Gold Tracker Channel For",
+                                guild.id
+                            )
                     viewOnly(mainRole.id)
                 }
-
-                val clanGamesChannel = guild.createTextChannel("\uD83C\uDFB2-$clanAbbr-clan-games") {
-                    basicSetup(creationReason, category.id, clanName, "Clan Games Channel For", guild.id)
+                val clanGamesChannel =
+                    channels.firstOrNull { it.name == "\uD83C\uDFB2-$clanAbbr-clan-games" }?.asChannelOf<TextChannel>()
+                        ?: guild.createTextChannel("\uD83C\uDFB2-$clanAbbr-clan-games") {
+                            basicSetup(creationReason, category.id, clan.name, "Clan Games Channel For", guild.id)
                     viewOnly(mainRole.id)
                 }
-
-                val repTalkChannel = guild.createTextChannel("\uD83D\uDDE3\uFE0F-$clanAbbr-reps-talk") {
+                val repTalkChannel = syncChannels.firstOrNull { it.name == "\uD83D\uDDE3\uFE0F-$clanAbbr-reps-talk" }
+                    ?.asChannelOf<TextChannel>() ?: guild.createTextChannel("\uD83D\uDDE3\uFE0F-$clanAbbr-reps-talk") {
                     basicSetup(
                         creationReason,
                         SyncHelper.category,
-                        clanName,
+                        clan.name,
                         "Representative Talk Channel For",
                         guild.id
                     )
                     fullAccess(repRole.id)
                 }
-
-                val voiceChannel = guild.createVoiceChannel("\uD83C\uDFA4-$clanAbbr-voice") {
+                val voiceChannel =
+                    channels.firstOrNull { it.name == "\uD83C\uDFA4-$clanAbbr-voice" }?.asChannelOf<VoiceChannel>()
+                        ?: guild.createVoiceChannel("\uD83C\uDFA4-$clanAbbr-voice") {
                     reason = creationReason
                     parentId = category.id
                     addOverwrite(PermissionOverwriteBuilder(OverwriteType.Role, guild.id).apply {
@@ -161,11 +193,11 @@ class NewClanCommand : BaseManagementCommand() {
                     }.toOverwrite())
                 }
 
-                log.info("Clan $clanName ($clanTag) Created Successfully.")
+                log.info("Clan $clan.name ($clanTag) Created Successfully.")
 
                 val clanDTO = ClanDTO(
                     id = 0UL,
-                    name = clanName,
+                    name = clan.name,
                     abbreviation = clanAbbr,
                     tag = clanTag,
                     leader = leaderDTO,
