@@ -56,25 +56,17 @@ fun main() = runBlocking {
     val jimBot = Kord(token)
 
     val db = DatabaseFactory.init(
+        dotenv["DB_URL"] ?: throw Exception("DB_URL not found in .env"),
         dotenv["DB_USER"] ?: throw Exception("DB_USER not found in .env"),
         dotenv["DB_PASS"] ?: throw Exception("DB_PASS not found in .env")
     )
     TransactionManager.defaultDatabase = db
 
     val us = UserService(db)
-    us.init()
-
     val es = EventService(db)
-    es.init()
-
     val sls = ServerLogService(db)
-    sls.init()
-
     val cs = ClanService(db)
-    cs.init()
-
     val ps = PlayerService(db)
-    ps.init()
 
     val commandRouter = CommandRouter(
         listOf(

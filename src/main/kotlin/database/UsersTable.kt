@@ -9,10 +9,7 @@ import org.jetbrains.exposed.v1.dao.Entity
 import org.jetbrains.exposed.v1.dao.EntityClass
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
-import org.jetbrains.exposed.v1.jdbc.SchemaUtils
-import org.jetbrains.exposed.v1.jdbc.exists
 import org.jetbrains.exposed.v1.jdbc.transactions.suspendTransaction
-import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 
 object Users : IdTable<ULong>("users") {
     override val id: Column<EntityID<ULong>> = ulong("id").uniqueIndex().entityId()
@@ -47,21 +44,6 @@ data class UserDTO(
 
 class UserService(val database: Database) {
     private val log = logger()
-
-
-    fun init() {
-        try {
-            transaction {
-                SchemaUtils.create(Users)
-                val tableExists = Users.exists()
-                if (tableExists) log.info("Users table created successfully")
-                else log.error("Failed to create Users table")
-            }
-        } catch (e: Exception) {
-            log.error("Error during initialization: ${e.message}", e)
-            throw e
-        }
-    }
 
     suspend fun addUser(user: UserDTO): ULong = query {
         User.new(user.id){ fromDTO(user) }.id.value

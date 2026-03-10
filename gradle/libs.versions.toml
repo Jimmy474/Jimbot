@@ -7,7 +7,7 @@ clash-api = "5.1.5"
 koin-bom = "4.1.1"
 postgresql = "42.7.10"
 hikaricp = "7.0.2"
-exposed = "1.0.0"
+exposed = "1.1.1"
 ktor = "3.4.0"
 jsoup = "1.22.1"
 logback = "1.5.32"
@@ -15,6 +15,7 @@ h2 = "2.4.240"
 mockk = "1.14.9"
 toml4j = "0.7.3"
 kotlinx-serialization = "0.10.0"
+flyway = "12.0.3"
 
 [libraries]
 kord-core = { group = "dev.kord", name = "kord-core", version.ref = "kord" }
@@ -34,6 +35,8 @@ exposed-dao = { group = "org.jetbrains.exposed", name = "exposed-dao", version.r
 exposed-jdbc = { group = "org.jetbrains.exposed", name = "exposed-jdbc", version.ref = "exposed" }
 exposed-r2dbc = { group = "org.jetbrains.exposed", name = "exposed-r2dbc", version.ref = "exposed" }
 exposed-java-time = { group = "org.jetbrains.exposed", name = "exposed-java-time", version.ref = "exposed" }
+exposed-migration-core = { group = "org.jetbrains.exposed", name = "exposed-migration-core", version.ref = "exposed" }
+exposed-migration-jdbc = { group = "org.jetbrains.exposed", name = "exposed-migration-jdbc", version.ref = "exposed" }
 ktor-client-core = { group = "io.ktor", name = "ktor-client-core", version.ref = "ktor" }
 ktor-client-cio = { group = "io.ktor", name = "ktor-client-cio", version.ref = "ktor" }
 jsoup = { group = "org.jsoup", name = "jsoup", version.ref = "jsoup" }
@@ -41,9 +44,11 @@ logback-classic = { group = "ch.qos.logback", name = "logback-classic", version.
 h2 = { group = "com.h2database", name = "h2", version.ref = "h2" }
 mockk = { group = "io.mockk", name = "mockk", version.ref = "mockk" }
 toml4j = { group = "io.hotmoka", name = "toml4j", version.ref = "toml4j" }
+flyway = { group = "org.flywaydb", name = "flyway-core", version.ref = "flyway" }
+flyway-database-postgresql = { group = "org.flywaydb", name = "flyway-database-postgresql", version.ref = "flyway" }
 
 [bundles]
-exposed = ["exposed-core", "exposed-dao", "exposed-jdbc", "exposed-r2dbc", "exposed-java-time"]
+exposed = ["exposed-core", "exposed-dao", "exposed-jdbc", "exposed-r2dbc", "exposed-java-time", "exposed-migration-core", "exposed-migration-jdbc"]
 ktor-client = ["ktor-client-core", "ktor-client-cio"]
 
 [plugins]

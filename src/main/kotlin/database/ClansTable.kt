@@ -9,10 +9,7 @@ import org.jetbrains.exposed.v1.dao.ULongEntity
 import org.jetbrains.exposed.v1.dao.ULongEntityClass
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
-import org.jetbrains.exposed.v1.jdbc.SchemaUtils
-import org.jetbrains.exposed.v1.jdbc.exists
 import org.jetbrains.exposed.v1.jdbc.transactions.suspendTransaction
-import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 
 object Clans: ULongIdTable("clans"){
     val name = varchar("name", 25)
@@ -151,19 +148,6 @@ data class ClanDTO(
 
 class ClanService(val database: Database) {
     private val log = logger()
-
-    fun init() {
-        try {
-            transaction {
-                SchemaUtils.create(Clans)
-                val tableExists = Clans.exists()
-                if (tableExists) log.info("Clans table created successfully")
-                else log.error("Failed to create Clans table")
-            }
-        } catch (e: Exception) {
-            log.error("Failed to create Clans table", e)
-        }
-    }
 
     suspend fun addNewClan(clan: ClanDTO): ULong = query{ Clan.new { fromDTO(clan) }.id.value }
 

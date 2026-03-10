@@ -2,13 +2,13 @@ package com.jimmy.database
 
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
+import org.flywaydb.core.Flyway
 import org.jetbrains.exposed.v1.jdbc.Database
-import javax.sql.DataSource
 
 object DatabaseFactory {
-    fun init(user: String, pass: String): Database {
+    fun init(url: String, user: String, pass: String): Database {
         val config = HikariConfig().apply {
-            jdbcUrl = "jdbc:postgresql://localhost:5432/JimbotDatabase"
+            jdbcUrl = "jdbc:postgresql://$url"
             driverClassName = "org.postgresql.Driver"
             username = user
             password = pass
@@ -19,6 +19,8 @@ object DatabaseFactory {
         }
 
         val dataSource = HikariDataSource(config)
+        val flyway = Flyway.configure().dataSource(dataSource).baselineOnMigrate(true).load().migrate()
+        println("Flyway Migration Result : ${flyway.success}")
         return Database.connect(dataSource)
     }
 }

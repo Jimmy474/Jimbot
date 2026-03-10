@@ -19,7 +19,7 @@ class RulesCommand : BaseHelpCommand() {
             interaction.respondPublic {
                 addFile(Path.of("./resources/images/rules.png"))
                 embed {
-                    title = "${JimbotStorage.SERVER_NAME_WITH_ANIME} SERVER RULES"
+                    title = "${JimbotStorage.SERVER_NAME_WITH_EMOJI} SERVER RULES"
                     color = Color(0x478500)
                     description = JimbotStorage.data.rules
                     image = "attachment://rules.png"

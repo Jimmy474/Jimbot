@@ -10,9 +10,10 @@ import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.dao.Entity
 import org.jetbrains.exposed.v1.dao.EntityClass
 import org.jetbrains.exposed.v1.javatime.timestamp
-import org.jetbrains.exposed.v1.jdbc.*
+import org.jetbrains.exposed.v1.jdbc.Database
+import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
+import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.transactions.suspendTransaction
-import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlin.time.toJavaInstant
@@ -44,6 +45,10 @@ class Player(id: EntityID<String>) : Entity<String>(id) {
         warWeight = dto.warWeight
         lastUpdatedOn = dto.lastUpdatedOn.toJavaInstant()
     }
+
+    override fun toString(): String {
+        return "Player(id=$id, name='$name', user=$user, clan=$clan, warWeight=$warWeight, lastUpdatedOn=$lastUpdatedOn)"
+    }
 }
 
 @Serializable
@@ -61,20 +66,6 @@ data class PlayerDTO(
 
 class PlayerService(val database: Database) {
     private val log = logger()
-
-    fun init() {
-        try {
-            transaction {
-                SchemaUtils.create(Players)
-                val tableExists = Players.exists()
-                if (tableExists) log.info("Players table created successfully")
-                else log.error("Failed to create Players table")
-            }
-        } catch (e: Exception) {
-            log.error("Error during initialization: ${e.message}", e)
-            throw e
-        }
-    }
 
     suspend fun addPlayer(tag: String, name: String, userId: ULong, clanId: ULong? = null) = query {
         Player.new(tag) {

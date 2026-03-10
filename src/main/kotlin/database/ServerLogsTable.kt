@@ -9,10 +9,7 @@ import org.jetbrains.exposed.v1.dao.ULongEntityClass
 import org.jetbrains.exposed.v1.javatime.timestampWithTimeZone
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
-import org.jetbrains.exposed.v1.jdbc.SchemaUtils
-import org.jetbrains.exposed.v1.jdbc.exists
 import org.jetbrains.exposed.v1.jdbc.transactions.suspendTransaction
-import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import java.time.OffsetDateTime
 
 object ServerLogs : ULongIdTable("server_logs") {
@@ -55,21 +52,6 @@ data class ServerLogDTO(val id: ULong, val userId: ULong, val authorizerId: ULon
 
 class ServerLogService(val database: Database) {
     private val log = logger()
-
-
-    fun init() {
-        try {
-            transaction {
-                SchemaUtils.create(ServerLogs)
-                val tableExists = ServerLogs.exists()
-                if (tableExists) log.info("ServerLogs table created successfully")
-                else log.error("Failed to create ServerLogs table")
-            }
-        } catch (e: Exception) {
-            log.error("Error during initialization: ${e.message}", e)
-            throw e
-        }
-    }
 
     suspend fun logUserJoin(userId: ULong, clanName: String, authorizerId: ULong): ULong = query {
         ServerLog.new {

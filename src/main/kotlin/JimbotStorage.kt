@@ -15,8 +15,7 @@ import java.io.File
 
 object JimbotStorage {
     const val SERVER_NAME = "Hakai Jins"
-    const val SERVER_NAME_WITH_EMOJI = "<:thestatue:1383382077386260500> $SERVER_NAME"
-    const val SERVER_NAME_WITH_ANIME = "<a:stewsmile:1380113483151966278> $SERVER_NAME"
+    const val SERVER_NAME_WITH_EMOJI = "<:server_logo:1480909827738964152> $SERVER_NAME"
     val syncMessageResponses = ConcurrentHashMap<Snowflake, Set<SyncInfo>>()
     val trackedApproveConfirmations = ConcurrentHashMap<Snowflake, CheckPlayer>()
     val trackedExitConfirmations = ConcurrentHashMap<Snowflake, ExitConfirmation>()
@@ -158,7 +157,6 @@ object JimbotStorage {
             roleAliasMap[key]?.mention ?: it.value
         }
         return roleReplaced
-            .replace("<SERVER_NAME_WITH_ANIME>", SERVER_NAME_WITH_ANIME)
             .replace("<SERVER_NAME_WITH_EMOJI>", SERVER_NAME_WITH_EMOJI)
             .replace("<SERVER_NAME>", SERVER_NAME)
     }

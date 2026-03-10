@@ -2,10 +2,7 @@ package com.jimmy.commands.clan
 
 import com.jimmy.*
 import com.jimmy.commands.SlashCommandContext
-import com.jimmy.database.ClanDTO
-import com.jimmy.database.PlayerService
-import com.jimmy.database.UserService
-import com.jimmy.database.emojiMap
+import com.jimmy.database.*
 import com.lycoon.clashapi.core.ClashAPI
 import com.lycoon.clashapi.models.player.Player
 import dev.kord.common.Color
@@ -50,6 +47,7 @@ class EnterCommand : BaseClanCommand() {
             }
 
             val us by inject<UserService>(UserService::class.java)
+            val sls by inject<ServerLogService>(ServerLogService::class.java)
             val ps by inject<PlayerService>(PlayerService::class.java)
 
             val member = interaction.command.members[ArgumentType.User.n] ?: return
@@ -72,6 +70,7 @@ class EnterCommand : BaseClanCommand() {
             val _ = us.joinClanUser(dbUser.id)
             p2c.forEach { (p, c) ->
                 val _ = ps.joinClan(p.tag, c.id)
+                val _ = sls.logUserJoin(dbUser.id, c.name, interaction.user.id.value)
             }
 
             manageClanNicknames(member, p2c)

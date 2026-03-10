@@ -25,6 +25,8 @@ dependencies {
 
     implementation(libs.postgresql)
     implementation(libs.hikaricp)
+    implementation(libs.flyway)
+    implementation(libs.flyway.database.postgresql)
 
     implementation(libs.bundles.exposed)
 
