@@ -1,0 +1,12 @@
+optionalsRequired = 2
+
+[requiredTroops]
+"Goblin" = 7
+"Balloon" = 9
+"Battle Blimp" = 2
+
+[optionalTroops]
+"Dragon" = 9
+"Electro Dragon" = 5
+"Yeti" = 4
+"Valkyrie" = 9

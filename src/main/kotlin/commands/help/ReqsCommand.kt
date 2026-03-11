@@ -2,9 +2,9 @@ package com.jimmy.commands.help
 
 import com.jimmy.SubCommandType
 import com.jimmy.authorFooter
+import com.jimmy.classes.reqsInjection
 import com.jimmy.commands.SlashCommandContext
 import com.jimmy.getRandomColor
-import com.jimmy.reqsInjection
 import dev.kord.core.behavior.interaction.respondPublic
 import dev.kord.rest.builder.message.embed
 import kotlin.time.Clock

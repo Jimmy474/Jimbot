@@ -1,6 +1,7 @@
 package com.jimmy
 
 import dev.kord.common.entity.Snowflake
+import dev.kord.core.entity.Role
 
 val GUILD_ID = Snowflake(1377693725005844500UL)
 
@@ -19,7 +20,11 @@ data class RoleGroup(
     val separator: RoleInfo,
     val roles: List<RoleInfo>,
     val sameWeight: Boolean = false,
-)
+) {
+    fun isRoleInGroup(role: Role): Boolean = roles.any { it.sf == role.id }
+    fun isRoleInGroup(role: ULong): Boolean = roles.any { it.id == role }
+    fun isRoleInGroup(role: RoleInfo): Boolean = roles.any { it == role }
+}
 
 val rolesList = listOf(
     RoleInfo(id = 1378033748615888896UL, name = "--------Recruitment--------", aliases = listOf("recLns")),
@@ -54,7 +59,7 @@ val channelsList = mapOf(
     "apply" to 1478436708545593425UL,
     "entry" to 1380480508802236568UL,
     "spots" to 1379868259469234277UL,
-    "landing" to 1377976117708849172UL,
+    "landing" to 1481201438443966607UL,
     "support" to 1379133640860110878UL,
     "memLog" to 1380096243518148638UL,
     "whatFwa" to 1378993541774053376UL,

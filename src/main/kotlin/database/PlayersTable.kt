@@ -69,7 +69,7 @@ class PlayerService(val database: Database) {
     private val log = logger()
 
     suspend fun addPlayer(tag: String, name: String, userId: ULong, clanId: ULong? = null) = query {
-        Player.new(tag) {
+        Player.new(tag.uppercase()) {
             this.name = name
             this.user = User.findById(userId)!!
             clanId?.let {
@@ -78,7 +78,7 @@ class PlayerService(val database: Database) {
         }
     }
 
-    suspend fun getPlayer(tag: String): PlayerDTO? = query { Player.findById(tag)?.toDTO() }
+    suspend fun getPlayer(tag: String): PlayerDTO? = query { Player.findById(tag.uppercase())?.toDTO() }
 
     suspend fun getPlayers(): List<PlayerDTO> = query { Player.all().map { it.toDTO() } }
 
@@ -88,13 +88,13 @@ class PlayerService(val database: Database) {
         Player.wrapRows(temp).map { it.toDTO() }
     }
 
-    suspend fun updatePlayer(tag: String, dto: PlayerDTO) = query { Player.findById(tag)?.fromDTO(dto) }
+    suspend fun updatePlayer(tag: String, dto: PlayerDTO) = query { Player.findById(tag.uppercase())?.fromDTO(dto) }
     suspend fun deletePlayer(tag: String): Unit = query {
-        Player.findById(tag)?.delete()
+        Player.findById(tag.uppercase())?.delete()
     }
 
     suspend fun updateWarWeight(tag: String, weight: Int): Boolean = query {
-        Player.findById(tag)?.let {
+        Player.findById(tag.uppercase())?.let {
             it.warWeight = weight
             it.lastUpdatedOn = Clock.System.now().toJavaInstant()
             return@query true

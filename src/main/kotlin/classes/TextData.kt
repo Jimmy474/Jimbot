@@ -1,5 +1,6 @@
-package com.jimmy
+package com.jimmy.classes
 
+import com.jimmy.JimbotStorage
 import com.jimmy.database.emojiMap
 import kotlinx.serialization.Serializable
 

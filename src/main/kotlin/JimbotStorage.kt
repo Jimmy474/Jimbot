@@ -2,6 +2,7 @@ package com.jimmy
 
 import com.jimmy.classes.CheckPlayer
 import com.jimmy.classes.ExitConfirmation
+import com.jimmy.classes.TextData
 import com.jimmy.database.ClanDTO
 import com.jimmy.database.ClanService
 import com.jimmy.database.emojiMap
@@ -9,7 +10,6 @@ import com.moandjiezana.toml.Toml
 import dev.kord.cache.api.ConcurrentHashMap
 import dev.kord.common.Color
 import dev.kord.common.entity.Snowflake
-import dev.kord.core.entity.Message
 import org.koin.java.KoinJavaComponent.inject
 import java.io.File
 
@@ -22,6 +22,7 @@ object JimbotStorage {
     private val toml = Toml()
 
     lateinit var data: TextData
+    lateinit var requirements: Requirements
     val spots: Set<SpotsInfo> = setOf(
         SpotsInfo(13, Color(0x7AB1C5)),
         SpotsInfo(14, Color(0xAC9175)),
@@ -32,16 +33,6 @@ object JimbotStorage {
     )
 
     val thRange = 13..18
-    val requirementsMap = mapOf(
-        "Optionals" to 2,
-        "Goblin" to 7,
-        "Balloon" to 9,
-        "Battle Blimp" to 2,
-        "o-Dragon" to 9,
-        "o-Electro Dragon" to 5,
-        "o-Yeti" to 4,
-        "o-Valkyrie" to 9,
-    )
 
     val clansMap: Map<String, ClanDTO> field = mutableMapOf<String, ClanDTO>()
     val clansList get() = clansMap.values.toList()
@@ -59,9 +50,21 @@ object JimbotStorage {
                     listOf(roleAliasMap["lead"]!!, roleAliasMap["co"]!!, roleAliasMap["eld"]!!, roleAliasMap["trn"]!!)
                 ),
                 RoleGroup(
+                    "Rep",
+                    roleAliasMap["repLns"]!!,
+                    clansList.map { RoleInfo(it.repRole, it.name, null, listOf("${it.abbreviation}Rep")) },
+                    true
+                ),
+                RoleGroup(
                     "Staff",
                     roleAliasMap["stfLns"]!!,
                     clansList.map { RoleInfo(it.staffRole, it.name, null, listOf("${it.abbreviation}s")) },
+                    true
+                ),
+                RoleGroup(
+                    "Gatekeeper",
+                    roleAliasMap["recLns"]!!,
+                    listOf(roleAliasMap["gate"]!!),
                     true
                 ),
                 RoleGroup(
@@ -78,17 +81,6 @@ object JimbotStorage {
                     true
                 ),
                 RoleGroup(
-                    "New",
-                    roleAliasMap["newLns"]!!,
-                    listOf(
-                        roleAliasMap["app"]!!,
-                        roleAliasMap["member"]!!,
-                        roleAliasMap["reApp"]!!,
-                        roleAliasMap["miss"]!!,
-                        roleAliasMap["uqf"]!!
-                    ),
-                ),
-                RoleGroup(
                     "TH",
                     roleAliasMap["thLns"]!!,
                     listOf(
@@ -101,10 +93,15 @@ object JimbotStorage {
                     ),
                 ),
                 RoleGroup(
-                    "Rep",
-                    roleAliasMap["repLns"]!!,
-                    clansList.map { RoleInfo(it.repRole, it.name, null, listOf("${it.abbreviation}Rep")) },
-                    true
+                    "New",
+                    roleAliasMap["newLns"]!!,
+                    listOf(
+                        roleAliasMap["app"]!!,
+                        roleAliasMap["member"]!!,
+                        roleAliasMap["reApp"]!!,
+                        roleAliasMap["miss"]!!,
+                        roleAliasMap["uqf"]!!
+                    ),
                 ),
             )
         )
@@ -126,7 +123,7 @@ object JimbotStorage {
     }
 
     fun loadConfig() {
-        val fileContent = File("./resources/messages.toml")
+        val fileContent = File("./resources/serverConfig.toml")
         val rawData = toml.read(fileContent).to(TextData::class.java)
 
         data = rawData.copy(
@@ -140,6 +137,13 @@ object JimbotStorage {
             thUpgradeFaqs = rawData.thUpgradeFaqs.map { transform(it).trimIndent() },
             rules = transform(rawData.rules),
             fwaBases = rawData.fwaBases
+        )
+
+        val fileReqs = File("./resources/requirements.toml")
+        val rawRequirements = toml.read(fileReqs).to(Requirements::class.java)
+        requirements = rawRequirements.copy(
+            requiredTroops = rawRequirements.requiredTroops.mapKeys { it.key.removeSurrounding("\"", "\"") },
+            optionalTroops = rawRequirements.optionalTroops.mapKeys { it.key.removeSurrounding("\"", "\"") }
         )
     }
 
@@ -161,21 +165,3 @@ object JimbotStorage {
             .replace("<SERVER_NAME>", SERVER_NAME)
     }
 }
-
-data class SpotsInfo(
-    val th: Int,
-    val color: Color,
-    var msgId: Snowflake? = null,
-    val queue: ArrayDeque<Snowflake> = ArrayDeque(),
-    var init :Boolean = false,
-)
-
-data class SyncInfo(
-    val msg: Message,
-    val responses: ConcurrentHashMap<ButtonIds, MutableSet<Snowflake>> = ConcurrentHashMap<ButtonIds, MutableSet<Snowflake>>().apply {
-        put(ButtonIds.SyncYes, mutableSetOf())
-        put(ButtonIds.SyncNo, mutableSetOf())
-        put(ButtonIds.SyncMight, mutableSetOf())
-        put(ButtonIds.SyncCan, mutableSetOf())
-    }
-)

@@ -3,7 +3,6 @@ package com.jimmy.commands.player
 import com.jimmy.*
 import com.jimmy.commands.SlashCommandContext
 import dev.kord.common.Color
-import dev.kord.common.entity.Snowflake
 import dev.kord.core.behavior.interaction.respondPublic
 import dev.kord.rest.builder.message.embed
 import kotlin.time.Clock
@@ -19,7 +18,7 @@ class THUpdateCommand : BasePlayerCommand() {
             val down = interaction.command.booleans["down"] ?: false
 
             val roles = JimbotStorage.roleGroupMap["TH"]!!.roles
-            val current = roles.firstOrNull { Snowflake(it.id) in mem.roleIds }
+            val current = roles.firstOrNull { it.sf in mem.roleIds }
 
             current?.let {
                 val newRoleAlias = "th${current.name.removePrefix("TH").toInt() + (if (down) -1 else 1)}"

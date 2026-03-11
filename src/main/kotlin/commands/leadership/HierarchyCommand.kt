@@ -14,7 +14,7 @@ class HierarchyCommand : BaseLeadershipCommand() {
     override suspend fun execute(context: SlashCommandContext) {
         with(context.event) {
             val mem = interaction.command.members[ArgumentType.User.n] ?: return
-            val demote = interaction.command.booleans["demote"] ?: true
+            val demote = interaction.command.booleans["demote"] ?: false
 
             hierarchyUpdate(mem, "Leadership", !demote)
         }

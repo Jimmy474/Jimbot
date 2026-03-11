@@ -61,7 +61,7 @@ class LinkCommand : BasePlayerCommand() {
                     if (it.userId != dbUser.id) {
                         interaction.respondEphemeral {
                             content =
-                                "Player Account Is Linked With A Different User ${it.userMention}, Use The `/player link` Command With Remove Option As True To Unlink That Account First."
+                                "Player Account Is Linked With A Different User ${it.userMention}, Use The `/player link` Command With Unlink Option As True To Unlink That Account First."
                         }
                     } else {
                         interaction.respondEphemeral {
@@ -70,7 +70,7 @@ class LinkCommand : BasePlayerCommand() {
                     }
                     return
                 }
-
+                println(clashPlayer)
                 val _ = ps.addPlayer(playerTag, clashPlayer.name, dbUser.id, clan?.id)
                 interaction.respondEphemeral { content = "Player Account Linked With The User ${user.mention}" }
             }

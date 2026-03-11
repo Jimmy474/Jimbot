@@ -1,5 +1,6 @@
 package com.jimmy
 
+import com.jimmy.classes.reqsInjection
 import com.jimmy.database.ServerLogService
 import com.jimmy.database.ServerLogType.SERVER_EXIT
 import com.jimmy.database.UserDTO
@@ -212,14 +213,27 @@ fun MessageBuilder.playerEmbeds(player: Player, ccResult: ChocolateClashResult, 
 fun playerReqsCheck(player: Player): Pair<Boolean,String>{
     val troops = player.troops.filter { it.village.name == "HOME_VILLAGE" }
 
-    val mustHave = listOf(player.townHallLevel >= JimbotStorage.thRange.first) + JimbotStorage.requirementsMap.filter {
-        !it.key.startsWith("o-")
-    }.map { req -> troops.first { it.name == req.key.removePrefix("o-") }.level >= req.value }
-    val anyNum = JimbotStorage.requirementsMap.filter { it.key.startsWith("o-") }
-        .map { req -> troops.first { it.name == req.key }.level >= req.value }
+    val mustHave =
+        listOf(player.townHallLevel >= JimbotStorage.thRange.first) + JimbotStorage.requirements.requiredTroops.map { req ->
+            val troop = troops.firstOrNull { it.name == req.key }
+            (troop?.level ?: 0) >= req.value
+        }
+    val anyNum =
+        JimbotStorage.requirements.optionalTroops.map { req -> troops.first { it.name == req.key }.level >= req.value }
 
-    return ((mustHave.all { it } && (anyNum.filter { it }.size >= JimbotStorage.requirementsMap["Optionals"]!!)) to reqsInjection(
+    return ((mustHave.all { it } && (anyNum.filter { it }.size >= JimbotStorage.requirements.optionalsRequired)) to reqsInjection(
         player.townHallLevel,
         mustHave + anyNum
     ))
 }
+
+/*
+Goblin : 9
+Balloon : 12
+Dragon : 12
+Valkyrie : 11
+Battle Blimp : 5
+Yeti : 7
+Electro Dragon : 9
+
+*/

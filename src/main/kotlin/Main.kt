@@ -349,8 +349,15 @@ suspend fun AutoCompleteInteractionCreateEvent.handleAutoCompleteArguments() {
             val commandRouter by inject<CommandRouter>(CommandRouter::class.java)
 
             val matches = commandRouter.modules
-                .filter { it.sub.name.contains(userInput, ignoreCase = true) }
+                .filter { it.sub.name.startsWith(userInput, ignoreCase = true) }
                 .take(25)
+                .sortedBy { it.sub.name }.toMutableList()
+
+            if (matches.size < 25) {
+                matches += commandRouter.modules.filterNot { it in matches }
+                    .filter { it.sub.name.contains(userInput, ignoreCase = true) }.take(25 - matches.size)
+                    .sortedBy { it.sub.name }
+            }
 
             interaction.suggestString {
                 matches.forEach { cmd ->

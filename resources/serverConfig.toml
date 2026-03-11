@@ -61,10 +61,10 @@ clanEmbed = '''
 <[bullet]> <[ch10]> Capital Hall [1]
 > <[bullet]> [2]
 <[bullet]> <[envelope]> Accepting <[th13]> TH13+
-<[bullet]> <[cocfight]> CWL In Separate Clans
-> <[bullet]> <[th13]> TH13+ : <[mastersleague]> Masters League II
-> <[bullet]> <[th18]> TH18 : <[mastersleague]> Masters League I
 '''
+#<[bullet]> <[cocfight]> CWL In Separate Clans
+#> <[bullet]> <[th13]> TH13+ : <[mastersleague]> Masters League II
+#> <[bullet]> <[th18]> TH18 : <[mastersleague]> Masters League I
 
 lazyCwl = '''
 <[bullet]> Basically "Lazy Cwl" Means You Continue Playing Fwa In Your Home Clans And Play Cwl In Separate Disposable Clans At The Same Time For Double Profit.

@@ -28,8 +28,8 @@ enum class ArgumentType(val description: String, val exs: () -> List<String>) {
     String("String Parameter That Accepts Any String.", { listOf("Hello", "World") }),
     Color("Color Parameter That Accepts Hex Color Codes.", { listOf("#ffffff", "#000000") }),
     Integer("Integer Parameter That Accepts Only Numbers.", { listOf("1", "2", "3") }),
-    Channel("Channel Parameter That Accepts Channel.", { listOf("1234567890", "general") }),
-    Category("Category Parameter That Accepts Category.", { listOf("1234567890", "general") }),
+    Channel("Channel Parameter That Accepts Channel.", { listOf("1234567890", "#general") }),
+    Category("Category Parameter That Accepts Category.", { listOf("1234567890", "#general_category") }),
     ;
 
     val n = name.lowercase()

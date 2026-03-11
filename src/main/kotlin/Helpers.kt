@@ -13,6 +13,7 @@ import dev.kord.core.entity.Message
 import dev.kord.core.event.interaction.GuildChatInputCommandInteractionCreateEvent
 import dev.kord.rest.builder.message.EmbedBuilder
 import dev.kord.rest.builder.message.embed
+import kotlinx.coroutines.flow.toList
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 import org.jsoup.select.Elements
@@ -197,45 +198,40 @@ fun EmbedBuilder.dividerField() {
 fun getAccountCreationTimestamp(userId: Snowflake): Long = ((userId.value shr 22).toLong() + 1420070400000L) / 1000
 
 suspend fun getTopRole(member: Member): String =
-    member.roleBehaviors.map { it.asRole() }.filterNot { it.name.matches("--------[a-zA-Z0-9 ]+--------".toRegex()) }.maxByOrNull { it.rawPosition }?.mention ?: "Unknown"
+    member.roles.toList().filterNot { it.name.matches("--------[a-zA-Z0-9 ]+--------".toRegex()) }
+        .maxByOrNull { it.rawPosition }?.mention ?: "Unknown"
 
 fun getMessageLink(guildId: ULong, msg: Message): String = "https://discord.com/channels/$guildId/${msg.channelId.value}/${msg.id.value}"
 
 suspend fun manageNickname(member: Member){
-    var nick =
+    val nick =
         (member.nickname ?: member.username).replace(Regex("^[a-zA-Z0-9]+ ~ "), "").replace(Regex("\\[[0-9]+]$"), "")
 
-    val prefixedRoleIds = rolesList
+    val prefixedRoleIds = JimbotStorage.roleGroups.flatMap { it.roles }
         .filter { it.prefix != null }
-        .map { Snowflake(it.id) }
         .toSet()
 
-    val relevantRoles = member.guild.getMember(member.id).roleBehaviors
-        .map{ it.asRole() }
-        .filter { it.id in prefixedRoleIds }
-        .sortedByDescending { it.rawPosition }
+    val relevantRoles = member.guild.getMember(member.id).roles.toList()
+        .mapNotNull { role -> prefixedRoleIds.firstOrNull { it.id == role.id.value }?.let { role to it.prefix } }
+        .sortedByDescending { it.first.rawPosition }
 
-    if (relevantRoles.isNotEmpty()) {
-        val highestRole = relevantRoles.first()
-        val newPrefix = rolesList.firstOrNull{ it.id == highestRole.id.value }?.prefix ?: ""
-        nick = "$newPrefix ~ $nick"
-    } else {
+    val highestRole = relevantRoles.firstOrNull()
+    if (highestRole == null || JimbotStorage.roleGroupMap["Clan"]!!.isRoleInGroup(highestRole.first)) {
         manageClanNicknames(member, getPlayerToClanList(member.id.value))
+    } else {
+        member.edit {
+            nickname = "${highestRole.second} ~ $nick"
+        }
     }
 
-    member.edit {
-        nickname = nick
-    }
 }
 
 suspend fun manageRoleGroupSeparators(member: Member, group: RoleGroup){
     val roleIds = member.guild.getMember(member.id).roleIds
-    val relevantRoles = roleIds
-        .filter { rid -> group.roles.any { it.id == rid.value } }
-        .mapNotNull { roleId -> member.guild.getRoleOrNull(roleId) }
+    val relevantRoles = roleIds.filter { rid -> group.isRoleInGroup(rid.value) }
 
-    if(relevantRoles.isNotEmpty() && Snowflake(group.separator.id) !in roleIds) member.addRole(Snowflake(group.separator.id))
-    if(relevantRoles.isEmpty() && Snowflake(group.separator.id) in roleIds) member.removeRole(Snowflake(group.separator.id))
+    if (relevantRoles.isNotEmpty() && group.separator.sf !in roleIds) member.addRole(group.separator.sf)
+    if (relevantRoles.isEmpty() && group.separator.sf in roleIds) member.removeRole(group.separator.sf)
 }
 
 suspend fun manageRoleGroupSeparators(member: Member, groupName: String) {
@@ -270,7 +266,7 @@ suspend fun updateMemberRoleGroup(member: Member, roleAlias: String?, groupName:
 suspend fun manageClanRoles(member: Member,roleAliases: List<String>){
     val group = JimbotStorage.roleGroupMap["Clan"] ?: return
 
-    val relevantRoleIds = member.roleIds.filter { roleId -> group.roles.any { it.id == roleId.value } }.toMutableSet()
+    val relevantRoleIds = member.roleIds.filter { roleId -> group.isRoleInGroup(roleId.value) }.toMutableSet()
     group.roles.forEach { role ->
         if(role.aliases.any { it in roleAliases }) {
             member.addRole(Snowflake(role.id))
@@ -281,21 +277,20 @@ suspend fun manageClanRoles(member: Member,roleAliases: List<String>){
         }
     }
 
-    if (relevantRoleIds.any { snowflake -> snowflake.value in group.roles.map { it.id } }) {
-        member.addRole(Snowflake(group.separator.id))
-    }else{
-        member.removeRole(Snowflake(group.separator.id))
+    if (relevantRoleIds.isNotEmpty() && group.separator.sf !in member.roleIds) {
+        member.addRole(group.separator.sf)
+    } else if (relevantRoleIds.isEmpty() && group.separator.sf in member.roleIds) {
+        member.removeRole(group.separator.sf)
     }
 }
 
 suspend fun manageClanNicknames(member: Member, p2c: List<Pair<Player, ClanDTO>>) {
-    val highestPlayerName = p2c.maxBy { it.first.townHallLevel }
+    val highestPlayer = p2c.maxBy { it.first.townHallLevel }
     val clanPrefix = p2c.map { it.second }.distinct()
     val clanBit = clanPrefix.fold(0) { acc, dTO -> acc or (1 shl dTO.id.toInt()) }
-
     member.edit {
         this.nickname =
-            "${highestPlayerName.second.abbreviation} ~ ${highestPlayerName.first.name}" + if (clanPrefix.size == 1) "" else " [$clanBit]"
+            "${highestPlayer.second.abbreviation} ~ ${highestPlayer.first.name}" + if (clanPrefix.size == 1) "" else " [$clanBit]"
     }
 }
 

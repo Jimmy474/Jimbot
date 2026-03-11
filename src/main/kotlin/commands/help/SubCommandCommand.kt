@@ -52,9 +52,9 @@ class SubCommandCommand : BaseHelpCommand() {
                             field {
                                 name = "**${arg.name}** (${if (arg.optional) "Optional" else "Required"})"
                                 value = """
-                                    ${emojiMap["bullet"]} Type: `${argType.name}`
-                                    ${emojiMap["bullet"]} Description: ${argType.description}
-                                    ${emojiMap["bullet"]} Example: `${argType.exs().joinToString("`, `")}`
+                                    ${emojiMap["bullet"]} **Type :** `${argType.name}`
+                                    ${emojiMap["bullet"]} **Description :** ${argType.description}
+                                    ${emojiMap["bullet"]} **Example :** `${argType.exs().joinToString("`, `")}`
                                 """.trimIndent()
                                 inline = false
                             }

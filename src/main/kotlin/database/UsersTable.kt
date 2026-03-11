@@ -60,9 +60,6 @@ class UserService(val database: Database) {
     suspend fun approveUser(userId: ULong, uTag: String) = query {
         User.findByIdAndUpdate(userId){user ->
             val formattedTag = uTag.let { ut -> if (ut.startsWith('#')) ut else "#$ut" }
-            Player.new(formattedTag) {
-                this.user = user
-            }
             user.status = UserStatus.Approved
         }
     }

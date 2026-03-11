@@ -9,15 +9,11 @@ import com.jimmy.valueOfOrNull
 import dev.kord.common.Color
 import dev.kord.common.entity.ButtonStyle
 import dev.kord.common.entity.DiscordPartialEmoji
-import dev.kord.core.behavior.channel.createMessage
 import dev.kord.core.behavior.interaction.respondPublic
 import dev.kord.core.behavior.interaction.response.respond
 import dev.kord.core.entity.Message
-import dev.kord.rest.NamedFile
 import dev.kord.rest.builder.component.actionRow
 import dev.kord.rest.builder.message.embed
-import io.ktor.client.request.forms.*
-import io.ktor.utils.io.*
 import kotlin.time.Clock
 
 class TempCommand : BaseManagementCommand() {
@@ -68,7 +64,6 @@ class TempCommand : BaseManagementCommand() {
     }
 
     suspend fun tempRunner(msg: Message) {
-        println(msg.getAuthorAsMember().nickname)
 //    val userService: UserService by inject(UserService::class.java)
 //
 //    log.debug("Testing UserService: $userService")
@@ -96,16 +91,5 @@ class TempCommand : BaseManagementCommand() {
 //    }
 //    mem.addRole(Snowflake(roleAliasMap["th17"]!!.id))
 //    manageNickname(mem)
-
-        val names = listOf("resources/rules.png")
-        val sentMessage = msg.channel.createMessage {
-            names.forEach { name ->
-                val inpS = Thread.currentThread().contextClassLoader.getResourceAsStream(name)?.readAllBytes()
-                files.add(NamedFile(name, ChannelProvider { ByteReadChannel(inpS!!) }))
-            }
-        }
-
-        val imageUrls = sentMessage.attachments.zip(names).joinToString("\n\n") { "${it.second} : ${it.first.url}" }
-        println(imageUrls)
     }
 }
