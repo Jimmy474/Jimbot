@@ -6,7 +6,6 @@ import com.jimmy.database.emojiMap
 import com.lycoon.clashapi.core.ClashAPI
 import dev.kord.common.Color
 import dev.kord.common.entity.Snowflake
-import dev.kord.core.behavior.channel.asChannelOf
 import dev.kord.core.behavior.channel.asChannelOfOrNull
 import dev.kord.core.behavior.channel.threads.edit
 import dev.kord.core.behavior.interaction.respondPublic
@@ -20,39 +19,8 @@ class RestartCommand : BaseRecruitmentCommand() {
 
     override suspend fun execute(context: SlashCommandContext) {
         with(context.event) {
-            interaction.channel.asChannelOfOrNull<TextChannelThread>()?.let {
+            val thread = interaction.channel.asChannelOfOrNull<TextChannelThread>()?.takeIf {
                 it.parentId.value == channelsList["entry"] && it.appliedTags.contains(Snowflake(tagList["miss"]!!))
-            }?.let {
-                val channel = interaction.channel.asChannelOf<TextChannelThread>()
-                val tag = channel.name.split("|")[1].trim()
-                val clashApi: ClashAPI by inject(ClashAPI::class.java)
-
-                val player = clashApi.getPlayer(tag)
-                val (reqsMet, reqsEmbedDesc) = playerReqsCheck(player)
-
-                if (reqsMet) {
-                    channel.edit {
-                        appliedTags = mutableListOf()
-                    }
-                }
-
-                interaction.respondPublic {
-                    embed {
-                        title =
-                            "${emojiMap["modhex"]} **Requirements Check ${if (reqsMet) "Passed" else "Failed"}** ${emojiMap["modhex"]}"
-                        color = Color(0x9B7EDE)
-                        description = reqsEmbedDesc
-                        if (!reqsMet) {
-                            field {
-                                inline = true
-                                name = "__**Still Missing**__"
-                                value = "Please Fulfil The requirements Before Re Starting The Process."
-                            }
-                        }
-                        timestamp = Clock.System.now()
-                        authorFooter()
-                    } // Reqs Check
-                }
             } ?: run {
                 interaction.respondPublic {
                     embed {
@@ -64,6 +32,34 @@ class RestartCommand : BaseRecruitmentCommand() {
                         authorFooter()
                     }
                 }
+                return
+            }
+
+            val clashApi: ClashAPI by inject(ClashAPI::class.java)
+            val (reqsMet, reqsEmbedDesc) = playerReqsCheck(clashApi.getPlayer(thread.name.split("|")[1].trim()))
+
+            if (reqsMet) {
+                thread.edit {
+                    appliedTags = mutableListOf()
+                }
+            }
+
+            interaction.respondPublic {
+                embed {
+                    title =
+                        "${emojiMap["modhex"]} **Requirements Check ${if (reqsMet) "Passed" else "Failed"}** ${emojiMap["modhex"]}"
+                    color = Color(0x9B7EDE)
+                    description = reqsEmbedDesc
+                    if (!reqsMet) {
+                        field {
+                            inline = true
+                            name = "__**Still Missing**__"
+                            value = "Please Fulfil The requirements Before Re Starting The Process."
+                        }
+                    }
+                    timestamp = Clock.System.now()
+                    authorFooter()
+                } // Reqs Check
             }
         }
     }

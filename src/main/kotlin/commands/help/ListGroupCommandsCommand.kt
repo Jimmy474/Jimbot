@@ -30,12 +30,12 @@ class ListGroupCommandsCommand : BaseHelpCommand() {
     }
 }
 
-context(mb: MessageBuilder, evt: GuildChatInputCommandInteractionCreateEvent)
-fun groupCommandsListEmbed(cmd: CommandType) {
+context(_: GuildChatInputCommandInteractionCreateEvent)
+fun MessageBuilder.groupCommandsListEmbed(cmd: CommandType) {
     val commandRouter by inject<CommandRouter>(CommandRouter::class.java)
     val byRoot = commandRouter.modules.filter { it.root == cmd }
 
-    mb.embed {
+    embed {
         title = "📘 Jimbot $cmd Commands"
         description = cmd.description
         color = Color(0x478500)

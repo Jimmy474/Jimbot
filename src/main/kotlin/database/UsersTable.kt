@@ -57,9 +57,8 @@ class UserService(val database: Database) {
         User.findById(userId)?.toDTO()
     }
 
-    suspend fun approveUser(userId: ULong, uTag: String) = query {
+    suspend fun approveUser(userId: ULong) = query {
         User.findByIdAndUpdate(userId){user ->
-            val formattedTag = uTag.let { ut -> if (ut.startsWith('#')) ut else "#$ut" }
             user.status = UserStatus.Approved
         }
     }

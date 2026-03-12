@@ -1,8 +1,10 @@
+import nl.littlerobots.vcu.plugin.resolver.VersionSelectors
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.version.catalogue.update)
 }
 
 group = "com.jimmy"
@@ -51,14 +53,25 @@ tasks.test {
 }
 
 kotlin {
-    jvmToolchain(19)
+    jvmToolchain(24)
     compilerOptions{
     }
 }
+
+java {
+    toolchain {
+        languageVersion.set(JavaLanguageVersion.of(24))
+    }
+}
+
 val compileKotlin: KotlinCompile by tasks
 compileKotlin.compilerOptions {
     freeCompilerArgs.add("-Xcontext-parameters")
     freeCompilerArgs.add("-Xreturn-value-checker=full")
     freeCompilerArgs.add("-Xcontext-sensitive-resolution")
     freeCompilerArgs.add("-Xexplicit-backing-fields")
+}
+
+versionCatalogUpdate {
+    versionSelector(VersionSelectors.LATEST)
 }

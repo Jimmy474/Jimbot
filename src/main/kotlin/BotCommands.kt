@@ -226,14 +226,3 @@ fun playerReqsCheck(player: Player): Pair<Boolean,String>{
         mustHave + anyNum
     ))
 }
-
-/*
-Goblin : 9
-Balloon : 12
-Dragon : 12
-Valkyrie : 11
-Battle Blimp : 5
-Yeti : 7
-Electro Dragon : 9
-
-*/

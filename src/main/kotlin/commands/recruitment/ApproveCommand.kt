@@ -158,7 +158,7 @@ suspend fun approveCommandConfirmed(msg: Message, checkPlayer: CheckPlayer) {
     updateMemberRoleGroup(checkPlayer.targetMember, "app", "New", true)
     updateMemberRoleGroup(checkPlayer.targetMember, "th${checkPlayer.player.townHallLevel}", "TH")
 
-    val _ = us.approveUser(checkPlayer.targetMember.id.value, checkPlayer.player.tag)
+    val _ = us.approveUser(checkPlayer.targetMember.id.value)
     val _ =
         ps.addPlayer(checkPlayer.player.tag.withPrefix("#"), checkPlayer.player.name, checkPlayer.targetMember.id.value)
 
