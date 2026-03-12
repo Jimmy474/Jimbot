@@ -261,8 +261,8 @@ fun TextChannelCreateBuilder.viewOnly(id: Snowflake) {
     }.toOverwrite())
 }
 
-fun TextChannelCreateBuilder.fullAccess(id: Snowflake) {
-    addOverwrite(PermissionOverwriteBuilder(OverwriteType.Role, id).apply {
+fun TextChannelCreateBuilder.fullAccess(id: Snowflake, type: OverwriteType = OverwriteType.Role) {
+    addOverwrite(PermissionOverwriteBuilder(type, id).apply {
         allowed += Permission.ViewChannel
     }.toOverwrite())
 }

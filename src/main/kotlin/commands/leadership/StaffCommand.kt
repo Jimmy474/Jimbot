@@ -8,6 +8,7 @@ import dev.kord.common.Color
 import dev.kord.common.entity.OverwriteType
 import dev.kord.common.entity.Permission
 import dev.kord.common.entity.Snowflake
+import dev.kord.core.behavior.channel.createEmbed
 import dev.kord.core.behavior.channel.createTextChannel
 import dev.kord.core.behavior.getChannelOfOrNull
 import dev.kord.core.behavior.interaction.respondPublic
@@ -57,7 +58,7 @@ class StaffCommand : BaseLeadershipCommand() {
                 user.addRole(Snowflake(roleAliasMap["stfLns"]!!.id))
                 user.addRole(Snowflake(clanInfo.value.staffRole))
                 interaction.guild.getChannelOfOrNull<Category>(Snowflake(channelsList["staffCat"]!!))?.let {
-                    it.createTextChannel(user.username) {
+                    val channel = it.createTextChannel(user.username) {
                         reason = "Staff Channel Creation"
                         parentId = it.id
                         topic = "Staff Channel For ${user.nickname}"
@@ -65,7 +66,14 @@ class StaffCommand : BaseLeadershipCommand() {
                             denied += Permission.ViewChannel
                         }.toOverwrite())
                         fullAccess(roleAliasMap["lead"]!!.sf)
-                        fullAccess(user.id)
+                        fullAccess(user.id, OverwriteType.Member)
+                    }
+                    channel.createEmbed {
+                        title = "New Staff Channel"
+                        description =
+                            "This is a personal staff channel for ${user.mention}, only you and the leadership can see this channel. feel free to ask anything staff related here."
+                        color = getRandomColor()
+                        authorFooter()
                     }
                 }
 
