@@ -19,7 +19,12 @@ object DatabaseFactory {
         }
 
         val dataSource = HikariDataSource(config)
-        val flyway = Flyway.configure().dataSource(dataSource).baselineOnMigrate(true).load().migrate()
+        val flyway = Flyway.configure()
+            .dataSource(dataSource)
+            .locations("classpath:db/migration")
+            .baselineOnMigrate(true)
+            .load()
+            .migrate()
         println("Flyway Migration Result : ${flyway.success}")
         return Database.connect(dataSource)
     }
