@@ -75,10 +75,7 @@ class WarWeightListCommand : BasePlayerCommand() {
 
     override suspend fun onButton(context: ButtonContext): Boolean {
         with(context.event) {
-            val bId = Enum.valueOfOrNull<ButtonIds>(interaction.componentId) ?: run {
-                println("button id not found")
-                return false
-            }
+            val bId = Enum.valueOfOrNull<ButtonIds>(interaction.componentId) ?: return false
             return when (bId) {
                 ButtonIds.WWListPrevPage -> editList(-1)
                 ButtonIds.WWListNextPage -> editList(1)
@@ -98,7 +95,7 @@ class WarWeightListCommand : BasePlayerCommand() {
             ?.first()
             ?.toIntOrNull()
             ?: run {
-                println("page couldn't be found in title")
+                log.info("page couldn't be found in title")
                 return false
             }
         val clanName = interaction.message.content.split(" : ").last().trim()

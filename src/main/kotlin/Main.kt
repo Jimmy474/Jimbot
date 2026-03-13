@@ -177,12 +177,12 @@ private suspend fun handleStartCommandArgs(dotenv: Dotenv, jimBot: Kord, log: Lo
     if (dotenv["CREATE_COMMANDS"].toBoolean()) createGuildCommands(jimBot, log)
     if (dotenv["LIST_EMOJIS"].toBoolean()) {
         jimBot.on<ReadyEvent> {
-            println("Bot is ready. Now trying to locate a specific emoji...\n\n\n")
+            log.info("Bot is ready. Now trying to locate a specific emoji...\n\n\n")
 
             val emojis = jimBot.rest.application.getApplicationEmojis(jimBot.selfId).items
             emojis.forEach { emj ->
                 emj.id?.let {
-                    println("Emoji(${emj.id?.value}, \"${emj.name}\", ${emj.animated.value == true}),")
+                    log.info("Emoji(${emj.id?.value}, \"${emj.name}\", ${emj.animated.value == true}),")
                 }
             }
         }
@@ -334,12 +334,13 @@ private fun SubCommandBuilder.processSubCommandType(arg: Argument) {
 }
 
 suspend fun AutoCompleteInteractionCreateEvent.handleAutoCompleteArguments() {
+    val log = logger()
     val cmd = Enum.valueOfOrNull<CommandType>(interaction.command.rootName) ?: run {
-        println("${interaction.command.rootName} is not a valid command type")
+        log.info("${interaction.command.rootName} is not a valid command type")
         return
     }
     val subCmd = Enum.valueOfOrNull<SubCommandType>((interaction.command as SubCommand).name) ?: run {
-        println("${(interaction.command as SubCommand).name} is not a valid subcommand type")
+        log.info("${(interaction.command as SubCommand).name} is not a valid subcommand type")
         return
     }
 
@@ -385,7 +386,7 @@ suspend fun AutoCompleteInteractionCreateEvent.handleAutoCompleteArguments() {
             }
         }
 
-        else -> println("$cmd and $subCmd are not valid subcommands for autocomplete")
+        else -> log.info("$cmd and $subCmd are not valid subcommands for autocomplete")
     }
 }
 

@@ -28,8 +28,8 @@ dependencies {
 
     implementation(libs.postgresql)
     implementation(libs.hikaricp)
-    implementation(libs.flyway)
     implementation(libs.flyway.database.postgresql)
+    implementation(libs.flyway)
 
     implementation(libs.bundles.exposed)
 
@@ -56,6 +56,12 @@ tasks.test {
 tasks.jar {
     manifest {
         attributes["Main-Class"] = "com.jimmy.MainKt"
+    }
+}
+
+tasks.shadowJar {
+    mergeServiceFiles {
+        duplicatesStrategy = DuplicatesStrategy.INCLUDE
     }
 }
 

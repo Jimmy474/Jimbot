@@ -18,7 +18,7 @@ class CommandRouter(
 ) {
     private val bySlashName = modules.associateBy { "${it.root.n}:${it.sub.n}" }
     private val allModules = modules
-    private val log = JimLogger.getLogger(this::class.java)
+    private val commandLogger = JimLogger.commandLogger
 
     suspend fun routeSlash(event: GuildChatInputCommandInteractionCreateEvent): ValidationResult {
         if (event.interaction.user.isBot) return ValidationResult.deny("Bots cannot use commands")
@@ -44,6 +44,15 @@ class CommandRouter(
 
     fun initialize(jimBot: Kord) {
         jimBot.on<GuildChatInputCommandInteractionCreateEvent> {
+            commandLogger.info(
+                "{}[{}]({}) /{}{} {}",
+                interaction.user.username,
+                interaction.user.id,
+                interaction.channelId,
+                interaction.command.rootName,
+                (interaction.command as? SubCommand)?.let { " ${it.name}" } ?: "",
+                interaction.command.options.entries.joinToString(" ") { "${it.key}::${it.value}" }
+            )
             val result = routeSlash(this)
             if (!result.allowed) {
                 interaction.respondEphemeral {

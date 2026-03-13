@@ -193,7 +193,7 @@ class NewClanCommand : BaseManagementCommand() {
                     }.toOverwrite())
                 }
 
-                log.info("Clan $clan.name ($clanTag) Created Successfully.")
+                log.info("Clan ${clan.name} ($clanTag) Created Successfully.")
 
                 val clanDTO = ClanDTO(
                     id = 0UL,

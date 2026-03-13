@@ -1,11 +1,13 @@
 package com.jimmy.database
 
+import com.jimmy.logger
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.flywaydb.core.Flyway
 import org.jetbrains.exposed.v1.jdbc.Database
 
 object DatabaseFactory {
+    val log = logger()
     fun init(url: String, user: String, pass: String): Database {
         val config = HikariConfig().apply {
             jdbcUrl = "jdbc:postgresql://$url"
@@ -25,7 +27,7 @@ object DatabaseFactory {
             .baselineOnMigrate(true)
             .load()
             .migrate()
-        println("Flyway Migration Result : ${flyway.success}")
+        log.info("Flyway Migration Result : ${flyway.success}")
         return Database.connect(dataSource)
     }
 }

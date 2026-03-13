@@ -14,6 +14,7 @@ object JimLogger {
      * @return A logger instance for the specified class
      */
     fun getLogger(clazz: Class<*>): Logger = LoggerFactory.getLogger(clazz)
+    val commandLogger = LoggerFactory.getLogger("commandLogger")
 }
 
 /**
