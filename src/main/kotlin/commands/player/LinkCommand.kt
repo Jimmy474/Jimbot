@@ -70,7 +70,6 @@ class LinkCommand : BasePlayerCommand() {
                     }
                     return
                 }
-                println(clashPlayer)
                 val _ = ps.addPlayer(playerTag, clashPlayer.name, dbUser.id, clan?.id)
                 interaction.respondEphemeral { content = "Player Account Linked With The User ${user.mention}" }
             }

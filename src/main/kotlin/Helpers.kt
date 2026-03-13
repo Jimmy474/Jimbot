@@ -160,10 +160,6 @@ fun Player.getAchievement(name: String) = "${this.achievements.find { it.name ==
 suspend fun Message.removeActionRows() {
     this.edit {
         components = mutableListOf()
-//        println(this@removeActionRows.data.components.value?.map { it.type })
-//        this@removeActionRows.data.components.value?.indexOfFirst { it.type == ActionRow }?.let {
-//            components?.removeAt(it)
-//        }
     }
 }
 

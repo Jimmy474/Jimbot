@@ -16,6 +16,19 @@
         </encoder>
     </appender>
 
+    <appender name="COMMAND_HISTORY" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>logs/commands/current.log</file>
+
+        <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+            <fileNamePattern>logs/commands/command-history-%d{yyyy-MM-dd}.log</fileNamePattern>
+            <maxHistory>30</maxHistory>
+        </rollingPolicy>
+
+        <encoder>
+            <pattern>%d{yyyy-MM-dd HH:mm:ss} | %msg%n</pattern>
+        </encoder>
+    </appender>
+
 
     <!-- Set the default log level for all loggers -->
     <root level="INFO">
@@ -28,4 +41,8 @@
     <logger name="com.jimmy" level="DEBUG" />
     <logger name="org.jetbrains.exposed" level="INFO" />
     <logger name="dev.kord" level="INFO" />
+
+    <logger name="commandLogger" level="INFO" additivity="false">
+        <appender-ref ref="COMMAND_HISTORY"/>
+    </logger>
 </configuration>
