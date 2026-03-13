@@ -17,6 +17,7 @@ mockk = "1.14.9"
 postgresql = "42.7.10"
 toml4j = "0.7.3"
 vcu = "1.1.0"
+shadowJar = "9.3.2"
 
 [libraries]
 clash-api = { module = "io.github.lycoon:clash-api", version.ref = "clash-api" }
@@ -67,3 +68,4 @@ ktor-client = [
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 version-catalogue-update = { id = "nl.littlerobots.version-catalog-update", version.ref = "vcu" }
+shadow-jar = { id = "com.gradleup.shadow", version.ref = "shadowJar" }

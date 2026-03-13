@@ -5,10 +5,11 @@ plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.version.catalogue.update)
+    alias(libs.plugins.shadow.jar)
 }
 
 group = "com.jimmy"
-version = "1.0-SNAPSHOT"
+version = "1.0-ALPHA"
 
 repositories {
     mavenCentral()
@@ -52,10 +53,14 @@ tasks.test {
     useJUnitPlatform()
 }
 
+tasks.jar {
+    manifest {
+        attributes["Main-Class"] = "com.jimmy.MainKt"
+    }
+}
+
 kotlin {
     jvmToolchain(21)
-    compilerOptions{
-    }
 }
 
 java {
