@@ -2,7 +2,10 @@ package com.jimmy.commands.clan
 
 import com.jimmy.*
 import com.jimmy.commands.SlashCommandContext
-import com.jimmy.database.*
+import com.jimmy.database.ClanDTO
+import com.jimmy.database.PlayerService
+import com.jimmy.database.ServerLogService
+import com.jimmy.database.UserService
 import com.lycoon.clashapi.core.ClashAPI
 import com.lycoon.clashapi.models.player.Player
 import dev.kord.common.Color
@@ -54,14 +57,14 @@ class EnterCommand : BaseClanCommand() {
             val dbUser = us.getUserById(member.id.value) ?: return
 
             if (dbUser.players.isEmpty()) {
-                sendError("${emojiMap["bullet"]} Member Has No Linked Accounts.\n${emojiMap["bullet"]} Approve Member First To Link An Account.")
+                sendError("${JimbotStorage.emojiMap["bullet"]} Member Has No Linked Accounts.\n${JimbotStorage.emojiMap["bullet"]} Approve Member First To Link An Account.")
                 return
             }
 
             val p2c = getPlayerToClanList(member.id.value)
 
             if (p2c.isEmpty()) {
-                sendError("${emojiMap["bullet"]} No Linked Account Of Player Is In Any Family Clan.")
+                sendError("${JimbotStorage.emojiMap["bullet"]} No Linked Account Of Player Is In Any Family Clan.")
                 return
             }
 
@@ -81,7 +84,8 @@ class EnterCommand : BaseClanCommand() {
 
             interaction.respondPublic {
                 embed {
-                    title = "${emojiMap["confetti"]} Clan Roles Assigned ${emojiMap["confetti"]}"
+                    title =
+                        "${JimbotStorage.emojiMap["confetti"]} Clan Roles Assigned ${JimbotStorage.emojiMap["confetti"]}"
                     description = "${member.mention} Has Joined The Family Clan Successfully."
                     color = Color(0x478500)
                     field {
@@ -97,7 +101,8 @@ class EnterCommand : BaseClanCommand() {
 
             val memLog = interaction.guild.getChannelOfOrNull<TextChannel>(Snowflake(channelsList["memLog"]!!))
             memLog?.createEmbed {
-                title = "${emojiMap["confetti"]} ${member.nickname} Joined Family Clan ${emojiMap["confetti"]}"
+                title =
+                    "${JimbotStorage.emojiMap["confetti"]} ${member.nickname} Joined Family Clan ${JimbotStorage.emojiMap["confetti"]}"
                 color = Color(0x478500)
                 field {
                     name = "Accounts In Clans"
@@ -112,7 +117,7 @@ class EnterCommand : BaseClanCommand() {
     suspend fun GuildChatInputCommandInteractionCreateEvent.sendError(desc: String) {
         interaction.respondEphemeral {
             embed {
-                title = "${emojiMap["redcross"]} Failed ${emojiMap["redcross"]}"
+                title = "${JimbotStorage.emojiMap["redcross"]} Failed ${JimbotStorage.emojiMap["redcross"]}"
                 color = Color(0x850322)
                 description = desc
                 timestamp = Clock.System.now()

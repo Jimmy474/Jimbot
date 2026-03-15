@@ -3,7 +3,6 @@ package com.jimmy.commands.help
 import com.jimmy.*
 import com.jimmy.commands.CommandRouter
 import com.jimmy.commands.SlashCommandContext
-import com.jimmy.database.emojiMap
 import dev.kord.common.Color
 import dev.kord.core.behavior.interaction.respondPublic
 import dev.kord.rest.builder.message.embed
@@ -52,9 +51,11 @@ class SubCommandCommand : BaseHelpCommand() {
                             field {
                                 name = "**${arg.name}** (${if (arg.optional) "Optional" else "Required"})"
                                 value = """
-                                    ${emojiMap["bullet"]} **Type :** `${argType.name}`
-                                    ${emojiMap["bullet"]} **Description :** ${argType.description}
-                                    ${emojiMap["bullet"]} **Example :** `${argType.exs().joinToString("`, `")}`
+                                    ${JimbotStorage.emojiMap["bullet"]} **Type :** `${argType.name}`
+                                    ${JimbotStorage.emojiMap["bullet"]} **Description :** ${argType.description}
+                                    ${JimbotStorage.emojiMap["bullet"]} **Example :** `${
+                                    argType.exs().joinToString("`, `")
+                                }`
                                 """.trimIndent()
                                 inline = false
                             }
@@ -62,10 +63,10 @@ class SubCommandCommand : BaseHelpCommand() {
                     }
 
                     field {
-                        name = "${emojiMap["info"]} Notes"
+                        name = "${JimbotStorage.emojiMap["info"]} Notes"
                         value = """
-                            ${emojiMap["bullet"]} Parameters Marked With `[ ]` Are Optional.
-                            ${emojiMap["bullet"]} Examples Are Provided For Valid Inputs.
+                            ${JimbotStorage.emojiMap["bullet"]} Parameters Marked With `[ ]` Are Optional.
+                            ${JimbotStorage.emojiMap["bullet"]} Examples Are Provided For Valid Inputs.
                         """.trimIndent()
                     }
 

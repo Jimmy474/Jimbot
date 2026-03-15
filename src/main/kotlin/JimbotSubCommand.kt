@@ -82,6 +82,7 @@ enum class SubCommandType(val description: String) {
     WarWeight("Lets You Edit War Weights Of Users."),
     Link("Links Players In Game Account With The Selected User."),
     WarWeightList("Sends A List Of All Users With War Weights"),
+    ChangeLeader("Changes Leader Of The Selected Clan."),
     ;
 
     val n = name.lowercase()

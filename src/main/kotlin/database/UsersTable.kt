@@ -22,6 +22,7 @@ class User(id: EntityID<ULong>): Entity<ULong>(id) {
     var name by Users.name
     var status by Users.status
     val players by Player referrersOn Players.user
+    val clans by Clan referrersOn Clans.leader
 
     fun toDTO() = UserDTO(id.value, name, status, players.map { it.toDTO() })
     fun fromDTO(dto: UserDTO) {
@@ -40,7 +41,12 @@ data class UserDTO(
     val name: String,
     val status: UserStatus = UserStatus.NewMember,
     val players: List<PlayerDTO> = emptyList()
-)
+) {
+    val mention: String
+        get() {
+            return "<@$id>"
+        }
+}
 
 class UserService(val database: Database) {
     private val log = logger()
@@ -69,6 +75,10 @@ class UserService(val database: Database) {
 
     suspend fun exitUser(userId: ULong) = query {
         User.findByIdAndUpdate(userId){user -> user.status = UserStatus.Exited}
+    }
+
+    suspend fun isStillALeader(userId: ULong): Boolean = query {
+        User.findById(userId)?.clans?.empty() == false
     }
 
     private suspend fun <T> query(block: suspend JdbcTransaction.() -> T): T = suspendTransaction { block() }

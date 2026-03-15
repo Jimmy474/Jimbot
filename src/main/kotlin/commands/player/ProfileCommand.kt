@@ -3,7 +3,6 @@ package com.jimmy.commands.player
 import com.jimmy.*
 import com.jimmy.commands.SlashCommandContext
 import com.jimmy.database.UserService
-import com.jimmy.database.emojiMap
 import com.lycoon.clashapi.core.ClashAPI
 import dev.kord.common.Color
 import dev.kord.common.entity.Snowflake
@@ -28,35 +27,36 @@ class ProfileCommand : BasePlayerCommand() {
                 interaction.respondPublic {
                     embed {
                         title =
-                            "${emojiMap["memberhex"]} ${member.nickname ?: member.username}'s Profile ${emojiMap["memberhex"]}"
+                            "${JimbotStorage.emojiMap["memberhex"]} ${member.nickname ?: member.username}'s Profile ${JimbotStorage.emojiMap["memberhex"]}"
                         color = Color(0x850322)
                         member.avatar?.cdnUrl?.toUrl()?.let { thumbnail { url = it } }
                         field {
                             inline = true
-                            name = "${emojiMap["bullet"]} **Top Role**"
-                            value = "${emojiMap["arrowb"]} ${getTopRole(member)}"
+                            name = "${JimbotStorage.emojiMap["bullet"]} **Top Role**"
+                            value = "${JimbotStorage.emojiMap["arrowb"]} ${getTopRole(member)}"
                         }
                         field {
                             inline = true
-                            name = "${emojiMap["bullet"]} **Username**"
-                            value = "${emojiMap["arrowb"]} ${member.username}"
+                            name = "${JimbotStorage.emojiMap["bullet"]} **Username**"
+                            value = "${JimbotStorage.emojiMap["arrowb"]} ${member.username}"
                         }
                         field {
                             inline = true
-                            name = "${emojiMap["bullet"]} **User Id**"
-                            value = "${emojiMap["arrowb"]} ${member.id.value}"
+                            name = "${JimbotStorage.emojiMap["bullet"]} **User Id**"
+                            value = "${JimbotStorage.emojiMap["arrowb"]} ${member.id.value}"
                         }
                         field {
                             inline = true
-                            name = "${emojiMap["bullet"]} **Joined Server**"
+                            name = "${JimbotStorage.emojiMap["bullet"]} **Joined Server**"
                             value =
-                                emojiMap["arrowb"].toString() + (member.memberData.joinedAt?.epochSeconds?.let { "<t:$it:f>" }
+                                JimbotStorage.emojiMap["arrowb"].toString() + (member.memberData.joinedAt?.epochSeconds?.let { "<t:$it:f>" }
                                     ?: "Unknown")
                         }
                         field {
                             inline = true
-                            name = "${emojiMap["bullet"]} **Joined Discord**"
-                            value = "${emojiMap["arrowb"]} <t:${getAccountCreationTimestamp(member.id)}:f>"
+                            name = "${JimbotStorage.emojiMap["bullet"]} **Joined Discord**"
+                            value =
+                                "${JimbotStorage.emojiMap["arrowb"]} <t:${getAccountCreationTimestamp(member.id)}:f>"
                         }
                         timestamp = Clock.System.now()
                         authorFooter()
@@ -65,31 +65,34 @@ class ProfileCommand : BasePlayerCommand() {
                         val player = cApi.getPlayer(it.id)
                         embed {
                             title =
-                                "**${i + 1}.** ${emojiMap["th${player.townHallLevel}"]} ${player.name} ~ ${player.tag}"
+                                "**${i + 1}.** ${JimbotStorage.emojiMap["th${player.townHallLevel}"]} ${player.name} ~ ${player.tag}"
                             url = getCocPlayerLink(player.tag)
                             color = Color(0x470422)
                             player.league?.iconUrls?.medium?.let { thumbnail { url = it } }
                             field {
                                 inline = true
-                                name = "${emojiMap["bullet"]} **Clan**"
-                                value = "${emojiMap["arrowb"]} ${getClanNameTagWithLink(player.clan)}"
+                                name = "${JimbotStorage.emojiMap["bullet"]} **Clan**"
+                                value = "${JimbotStorage.emojiMap["arrowb"]} ${getClanNameTagWithLink(player.clan)}"
                             }
                             field {
                                 inline = true
-                                name = "${emojiMap["bullet"]} **Role**"
-                                value = emojiMap["arrowb"].toString() + (player.role?.name ?: "Not In Clan")
+                                name = "${JimbotStorage.emojiMap["bullet"]} **Role**"
+                                value =
+                                    JimbotStorage.emojiMap["arrowb"].toString() + (player.role?.name ?: "Not In Clan")
                             }
                             field {
                                 inline = true
-                                name = "${emojiMap["bullet"]} **CC**"
-                                value = "${emojiMap["arrowb"]} ${getChocolateTagWithLink(player.tag, "Link")}"
+                                name = "${JimbotStorage.emojiMap["bullet"]} **CC**"
+                                value =
+                                    "${JimbotStorage.emojiMap["arrowb"]} ${getChocolateTagWithLink(player.tag, "Link")}"
                             }
                             field {
-                                name = "${emojiMap["bullet"]} **Stats**"
-                                value = "${emojiMap["arrowb"]} ${emojiMap["fullstar"]} : ${player.warStars}, " +
-                                        "${emojiMap["xp"]} : ${player.expLevel}, " +
-                                        "${emojiMap["cocfight"]} : ${player.attackWins}, " +
-                                        "${emojiMap["cocshield"]} : ${player.defenseWins}"
+                                name = "${JimbotStorage.emojiMap["bullet"]} **Stats**"
+                                value =
+                                    "${JimbotStorage.emojiMap["arrowb"]} ${JimbotStorage.emojiMap["fullstar"]} : ${player.warStars}, " +
+                                            "${JimbotStorage.emojiMap["xp"]} : ${player.expLevel}, " +
+                                            "${JimbotStorage.emojiMap["cocfight"]} : ${player.attackWins}, " +
+                                            "${JimbotStorage.emojiMap["cocshield"]} : ${player.defenseWins}"
                             }
                             timestamp = Clock.System.now()
                             authorFooter()

@@ -5,7 +5,6 @@ import com.jimmy.database.ServerLogService
 import com.jimmy.database.ServerLogType.SERVER_EXIT
 import com.jimmy.database.UserDTO
 import com.jimmy.database.UserService
-import com.jimmy.database.emojiMap
 import com.lycoon.clashapi.models.player.Player
 import dev.kord.common.Color
 import dev.kord.common.entity.Snowflake
@@ -102,7 +101,8 @@ suspend fun addRmRoles(add: Boolean, member: Member, vararg roles: Snowflake){
 fun MessageBuilder.playerEmbeds(player: Player, ccResult: ChocolateClashResult, time: Instant = Clock.System.now()){
 
     embed {
-        title = "${emojiMap["memberhex"]} **${player.name}'s Profile** ${emojiMap["memberhex"]}"
+        title =
+            "${JimbotStorage.emojiMap["memberhex"]} **${player.name}'s Profile** ${JimbotStorage.emojiMap["memberhex"]}"
         color = Color(0x2EC4B6)
         player.league?.iconUrls?.medium?.let {
             thumbnail { url = it }
@@ -117,7 +117,7 @@ fun MessageBuilder.playerEmbeds(player: Player, ccResult: ChocolateClashResult, 
     } // Profile
 
     embed {
-        title = "${emojiMap["devhex"]} **Chocolate Clash Status** ${emojiMap["devhex"]}"
+        title = "${JimbotStorage.emojiMap["devhex"]} **Chocolate Clash Status** ${JimbotStorage.emojiMap["devhex"]}"
         color = when{
             ccResult.susListClans.isNotEmpty() && ccResult.banList.isNotEmpty() -> Color(0xFF0000)
             ccResult.susListClans.isNotEmpty() || ccResult.banList.isNotEmpty() -> Color(0xFF952B)
@@ -132,7 +132,7 @@ fun MessageBuilder.playerEmbeds(player: Player, ccResult: ChocolateClashResult, 
         if (ccResult.banList.isNotEmpty()) {
             dividerField()
             field {
-                name = "${emojiMap["siren"]} Banned History ${emojiMap["siren"]}"
+                name = "${JimbotStorage.emojiMap["siren"]} Banned History ${JimbotStorage.emojiMap["siren"]}"
                 value = ccResult.banList.joinToString("\n") { "`$it`" }
             }
         }
@@ -140,7 +140,8 @@ fun MessageBuilder.playerEmbeds(player: Player, ccResult: ChocolateClashResult, 
         if (ccResult.susListClans.isNotEmpty()) {
             dividerField()
             field {
-                name = "${emojiMap["magnifying"]} Suspicious Clan History ${emojiMap["magnifying"]}"
+                name =
+                    "${JimbotStorage.emojiMap["magnifying"]} Suspicious Clan History ${JimbotStorage.emojiMap["magnifying"]}"
                 value = ccResult.susListClans.joinToString("\n") { "`$it`" }
             }
         }
@@ -148,61 +149,64 @@ fun MessageBuilder.playerEmbeds(player: Player, ccResult: ChocolateClashResult, 
     } // CC Status
 
     embed {
-        title = "${emojiMap["adminhex"]} **Player Stats** ${emojiMap["adminhex"]}"
+        title = "${JimbotStorage.emojiMap["adminhex"]} **Player Stats** ${JimbotStorage.emojiMap["adminhex"]}"
         color = Color(0xF8FFE5)
         field {
             inline = true
             name = "__**General Stats**__"
-            value = "**${emojiMap["th${player.townHallLevel}"]} TH :** ${player.townHallLevel}${getTHSuperScript(player.townHallWeaponLevel)}\n" +
-                    "**${emojiMap["xp"]} Exp :** ${player.expLevel}\n" +
-                    "**${emojiMap["fullstar"]} Stars :** ${player.warStars}"
+            value = "**${JimbotStorage.emojiMap["th${player.townHallLevel}"]} TH :** ${player.townHallLevel}${
+                getTHSuperScript(player.townHallWeaponLevel)
+            }\n" +
+                    "**${JimbotStorage.emojiMap["xp"]} Exp :** ${player.expLevel}\n" +
+                    "**${JimbotStorage.emojiMap["fullstar"]} Stars :** ${player.warStars}"
         }
 
         field {
             inline = true
             name = "__**Attacks**__"
-            value = "**${emojiMap["trophy"]} Trophies :** ${player.trophies}\n" +
-                    "**${emojiMap["cocfight"]} Attacks :** ${player.attackWins}\n" +
-                    "**${emojiMap["cocshield"]} Defenses :** ${player.defenseWins}"
+            value = "**${JimbotStorage.emojiMap["trophy"]} Trophies :** ${player.trophies}\n" +
+                    "**${JimbotStorage.emojiMap["cocfight"]} Attacks :** ${player.attackWins}\n" +
+                    "**${JimbotStorage.emojiMap["cocshield"]} Defenses :** ${player.defenseWins}"
         }
 
         field {
             inline = true
             name = "__**Donations**__"
-            value = "**${emojiMap["upvote"]} Donated:** ${player.donations}\n" +
-                    "**${emojiMap["downvote"]} Received:** ${player.donationsReceived}"
+            value = "**${JimbotStorage.emojiMap["upvote"]} Donated:** ${player.donations}\n" +
+                    "**${JimbotStorage.emojiMap["downvote"]} Received:** ${player.donationsReceived}"
         }
         timestamp = time
     } // Stats
 
     embed {
-        title = "${emojiMap["viphex"]} **Achievements** ${emojiMap["viphex"]}"
+        title = "${JimbotStorage.emojiMap["viphex"]} **Achievements** ${JimbotStorage.emojiMap["viphex"]}"
         color = Color(0xF56476)
         field {
             name = "__**Total Donations**__"
-            value = "**${emojiMap["donatetroops"]} Troops :** ${player.getAchievement("Friend in Need")}\n" +
-                    "**${emojiMap["donatespells"]} Spells :** ${player.getAchievement("Sharing is caring")}\n" +
-                    "**${emojiMap["icblimp"]} Sieges :** ${player.getAchievement("Siege Sharer")}\n"
+            value =
+                "**${JimbotStorage.emojiMap["donatetroops"]} Troops :** ${player.getAchievement("Friend in Need")}\n" +
+                        "**${JimbotStorage.emojiMap["donatespells"]} Spells :** ${player.getAchievement("Sharing is caring")}\n" +
+                        "**${JimbotStorage.emojiMap["icblimp"]} Sieges :** ${player.getAchievement("Siege Sharer")}\n"
         }
         field {
             inline = true
-            name = "**Best Trophies ${emojiMap["legendtrophy"]}**"
+            name = "**Best Trophies ${JimbotStorage.emojiMap["legendtrophy"]}**"
             value = "${player.bestTrophies}"
         }
         field {
             inline = true
-            name = "**Clan Games ${emojiMap["cgman"]}**"
+            name = "**Clan Games ${JimbotStorage.emojiMap["cgman"]}**"
             value = player.getAchievement("Games Champion")
         }
         field { inline = true }
         field {
             inline = true
-            name = "**CG Raided ${emojiMap["raid"]}**"
+            name = "**CG Raided ${JimbotStorage.emojiMap["raid"]}**"
             value = player.getAchievement("Aggressive Capitalism")
         }
         field {
             inline = true
-            name = "**CG Donated ${emojiMap["cccurrency"]}**"
+            name = "**CG Donated ${JimbotStorage.emojiMap["cccurrency"]}**"
             value = " ${player.clanCapitalContributions}"
         }
         field { inline = true }

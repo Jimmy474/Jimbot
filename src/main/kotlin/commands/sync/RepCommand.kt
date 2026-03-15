@@ -2,7 +2,6 @@ package com.jimmy.commands.sync
 
 import com.jimmy.*
 import com.jimmy.commands.SlashCommandContext
-import com.jimmy.database.emojiMap
 import dev.kord.common.Color
 import dev.kord.common.entity.Snowflake
 import dev.kord.core.behavior.interaction.respondPublic
@@ -32,7 +31,7 @@ class RepCommand : BaseSyncCommand() {
                 }
                 interaction.respondPublic {
                     embed {
-                        title = "${emojiMap["redcross"]} Representative Removed"
+                        title = "${JimbotStorage.emojiMap["redcross"]} Representative Removed"
                         color = Color(0xFF6161)
                         description = "${user.mention} Is No Longer A Representative Of Any Clan."
                         timestamp = Clock.System.now()
@@ -45,7 +44,7 @@ class RepCommand : BaseSyncCommand() {
 
                 interaction.respondPublic {
                     embed {
-                        title = "${emojiMap["greentick"]} Representative Created"
+                        title = "${JimbotStorage.emojiMap["greentick"]} Representative Created"
                         color = Color(0x7EFF61)
                         description = "${user.mention} Is Now A Representative Of Clan <@&${clanInfo.value.mainRole}>"
                         timestamp = Clock.System.now()

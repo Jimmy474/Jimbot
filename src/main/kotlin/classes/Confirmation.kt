@@ -1,7 +1,7 @@
 package com.jimmy.classes
 
+import com.jimmy.JimbotStorage
 import com.jimmy.authorFooter
-import com.jimmy.database.emojiMap
 import com.lycoon.clashapi.models.player.Player
 import dev.kord.cache.api.ConcurrentHashMap
 import dev.kord.common.Color
@@ -20,7 +20,7 @@ interface Confirmation {
 
     suspend fun onDecline(message: Message) {
         message.channel.createEmbed {
-            title = "${emojiMap["redcross"]} Action Canceled ${emojiMap["redcross"]}"
+            title = "${JimbotStorage.emojiMap["redcross"]} Action Canceled ${JimbotStorage.emojiMap["redcross"]}"
             description = "Confirmation Was Responded With Declined."
             color = Color(0XFF0000)
             authorFooter(authorizer)

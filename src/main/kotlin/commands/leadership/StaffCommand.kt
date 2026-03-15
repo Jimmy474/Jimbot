@@ -3,7 +3,6 @@ package com.jimmy.commands.leadership
 import com.jimmy.*
 import com.jimmy.commands.SlashCommandContext
 import com.jimmy.commands.management.fullAccess
-import com.jimmy.database.emojiMap
 import dev.kord.common.Color
 import dev.kord.common.entity.OverwriteType
 import dev.kord.common.entity.Permission
@@ -40,7 +39,7 @@ class StaffCommand : BaseLeadershipCommand() {
                 }
                 interaction.respondPublic {
                     embed {
-                        title = "${emojiMap["redcross"]} Staff Removed"
+                        title = "${JimbotStorage.emojiMap["redcross"]} Staff Removed"
                         color = Color(0xFF6161)
                         description = "${user.mention} Is No Longer A Staff Of Any Clan."
                         timestamp = Clock.System.now()
@@ -79,7 +78,7 @@ class StaffCommand : BaseLeadershipCommand() {
 
                 interaction.respondPublic {
                     embed {
-                        title = "${emojiMap["greentick"]} Staff Created"
+                        title = "${JimbotStorage.emojiMap["greentick"]} Staff Created"
                         color = Color(0x7EFF61)
                         description = "${user.mention} Is Now A Staff Of Clan <@&${clanInfo.value.mainRole}>"
                         timestamp = Clock.System.now()

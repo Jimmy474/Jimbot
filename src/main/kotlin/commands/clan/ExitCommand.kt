@@ -10,7 +10,6 @@ import com.jimmy.commands.recruitment.createCancellableConfirmation
 import com.jimmy.database.PlayerService
 import com.jimmy.database.ServerLogService
 import com.jimmy.database.UserService
-import com.jimmy.database.emojiMap
 import dev.kord.common.Color
 import dev.kord.common.entity.ButtonStyle
 import dev.kord.common.entity.Snowflake
@@ -116,7 +115,10 @@ class ExitCommand(
 
         val user = jimBot.getUser(userId) ?: run {
             interaction.respondEphemeral {
-                embed { title = "${emojiMap["redcross"]} User Id Is Invalid ${emojiMap["redcross"]}" }
+                embed {
+                    title =
+                        "${JimbotStorage.emojiMap["redcross"]} User Id Is Invalid ${JimbotStorage.emojiMap["redcross"]}"
+                }
             }
             return
         }
@@ -128,7 +130,8 @@ class ExitCommand(
 
         val newMsg = interaction.channel.createMessage {
             embed {
-                title = "${emojiMap["quesclaim"]} **Caution Exiting Player** ${emojiMap["quesclaim"]}"
+                title =
+                    "${JimbotStorage.emojiMap["quesclaim"]} **Caution Exiting Player** ${JimbotStorage.emojiMap["quesclaim"]}"
                 color = Color(0xFF8800)
                 field {
                     inline = true
@@ -198,7 +201,7 @@ suspend fun confirmExit(msg: Message, ec: ExitConfirmation) {
 
     val procEmbed = msg.reply {
         embed {
-            title = "${emojiMap["sloading"]} Processing Please Wait ..."
+            title = "${JimbotStorage.emojiMap["sloading"]} Processing Please Wait ..."
             color = Color(0xAAFF00)
         }
     }
@@ -252,7 +255,8 @@ suspend fun confirmExit(msg: Message, ec: ExitConfirmation) {
     )
 
     msg.channel.createEmbed {
-        title = "${emojiMap["greentick"]} **Player $oldName Exited Successfully** ${emojiMap["greentick"]}"
+        title =
+            "${JimbotStorage.emojiMap["greentick"]} **Player $oldName Exited Successfully** ${JimbotStorage.emojiMap["greentick"]}"
         color = Color(0x88FF00)
         description =
             "Player(s) ${ec.playersToRemove.joinToString()} Has/Have Been Exited From Their Clans And Relevant Roles Are Removed."

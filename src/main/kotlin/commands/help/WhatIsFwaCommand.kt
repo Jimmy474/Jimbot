@@ -4,7 +4,6 @@ import com.jimmy.JimbotStorage
 import com.jimmy.SubCommandType
 import com.jimmy.authorFooter
 import com.jimmy.commands.SlashCommandContext
-import com.jimmy.database.emojiMap
 import dev.kord.common.Color
 import dev.kord.core.behavior.interaction.respondPublic
 import dev.kord.rest.builder.message.addFile
@@ -21,7 +20,7 @@ class WhatIsFwaCommand : BaseHelpCommand() {
                 addFile(Path.of("./resources/images/fwa.png"))
                 addFile(Path.of("./resources/images/fwapoints.jpg"))
                 embed {
-                    title = "${emojiMap["info"]} What Is FWA"
+                    title = "${JimbotStorage.emojiMap["info"]} What Is FWA"
                     color = Color(0x478500)
                     thumbnail { url = "attachment://fwa.png" }
                     description = JimbotStorage.data.whatIsFwa

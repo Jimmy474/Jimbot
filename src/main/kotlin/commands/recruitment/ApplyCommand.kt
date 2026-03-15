@@ -6,7 +6,6 @@ import com.jimmy.commands.ModalContext
 import com.jimmy.commands.SlashCommandContext
 import com.jimmy.database.ServerLogService
 import com.jimmy.database.ServerLogType.*
-import com.jimmy.database.emojiMap
 import com.lycoon.clashapi.core.ClashAPI
 import com.lycoon.clashapi.core.exceptions.NotFoundException
 import dev.kord.common.Color
@@ -171,7 +170,7 @@ class ApplyCommand : BaseRecruitmentCommand() {
                 }
                 val msg = channel.createMessage {
                     embed {
-                        title = "${emojiMap["sloading"]} Varifying Information"
+                        title = "${JimbotStorage.emojiMap["sloading"]} Varifying Information"
                         color = Color(0x123123)
                         description = "Your Information Is Being Varified, Please Be Patient."
                         field {
@@ -186,7 +185,8 @@ class ApplyCommand : BaseRecruitmentCommand() {
                 channel.createMessage {
                     content = roleAliasMap["gate"]!!.mention
                     embed {
-                        title = "${emojiMap["check"]} **Process Started** ${emojiMap["check"]}"
+                        title =
+                            "${JimbotStorage.emojiMap["check"]} **Process Started** ${JimbotStorage.emojiMap["check"]}"
                         color = Color(0x20A4F3)
                         description = "* ${member.mention} Your Entry Process Has Started.\n" +
                                 "> * ${roleAliasMap["gate"]!!.mention} Will Verify The Following Information And Contact You.\n" +
@@ -200,7 +200,7 @@ class ApplyCommand : BaseRecruitmentCommand() {
 
                     embed {
                         title =
-                            "${emojiMap["modhex"]} **Requirements Check ${if (reqsMet) "Passed" else "Failed"}** ${emojiMap["modhex"]}"
+                            "${JimbotStorage.emojiMap["modhex"]} **Requirements Check ${if (reqsMet) "Passed" else "Failed"}** ${JimbotStorage.emojiMap["modhex"]}"
                         color = Color(0x9B7EDE)
                         description = reqsEmbedDesc
                         timestamp = ts
@@ -208,7 +208,8 @@ class ApplyCommand : BaseRecruitmentCommand() {
 
                     if (!reqsMet) {
                         embed {
-                            title = "${emojiMap["stop"]} **Process Paused** ${emojiMap["stop"]}"
+                            title =
+                                "${JimbotStorage.emojiMap["stop"]} **Process Paused** ${JimbotStorage.emojiMap["stop"]}"
                             color = Color(0XFDE74C)
                             description = "${member.mention} ${JimbotStorage.data.failedReq}"
                             timestamp = ts
@@ -241,7 +242,8 @@ class ApplyCommand : BaseRecruitmentCommand() {
         val serverExitLogs = allLogs[SERVER_EXIT] ?: emptyList()
 
         embed {
-            title = "${emojiMap["serverjoin"]} **Server Join Logs** ${emojiMap["serverjoin"]}"
+            title =
+                "${JimbotStorage.emojiMap["serverjoin"]} **Server Join Logs** ${JimbotStorage.emojiMap["serverjoin"]}"
             color = Color(0xAAFF5E)
             field {
                 name = "Time(s)"
@@ -251,7 +253,7 @@ class ApplyCommand : BaseRecruitmentCommand() {
 
         if (joinLogs.isNotEmpty()) {
             embed {
-                title = "${emojiMap["join"]} **Join Logs** ${emojiMap["join"]}"
+                title = "${JimbotStorage.emojiMap["join"]} **Join Logs** ${JimbotStorage.emojiMap["join"]}"
                 color = Color(0xC2FF8C)
                 joinLogs.forEachIndexed { i, log ->
                     field {
@@ -266,7 +268,8 @@ class ApplyCommand : BaseRecruitmentCommand() {
 
         if (serverExitLogs.isNotEmpty()) {
             embed {
-                title = "${emojiMap["serverexit"]} **Server Exit Logs** ${emojiMap["serverexit"]}"
+                title =
+                    "${JimbotStorage.emojiMap["serverexit"]} **Server Exit Logs** ${JimbotStorage.emojiMap["serverexit"]}"
                 color = Color(0xFF5353)
                 field {
                     name = "Time(s)"
@@ -277,7 +280,7 @@ class ApplyCommand : BaseRecruitmentCommand() {
 
         if (exitLogs.isNotEmpty()) {
             embed {
-                title = "${emojiMap["exit"]} **Exit Logs** ${emojiMap["exit"]}"
+                title = "${JimbotStorage.emojiMap["exit"]} **Exit Logs** ${JimbotStorage.emojiMap["exit"]}"
                 color = Color(0xFF8A8A)
                 exitLogs.forEachIndexed { i, log ->
                     field {

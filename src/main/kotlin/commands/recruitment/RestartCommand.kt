@@ -2,7 +2,6 @@ package com.jimmy.commands.recruitment
 
 import com.jimmy.*
 import com.jimmy.commands.SlashCommandContext
-import com.jimmy.database.emojiMap
 import com.lycoon.clashapi.core.ClashAPI
 import dev.kord.common.Color
 import dev.kord.common.entity.Snowflake
@@ -47,7 +46,7 @@ class RestartCommand : BaseRecruitmentCommand() {
             interaction.respondPublic {
                 embed {
                     title =
-                        "${emojiMap["modhex"]} **Requirements Check ${if (reqsMet) "Passed" else "Failed"}** ${emojiMap["modhex"]}"
+                        "${JimbotStorage.emojiMap["modhex"]} **Requirements Check ${if (reqsMet) "Passed" else "Failed"}** ${JimbotStorage.emojiMap["modhex"]}"
                     color = Color(0x9B7EDE)
                     description = reqsEmbedDesc
                     if (!reqsMet) {

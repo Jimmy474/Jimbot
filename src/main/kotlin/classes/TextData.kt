@@ -1,7 +1,6 @@
 package com.jimmy.classes
 
 import com.jimmy.JimbotStorage
-import com.jimmy.database.emojiMap
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -15,7 +14,8 @@ data class TextData(
     val whatIsFwa: String,
     val thUpgradeFaqs: List<String>,
     val rules: String,
-    val fwaBases: Map<String, String>
+    val fwaBases: Map<String, String>,
+    val leadershipChange: String,
 )
 
 fun reqsInjection(thLevel: Int, list: List<Boolean>? = null): String {
@@ -44,6 +44,6 @@ fun injectEmoji(text: String): String {
 
     return regex.replace(text) { match ->
         val name = match.groupValues[1]
-        emojiMap[name]?.toString() ?: match.value
+        JimbotStorage.emojiMap[name]?.toString() ?: match.value
     }
 }

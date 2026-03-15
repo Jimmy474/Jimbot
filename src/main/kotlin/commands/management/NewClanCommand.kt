@@ -30,6 +30,7 @@ class NewClanCommand : BaseManagementCommand() {
         Argument(Role, name = "clan_main_role"),
         Argument(Role, name = "clan_staff_role"),
         Argument(Role, name = "clan_rep_role"),
+        Argument(ArgumentType.String, name = "clan_abbreviation"),
         Argument(Color, name = "clan_color"),
     )
 
@@ -50,7 +51,8 @@ class NewClanCommand : BaseManagementCommand() {
 
             try {
                 val clan = cs.getClan(clanTag)
-                val clanAbbr = clan.name.split(" ").joinToString("") { it.first().lowercase() }
+                val clanAbbr = interaction.command.strings["clan_abbreviation"]?.lowercase() ?: clan.name.split(" ")
+                    .joinToString("") { it.first().lowercase() }
                 val creationReason = "Clan Creation Requested By ${interaction.user.mention}"
                 val category = interaction.command.channels["category"]?.asChannelOfOrNull<Category>()
                     ?: guild.createCategory(clan.name) {
@@ -266,3 +268,4 @@ fun TextChannelCreateBuilder.fullAccess(id: Snowflake, type: OverwriteType = Ove
         allowed += Permission.ViewChannel
     }.toOverwrite())
 }
+

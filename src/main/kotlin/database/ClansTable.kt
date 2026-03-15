@@ -151,12 +151,13 @@ class ClanService(val database: Database) {
 
     suspend fun addNewClan(clan: ClanDTO): ULong = query{ Clan.new { fromDTO(clan) }.id.value }
 
-    suspend fun updateLeader(userId: ULong, clanTag: String): Boolean = query{
-        val user = User.findById(userId) ?: return@query false
+    suspend fun updateLeader(userId: ULong, clanTag: String): Pair<ClanDTO, UserDTO>? = query {
+        val user = User.findById(userId) ?: return@query null
         val formattedTag = clanTag.let { ut -> if (ut.startsWith('#')) ut else "#$ut" }
-        val clan = Clan.find { Clans.tag eq formattedTag }.firstOrNull() ?: return@query false
+        val clan = Clan.find { Clans.tag eq formattedTag }.firstOrNull() ?: return@query null
+        val oldLeader = clan.leader
         clan.leader = user
-        true
+        clan.toDTO() to oldLeader.toDTO()
     }
 
     suspend fun getClanById(clanId: ULong): ClanDTO? = query { Clan.findById(clanId)?.toDTO() }

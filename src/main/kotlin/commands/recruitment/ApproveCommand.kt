@@ -7,7 +7,6 @@ import com.jimmy.commands.FlowStateStore
 import com.jimmy.commands.SlashCommandContext
 import com.jimmy.database.PlayerService
 import com.jimmy.database.UserService
-import com.jimmy.database.emojiMap
 import com.lycoon.clashapi.core.ClashAPI
 import dev.kord.common.Color
 import dev.kord.common.entity.ButtonStyle
@@ -96,7 +95,8 @@ class ApproveCommand(
                 content = "Are You Sure You Want To ${if (force) "Force " else ""}Approve ${mem.mention} ?"
                 embed {
                     title = "${player.name} | $playerTag"
-                    description = "[Chocolate Clash ${emojiMap["magnifying"]}](${getChocolateLink(playerTag)})"
+                    description =
+                        "[Chocolate Clash ${JimbotStorage.emojiMap["magnifying"]}](${getChocolateLink(playerTag)})"
                     color = Color(0x85FFC7)
                     field { value = "Make Sure FWA Base Is Correct And Check CC Before You Confirm." }
                     field {
@@ -178,7 +178,7 @@ suspend fun approveCommandConfirmed(msg: Message, checkPlayer: CheckPlayer) {
         title = "Approval Successful"
         color = Color(0x00FF88)
         description =
-            "${emojiMap["greentick"]} Player (${checkPlayer.player.name} | ${checkPlayer.player.tag}) Approved And Linked To Discord Account ${checkPlayer.targetMember.mention}"
+            "${JimbotStorage.emojiMap["greentick"]} Player (${checkPlayer.player.name} | ${checkPlayer.player.tag}) Approved And Linked To Discord Account ${checkPlayer.targetMember.mention}"
     }
 
     val peak = JimbotStorage.spots.firstOrNull { it.th == checkPlayer.player.townHallLevel }?.queue?.firstOrNull()
@@ -189,7 +189,7 @@ suspend fun approveCommandConfirmed(msg: Message, checkPlayer: CheckPlayer) {
         embed {
             color = Color(0x00FF88)
             title =
-                "${emojiMap["confetti"]} Congratulations, You Are Now Part Of ${JimbotStorage.SERVER_NAME_WITH_EMOJI} Family ${emojiMap["confetti"]}"
+                "${JimbotStorage.emojiMap["confetti"]} Congratulations, You Are Now Part Of ${JimbotStorage.SERVER_NAME_WITH_EMOJI} Family ${JimbotStorage.emojiMap["confetti"]}"
             description = JimbotStorage.data.approved
             authorFooter(checkPlayer.authorizer)
         }

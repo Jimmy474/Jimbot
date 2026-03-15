@@ -3,7 +3,6 @@ package com.jimmy.commands.sync
 import com.jimmy.*
 import com.jimmy.commands.ButtonContext
 import com.jimmy.commands.SlashCommandContext
-import com.jimmy.database.emojiMap
 import dev.kord.common.Color
 import dev.kord.common.entity.ButtonStyle
 import dev.kord.common.entity.DiscordPartialEmoji
@@ -36,7 +35,7 @@ class SyncPostCommand : BaseSyncCommand() {
             val syncMessage = syncDetails.createMessage {
                 content = JimbotStorage.clansList.joinToString(" ") { it.repsMention }
                 embed {
-                    title = "${emojiMap["ticking"]} Next Sync ${emojiMap["ticking"]}"
+                    title = "${JimbotStorage.emojiMap["ticking"]} Next Sync ${JimbotStorage.emojiMap["ticking"]}"
                     color = Color(0x00FF00)
                     field {
                         name = "__**On**__"
@@ -77,7 +76,8 @@ class SyncPostCommand : BaseSyncCommand() {
 
             JimbotStorage.syncMessageResponses[syncMessage.id] = JimbotStorage.clansList.map {
                 interaction.guild.getChannelOf<TextChannel>(Snowflake(it.repTalkChannel)).createEmbed {
-                    title = "${emojiMap["ticking"]} ${it.name} Sync Participation ${emojiMap["ticking"]}"
+                    title =
+                        "${JimbotStorage.emojiMap["ticking"]} ${it.name} Sync Participation ${JimbotStorage.emojiMap["ticking"]}"
                     description = "This Is Sync Participation Of ${it.repsMention} For Sync Post ${
                         getMessageLink(interaction.guildId.value, syncMessage)
                     }"
@@ -93,7 +93,8 @@ class SyncPostCommand : BaseSyncCommand() {
 
             interaction.respondPublic {
                 embed {
-                    title = "${emojiMap["ticking"]} Next Sync Post Created Successfully ${emojiMap["ticking"]}"
+                    title =
+                        "${JimbotStorage.emojiMap["ticking"]} Next Sync Post Created Successfully ${JimbotStorage.emojiMap["ticking"]}"
                     timestamp = Clock.System.now()
                     color = Color(0x00FF00)
                     authorFooter()

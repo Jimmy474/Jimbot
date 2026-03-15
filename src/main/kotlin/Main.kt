@@ -10,10 +10,7 @@ import com.jimmy.commands.leadership.GatekeeperCommand
 import com.jimmy.commands.leadership.HierarchyCommand
 import com.jimmy.commands.leadership.RsRoleCommand
 import com.jimmy.commands.leadership.StaffCommand
-import com.jimmy.commands.management.NewClanCommand
-import com.jimmy.commands.management.RefreshTemplatesCommand
-import com.jimmy.commands.management.THUpgradesCommand
-import com.jimmy.commands.management.TempCommand
+import com.jimmy.commands.management.*
 import com.jimmy.commands.player.*
 import com.jimmy.commands.recruitment.*
 import com.jimmy.commands.sync.RepCommand
@@ -23,13 +20,11 @@ import com.lycoon.clashapi.core.ClashAPI
 import dev.kord.common.annotation.KordExperimental
 import dev.kord.common.annotation.KordPreview
 import dev.kord.common.entity.ChannelType
-import dev.kord.common.entity.optional.value
 import dev.kord.core.Kord
 import dev.kord.core.behavior.edit
 import dev.kord.core.behavior.interaction.suggestString
 import dev.kord.core.entity.interaction.SubCommand
 import dev.kord.core.entity.interaction.UserOptionValue
-import dev.kord.core.event.gateway.ReadyEvent
 import dev.kord.core.event.guild.MemberJoinEvent
 import dev.kord.core.event.guild.MemberLeaveEvent
 import dev.kord.core.event.interaction.AutoCompleteInteractionCreateEvent
@@ -96,6 +91,7 @@ fun main() = runBlocking {
             TempCommand(),
             RefreshTemplatesCommand(),
             THUpgradesCommand(),
+            ChangeLeaderCommand(),
 
             //player
             M1Command(),
@@ -138,9 +134,9 @@ fun main() = runBlocking {
         modules(modules)
     }
 
-    JimbotStorage.initialize()
-
     handleStartCommandArgs(dotenv, jimBot, log)
+
+    JimbotStorage.initialize(dotenv["PRODUCTION"].toBoolean())
 
     initializeJimBotEvents(jimBot)
 
@@ -175,18 +171,14 @@ private fun initializeJimBotEvents(jimBot: Kord) {
 private suspend fun handleStartCommandArgs(dotenv: Dotenv, jimBot: Kord, log: Logger) {
     if (dotenv["REMOVE_COMMANDS"].toBoolean()) removeAllCommands(jimBot, log)
     if (dotenv["CREATE_COMMANDS"].toBoolean()) createGuildCommands(jimBot, log)
-    if (dotenv["LIST_EMOJIS"].toBoolean()) {
-        jimBot.on<ReadyEvent> {
-            log.info("Bot is ready. Now trying to locate a specific emoji...\n\n\n")
-
-            val emojis = jimBot.rest.application.getApplicationEmojis(jimBot.selfId).items
-            emojis.forEach { emj ->
-                emj.id?.let {
-                    log.info("Emoji(${emj.id?.value}, \"${emj.name}\", ${emj.animated.value == true}),")
-                }
-            }
-        }
-    }
+//    if(dotenv["TRANSFER_EMOJIS"].toBoolean()){
+//        val emojiFile = File("./resources/emojis.json")
+//        if(emojiFile.exists()) {
+//            val emojis = Json.decodeFromString<List<Emoji>>(emojiFile.readText())
+//
+//        }
+//        val emojis = jimBot.rest.application.getApplicationEmojis(jimBot.selfId).items
+//    }
 }
 
 suspend fun ButtonInteractionCreateEvent.processConfirmation(id: ButtonIds, confirmation: Confirmation): Boolean {

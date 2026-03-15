@@ -5,11 +5,16 @@ import com.jimmy.classes.ExitConfirmation
 import com.jimmy.classes.TextData
 import com.jimmy.database.ClanDTO
 import com.jimmy.database.ClanService
-import com.jimmy.database.emojiMap
+import com.jimmy.database.Emoji
 import com.moandjiezana.toml.Toml
 import dev.kord.cache.api.ConcurrentHashMap
 import dev.kord.common.Color
 import dev.kord.common.entity.Snowflake
+import dev.kord.common.entity.optional.value
+import dev.kord.core.Kord
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
 import org.koin.java.KoinJavaComponent.inject
 import java.io.File
 
@@ -23,6 +28,7 @@ object JimbotStorage {
 
     lateinit var data: TextData
     lateinit var requirements: Requirements
+    lateinit var env: Env
     val spots: Set<SpotsInfo> = setOf(
         SpotsInfo(13, Color(0x7AB1C5)),
         SpotsInfo(14, Color(0xAC9175)),
@@ -39,6 +45,8 @@ object JimbotStorage {
 
     val roleGroups: List<RoleGroup> field = mutableListOf()
     val roleGroupMap: Map<String, RoleGroup> get() = roleGroups.associateBy { it.name }
+
+    lateinit var emojiMap: Map<String, Emoji>
 
     fun buildRoleGroups() {
         roleGroups.clear()
@@ -107,9 +115,9 @@ object JimbotStorage {
         )
     }
 
-    suspend fun initialize() {
-        loadConfig()
-        refreshClansList()
+    suspend fun initialize(isProd: Boolean) {
+        env = Env(isProd)
+        loadAll()
     }
 
     suspend fun refreshClansList(){
@@ -147,6 +155,23 @@ object JimbotStorage {
         )
     }
 
+    suspend fun loadEmojis() {
+        val emojiFile = File("./resources/emojis.json")
+        if (!emojiFile.exists()) {
+            val kord by inject<Kord>(Kord::class.java)
+            val emojis = kord.rest.application.getApplicationEmojis(kord.selfId).items
+            withContext(Dispatchers.IO) {
+                emojiFile.createNewFile()
+                emojiFile.writeText(emojis.joinToString(", ", "[", "]") {
+                    """{"id" : ${it.id?.value}, "name" : "${it.name}", "animated" : ${it.animated.value}}"""
+                })
+            }
+            logger().info("Emojis Loaded from bot as the emojis.json file was not found")
+        }
+
+        emojiMap = Json.decodeFromString<List<Emoji>>(emojiFile.readText()).associateBy { it.name }
+    }
+
     private fun transform(input: String): String {
         val emojiReplaced = Regex("<\\[[A-z0-9]+]>").replace(input) {
             val key = it.groupValues[0].removeSurrounding("<", ">").removeSurrounding("[", "]")
@@ -164,4 +189,12 @@ object JimbotStorage {
             .replace("<SERVER_NAME_WITH_EMOJI>", SERVER_NAME_WITH_EMOJI)
             .replace("<SERVER_NAME>", SERVER_NAME)
     }
+
+    suspend fun loadAll() {
+        loadConfig()
+        refreshClansList()
+        loadEmojis()
+    }
 }
+
+data class Env(val isProduction: Boolean)

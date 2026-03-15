@@ -2,7 +2,6 @@ package com.jimmy
 
 import com.jimmy.commands.clan.getPlayerToClanList
 import com.jimmy.database.ClanDTO
-import com.jimmy.database.emojiMap
 import com.lycoon.clashapi.models.player.Player
 import dev.kord.common.Color
 import dev.kord.common.entity.Snowflake
@@ -187,7 +186,7 @@ fun EmbedBuilder.authorFooter(member: Member) {
 
 fun EmbedBuilder.dividerField() {
     field {
-        value = (0..7).joinToString("") { "${emojiMap["divider"]}" }
+        value = (0..7).joinToString("") { "${JimbotStorage.emojiMap["divider"]}" }
     }
 }
 

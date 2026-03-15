@@ -9,7 +9,7 @@ class RefreshTemplatesCommand : BaseManagementCommand() {
     override val sub: SubCommandType = RefreshTemplates
 
     override suspend fun execute(context: SlashCommandContext) {
-        JimbotStorage.loadConfig()
+        JimbotStorage.loadAll()
         with(context.event) {
             interaction.respondEphemeral {
                 content = "Templates Refreshed"

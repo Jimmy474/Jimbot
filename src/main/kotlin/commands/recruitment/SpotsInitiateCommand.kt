@@ -3,7 +3,6 @@ package com.jimmy.commands.recruitment
 import com.jimmy.*
 import com.jimmy.commands.ButtonContext
 import com.jimmy.commands.SlashCommandContext
-import com.jimmy.database.emojiMap
 import dev.kord.common.entity.ButtonStyle
 import dev.kord.common.entity.DiscordPartialEmoji
 import dev.kord.common.entity.Snowflake
@@ -83,7 +82,7 @@ class SpotsInitiateCommand : BaseRecruitmentCommand() {
 }
 
 fun EmbedBuilder.queueEmbed(info: SpotsInfo) {
-    title = "${emojiMap["th${info.th}"]} TH${info.th}"
+    title = "${JimbotStorage.emojiMap["th${info.th}"]} TH${info.th}"
     color = info.color
     field {
         name = "Queue"

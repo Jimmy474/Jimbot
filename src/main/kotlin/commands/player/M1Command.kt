@@ -2,7 +2,6 @@ package com.jimmy.commands.player
 
 import com.jimmy.*
 import com.jimmy.commands.SlashCommandContext
-import com.jimmy.database.emojiMap
 import dev.kord.common.Color
 import dev.kord.common.entity.Snowflake
 import dev.kord.core.behavior.interaction.respondEphemeral
@@ -33,7 +32,7 @@ class M1Command : BasePlayerCommand() {
 
                 interaction.respondPublic {
                     embed {
-                        title = "${emojiMap["greentick"]} Promoted To M1 CWL"
+                        title = "${JimbotStorage.emojiMap["greentick"]} Promoted To M1 CWL"
                         color = Color(0x7EFF61)
                         description = "${user.mention} Is Now An M1 Player And Will Participate In M1 CWL Clan."
                         timestamp = Clock.System.now()
@@ -46,7 +45,7 @@ class M1Command : BasePlayerCommand() {
 
                 interaction.respondPublic {
                     embed {
-                        title = "${emojiMap["redcross"]} Demoted From M1 CWL"
+                        title = "${JimbotStorage.emojiMap["redcross"]} Demoted From M1 CWL"
                         color = Color(0xFF6161)
                         description =
                             "${user.mention} Is No Longer An M1 Player And Will Not Participate In M1 CWL Clan."

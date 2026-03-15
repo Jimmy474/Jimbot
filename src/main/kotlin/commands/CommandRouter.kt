@@ -1,6 +1,9 @@
 package com.jimmy.commands
 
+import com.jimmy.GUILD_ID
 import com.jimmy.JimLogger
+import com.jimmy.JimbotStorage
+import com.jimmy.roleAliasMap
 import dev.kord.core.Kord
 import dev.kord.core.behavior.interaction.respondEphemeral
 import dev.kord.core.entity.interaction.SubCommand
@@ -21,6 +24,9 @@ class CommandRouter(
     private val commandLogger = JimLogger.commandLogger
 
     suspend fun routeSlash(event: GuildChatInputCommandInteractionCreateEvent): ValidationResult {
+        if (!JimbotStorage.env.isProduction && !event.interaction.user.roleIds.contains(roleAliasMap["tLead"]!!.sf)) return ValidationResult.deny(
+            "You are not a Tech Lead, Only Tech Leads Can Run Commands Of The Dev Bot."
+        )
         if (event.interaction.user.isBot) return ValidationResult.deny("Bots cannot use commands")
         val sub = (event.interaction.command as SubCommand).name.lowercase()
         val key = "${event.interaction.command.rootName.lowercase()}:${sub.lowercase()}"
@@ -28,11 +34,13 @@ class CommandRouter(
     }
 
     suspend fun routeButton(event: ButtonInteractionCreateEvent): Boolean {
+        if (!JimbotStorage.env.isProduction && !event.interaction.user.asMember(GUILD_ID).roleIds.contains(roleAliasMap["tLead"]!!.sf)) return false
         if (event.interaction.user.isBot) return false
         return allModules.any { it.onButton(ButtonContext(event)) }
     }
 
     suspend fun routeModal(event: ModalSubmitInteractionCreateEvent): Boolean {
+        if (!JimbotStorage.env.isProduction && !event.interaction.user.asMember(GUILD_ID).roleIds.contains(roleAliasMap["tLead"]!!.sf)) return false
         if (event.interaction.user.isBot) return false
         return allModules.any { it.onModal(ModalContext(event)) }
     }

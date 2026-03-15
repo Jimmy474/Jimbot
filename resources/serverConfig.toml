@@ -257,3 +257,18 @@ th13 = "https://link.clashofclans.com/en?action=OpenLayout&id=TH13%3AWB%3AAAAANQ
 
 
 #th18Custom = "https://link.clashofclans.com/en?action=OpenLayout&id=TH18%3AWB%3AAAAALwAAAAJ845zdny-3C64P28ddXqtC"
+
+
+leadershipChange = '''
+# 🎊 **The Crown Has Been Passed In {clanName}!** 🎊
+
+### A New Chapter Begins For The Clan Today.
+
+* 👑 **{leader}** Has Taken The Crown And Now Leads **{clanName}** Into The Battles Ahead.
+* 🛡️ **{oldLeader}** Has Stepped Down From Leadership After Guiding The Clan Through Many Wars And Victories.
+
+> Leadership May Change, But The Spirit Of The Clan Remains Strong. Every Member Plays A Part In Building Victories, Defending The Clan’S Honor, And Pushing The Clan To Greater Heights.
+> Let’S Support Our New Leader And Continue Working Together To Make The Clan Stronger Than Ever.
+
+-# ⚔️ Prepare The Armies, Plan The Attacks, And Keep The War Streak Alive. Clash On!
+'''

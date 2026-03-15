@@ -4,7 +4,6 @@ import com.jimmy.JimbotStorage
 import com.jimmy.SubCommandType
 import com.jimmy.authorFooter
 import com.jimmy.commands.SlashCommandContext
-import com.jimmy.database.emojiMap
 import com.jimmy.getCocClanLink
 import com.lycoon.clashapi.core.ClashAPI
 import dev.kord.common.Color
@@ -33,9 +32,9 @@ class ClanEmbedsCommand : BaseClanCommand() {
                             .replace("[1]", "${clan.clanCapital?.capitalHallLevel ?: 0}")
                             .replace(
                                 "[2]",
-                                clan.capitalLeague.let { "${emojiMap[leagueToEmoji(it.name ?: "unranked")]!!} ${it.name ?: "Unranked"}" })
+                                clan.capitalLeague.let { "${JimbotStorage.emojiMap[leagueToEmoji(it.name ?: "unranked")]!!} ${it.name ?: "Unranked"}" })
                         field {
-                            name = "${emojiMap["crown"]} __**Leader**__"
+                            name = "${JimbotStorage.emojiMap["crown"]} __**Leader**__"
                             value = "<@${ci.leader.id}>"
                         }
                         timestamp = Clock.System.now()
