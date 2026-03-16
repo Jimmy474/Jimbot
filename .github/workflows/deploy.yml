@@ -22,6 +22,12 @@ jobs:
       - name: Build jar
         run: ./gradlew shadowJar
 
+      - name: List build files
+        run: ls -R build
+
+      - name: List resources files
+        run: ls -R resources
+
       - name: Upload jar via SSH
         uses: appleboy/scp-action@v0.1.7
         with:
