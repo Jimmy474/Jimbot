@@ -20,12 +20,11 @@ class RepCommand : BaseSyncCommand() {
         with(context.event) {
             val user = interaction.command.members[ArgumentType.User.n] ?: return
             val remove = interaction.command.booleans["remove"] ?: false
-            val clanName = interaction.command.strings[ArgumentType.Clan.n] ?: return
-            val clanInfo =
-                JimbotStorage.clansMap.firstNotNullOfOrNull { if (it.value.name == clanName) it else null } ?: return
+            val clanTag = interaction.command.strings[ArgumentType.Clan.n] ?: return
+            val clanInfo = JimbotStorage.clansMap[clanTag] ?: return
 
             if (remove) {
-                user.roleIds.find { it.value == clanInfo.value.repRole }?.let {
+                user.roleIds.find { it.value == clanInfo.repRole }?.let {
                     user.removeRole(it)
                     manageRoleGroupSeparators(user.asMember(), "Rep")
                 }
@@ -40,13 +39,13 @@ class RepCommand : BaseSyncCommand() {
                 }
             } else {
                 user.addRole(Snowflake(roleAliasMap["repLns"]!!.id))
-                user.addRole(Snowflake(clanInfo.value.repRole))
+                user.addRole(Snowflake(clanInfo.repRole))
 
                 interaction.respondPublic {
                     embed {
                         title = "${JimbotStorage.emojiMap["greentick"]} Representative Created"
                         color = Color(0x7EFF61)
-                        description = "${user.mention} Is Now A Representative Of Clan <@&${clanInfo.value.mainRole}>"
+                        description = "${user.mention} Is Now A Representative Of Clan ${clanInfo.mention}"
                         timestamp = Clock.System.now()
                         authorFooter()
                     }

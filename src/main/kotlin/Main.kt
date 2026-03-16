@@ -254,8 +254,8 @@ private fun SubCommandBuilder.processSubCommandType(arg: Argument) {
 
         ArgumentType.Clan -> string(arg.name, arg.type.description) {
             required = !arg.optional
-            JimbotStorage.clansMap.entries.forEach {
-                choice(it.key.uppercase(), it.value.name)
+            JimbotStorage.clansList.forEach {
+                choice(it.name, it.tag)
             }
         }
 

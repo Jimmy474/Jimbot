@@ -125,7 +125,7 @@ object JimbotStorage {
 
         clansMap.clear()
         cs.getAllClans().forEach { clan ->
-            clansMap[clan.abbreviation] = clan
+            clansMap[clan.tag] = clan
         }
         buildRoleGroups()
     }
