@@ -20,12 +20,11 @@ class ClanEmbedsCommand : BaseClanCommand() {
             val cApi by inject<ClashAPI>(ClashAPI::class.java)
 
             interaction.respondPublic {
-                JimbotStorage.clansMap.entries.forEach { entry ->
-                    val ci = entry.value
-                    val clan = cApi.getClan(ci.tag)
+                JimbotStorage.clansList.forEach { entry ->
+                    val clan = cApi.getClan(entry.tag)
                     embed {
-                        title = "${ci.name} ~ ${ci.tag}"
-                        url = getCocClanLink(ci.tag)
+                        title = "${entry.name} ~ ${entry.tag}"
+                        url = getCocClanLink(entry.tag)
                         clan.badgeUrls.large?.let { thumbnail { url = it } }
                         color = Color(0x478500)
                         description = JimbotStorage.data.clanEmbed
@@ -35,7 +34,7 @@ class ClanEmbedsCommand : BaseClanCommand() {
                                 clan.capitalLeague.let { "${JimbotStorage.emojiMap[leagueToEmoji(it.name ?: "unranked")]!!} ${it.name ?: "Unranked"}" })
                         field {
                             name = "${JimbotStorage.emojiMap["crown"]} __**Leader**__"
-                            value = "<@${ci.leader.id}>"
+                            value = "<@${entry.leader.id}>"
                         }
                         timestamp = Clock.System.now()
                         authorFooter()

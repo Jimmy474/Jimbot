@@ -28,12 +28,10 @@ class StaffCommand : BaseLeadershipCommand() {
         with(context.event) {
             val user = interaction.command.members[ArgumentType.User.n] ?: return
             val remove = interaction.command.booleans["remove"] ?: false
-            val clanName = interaction.command.strings[ArgumentType.Clan.n] ?: return
-            val clanInfo =
-                JimbotStorage.clansMap.firstNotNullOfOrNull { if (it.value.name == clanName) it else null } ?: return
-
+            val clanTag = interaction.command.strings[ArgumentType.Clan.n] ?: return
+            val clanInfo = JimbotStorage.clansMap[clanTag] ?: return
             if (remove) {
-                user.roleIds.find { it.value == clanInfo.value.staffRole }?.let {
+                user.roleIds.find { it.value == clanInfo.staffRole }?.let {
                     user.removeRole(it)
                     manageRoleGroupSeparators(user.asMember(), "Staff")
                 }
@@ -55,7 +53,7 @@ class StaffCommand : BaseLeadershipCommand() {
                 }
             } else {
                 user.addRole(Snowflake(roleAliasMap["stfLns"]!!.id))
-                user.addRole(Snowflake(clanInfo.value.staffRole))
+                user.addRole(Snowflake(clanInfo.staffRole))
                 interaction.guild.getChannelOfOrNull<Category>(Snowflake(channelsList["staffCat"]!!))?.let {
                     val channel = it.createTextChannel(user.username) {
                         reason = "Staff Channel Creation"
@@ -80,7 +78,7 @@ class StaffCommand : BaseLeadershipCommand() {
                     embed {
                         title = "${JimbotStorage.emojiMap["greentick"]} Staff Created"
                         color = Color(0x7EFF61)
-                        description = "${user.mention} Is Now A Staff Of Clan <@&${clanInfo.value.mainRole}>"
+                        description = "${user.mention} Is Now A Staff Of Clan ${clanInfo.mention}"
                         timestamp = Clock.System.now()
                         authorFooter()
                     }

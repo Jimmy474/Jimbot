@@ -51,7 +51,7 @@ Your Entry Process Has Been Paused Because You Didn't Met Our Basic Requirements
 ### To Re Start The Process
 * Upgrade Townhall ( If You Failed Because Of That )
 * Upgrade Your Troops ( If You Failed Because Of That )
-* Run `;restart` Command In This Channel To Verify The Requirements And Restart The Process
+* Tag <&gate> To Restart Your Process.
 '''
 
 clanEmbed = '''

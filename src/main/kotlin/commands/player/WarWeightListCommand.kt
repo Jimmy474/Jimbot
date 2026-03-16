@@ -23,16 +23,16 @@ class WarWeightListCommand : BasePlayerCommand() {
 
     override suspend fun execute(context: SlashCommandContext) {
         with(context.event) {
-            val clanName = interaction.command.strings[ArgumentType.Clan.n] ?: return
+            val clanTag = interaction.command.strings[ArgumentType.Clan.n] ?: return
 
             interaction.respondPublic {
-                wwListMessage(0, clanName, interaction.user.asMember())
+                wwListMessage(0, clanTag, interaction.user.asMember())
             }
         }
     }
 
-    suspend fun MessageBuilder.wwListMessage(page: Int, clanName: String, member: Member) {
-        val clan = JimbotStorage.clansList.firstOrNull { it.name.equals(clanName, ignoreCase = true) } ?: run {
+    suspend fun MessageBuilder.wwListMessage(page: Int, clanTag: String, member: Member) {
+        val clan = JimbotStorage.clansMap[clanTag] ?: run {
             content = "Clan Not Found"
             return
         }
@@ -44,7 +44,7 @@ class WarWeightListCommand : BasePlayerCommand() {
         }
         embeds = mutableListOf()
         components = mutableListOf()
-        content = "War Weight List : $clanName"
+        content = "War Weight List For ${clan.name} : ${clan.tag}"
         embed {
             title = "Page [${page + 1} / ${fullList.size / 25 + 1}]"
             players.groupBy { it.userId }.entries.forEachIndexed { i, (userId, playerDTOS) ->
@@ -98,10 +98,10 @@ class WarWeightListCommand : BasePlayerCommand() {
                 log.info("page couldn't be found in title")
                 return false
             }
-        val clanName = interaction.message.content.split(" : ").last().trim()
+        val clanTag = interaction.message.content.split(" : ").last().trim()
 
         interaction.message.edit {
-            wwListMessage(page + next - 1, clanName, interaction.user.asMember(GUILD_ID))
+            wwListMessage(page + next - 1, clanTag, interaction.user.asMember(GUILD_ID))
         }
         interaction.deferPublicMessageUpdate()
         return true
