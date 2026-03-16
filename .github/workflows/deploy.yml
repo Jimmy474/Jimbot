@@ -36,7 +36,9 @@ jobs:
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           passphrase: ${{ secrets.SSH_PASS_PHRASE }}
-          source: "build/libs/bot.jar,resources/**"
+          source: |
+            build/libs/bot.jar
+            resources/**
           target: "/home/container/"
 
       - name: Restart server
