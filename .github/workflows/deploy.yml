@@ -28,7 +28,7 @@ jobs:
       - name: List resources files
         run: ls -R resources
 
-      - name: Upload jar via SSH
+      - name: Upload Jar via SSH
         uses: wlixcc/SFTP-Deploy-Action@v1.2.6
         with:
           server: ${{ secrets.SERVER_HOST }}
@@ -47,7 +47,7 @@ jobs:
           username: ${{ secrets.SERVER_USER }}
           ssh_private_key: ${{ secrets.SSH_PRIVATE_KEY }}
           local_path: './resources/*'
-          remote_path: "/home/container/resources/"
+          remote_path: "/home/container/"
           sftp_only: 'true'
 
       - name: Restart server
