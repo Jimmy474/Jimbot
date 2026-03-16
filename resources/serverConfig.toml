@@ -247,17 +247,6 @@ rules = '''
 
 👑 Admins Hold Final Judgement In Enforcing Rules.
 '''
-[fwaBases]
-th18 = "https://link.clashofclans.com/en?action=OpenLayout&id=TH18%3AWB%3AAAAAAgAAAAMIFXlpMp2DcHS1uqUMNgA4"
-th17 = "https://link.clashofclans.com/en?action=OpenLayout&id=TH17%3AWB%3AAAAAMwAAAAJvKqSJR0K6j5vKXNzKC0Eo"
-th16 = "https://link.clashofclans.com/en?action=OpenLayout&id=TH16%3AWB%3AAAAAWQAAAAHYhYD8UAx4YzwvwSR5_kYp"
-th15 = "https://link.clashofclans.com/en?action=OpenLayout&id=TH15%3AWB%3AAAAAVAAAAAHixZ2x1n8Q5kcjKac5Ta3R"
-th14 = "https://link.clashofclans.com/en?action=OpenLayout&id=TH14%3AWB%3AAAAAPQAAAAJQFTvvhxVFhpHEctRKa2RJ"
-th13 = "https://link.clashofclans.com/en?action=OpenLayout&id=TH13%3AWB%3AAAAANQAAAAJg3K_0TUhkZz6SfZeONbRt"
-
-
-#th18Custom = "https://link.clashofclans.com/en?action=OpenLayout&id=TH18%3AWB%3AAAAALwAAAAJ845zdny-3C64P28ddXqtC"
-
 
 leadershipChange = '''
 # 🎊 **The Crown Has Been Passed In {clanName}!** 🎊
@@ -272,3 +261,16 @@ leadershipChange = '''
 
 -# ⚔️ Prepare The Armies, Plan The Attacks, And Keep The War Streak Alive. Clash On!
 '''
+
+[fwaBases]
+th18 = "https://link.clashofclans.com/en?action=OpenLayout&id=TH18%3AWB%3AAAAAAgAAAAMIFXlpMp2DcHS1uqUMNgA4"
+th17 = "https://link.clashofclans.com/en?action=OpenLayout&id=TH17%3AWB%3AAAAAMwAAAAJvKqSJR0K6j5vKXNzKC0Eo"
+th16 = "https://link.clashofclans.com/en?action=OpenLayout&id=TH16%3AWB%3AAAAAWQAAAAHYhYD8UAx4YzwvwSR5_kYp"
+th15 = "https://link.clashofclans.com/en?action=OpenLayout&id=TH15%3AWB%3AAAAAVAAAAAHixZ2x1n8Q5kcjKac5Ta3R"
+th14 = "https://link.clashofclans.com/en?action=OpenLayout&id=TH14%3AWB%3AAAAAPQAAAAJQFTvvhxVFhpHEctRKa2RJ"
+th13 = "https://link.clashofclans.com/en?action=OpenLayout&id=TH13%3AWB%3AAAAANQAAAAJg3K_0TUhkZz6SfZeONbRt"
+
+
+#th18Custom = "https://link.clashofclans.com/en?action=OpenLayout&id=TH18%3AWB%3AAAAALwAAAAJ845zdny-3C64P28ddXqtC"
+
+

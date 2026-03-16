@@ -144,7 +144,8 @@ object JimbotStorage {
             whatIsFwa = transform(rawData.whatIsFwa),
             thUpgradeFaqs = rawData.thUpgradeFaqs.map { transform(it).trimIndent() },
             rules = transform(rawData.rules),
-            fwaBases = rawData.fwaBases
+            fwaBases = rawData.fwaBases,
+            leadershipChange = transform(rawData.leadershipChange),
         )
 
         val fileReqs = File("./resources/requirements.toml")
@@ -172,7 +173,7 @@ object JimbotStorage {
         emojiMap = Json.decodeFromString<List<Emoji>>(emojiFile.readText()).associateBy { it.name }
     }
 
-    private fun transform(input: String): String {
+    fun transform(input: String): String {
         val emojiReplaced = Regex("<\\[[A-z0-9]+]>").replace(input) {
             val key = it.groupValues[0].removeSurrounding("<", ">").removeSurrounding("[", "]")
             emojiMap[key]?.toString() ?: it.value
