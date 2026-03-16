@@ -36,8 +36,8 @@ jobs:
           username: ${{ secrets.SERVER_USER }}
           ssh_private_key: ${{ secrets.SSH_PRIVATE_KEY }}
           local_path: |
-            build/libs/bot.jar
-            resources/*
+            ./build/libs/bot.jar
+            ./resources/*
           remote_path: "/home/container/"
           sftp_only: 'true'
 
