@@ -53,6 +53,7 @@ val rolesList = listOf(
     RoleInfo(id = 1378035125958479962UL, name = "Re-Apply", prefix = "RE", aliases = listOf("reApp")),
     RoleInfo(id = 1378034736038940732UL, name = "Missing-Requirements", prefix = "Miss", aliases = listOf("miss")),
     RoleInfo(id = 1378034651926626304UL, name = "Unqualified", prefix = "UQ", aliases = listOf("uqf")),
+    RoleInfo(id = 1380476463228260397UL, name = "carl-bot", aliases = listOf("carl")),
 )
 
 val channelsList = mapOf(
