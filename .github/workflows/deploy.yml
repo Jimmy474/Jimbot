@@ -47,7 +47,7 @@ jobs:
           username: ${{ secrets.SERVER_USER }}
           ssh_private_key: ${{ secrets.SSH_PRIVATE_KEY }}
           local_path: './resources/*'
-          remote_path: "/home/container/"
+          remote_path: "/home/container/resources"
           sftp_only: 'true'
 
       - name: Restart server

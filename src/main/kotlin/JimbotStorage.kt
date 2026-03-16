@@ -191,9 +191,9 @@ object JimbotStorage {
     }
 
     suspend fun loadAll() {
+        loadEmojis()
         loadConfig()
         refreshClansList()
-        loadEmojis()
     }
 }
 
