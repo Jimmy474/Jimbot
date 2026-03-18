@@ -56,15 +56,9 @@ class ExitCommand(
             }
 
             interaction.modal("Exit Confirmation", ModalIds.EXIT_CONFIRMATION.name) {
-                label("User") {
-                    userSelect(ModalIds.EXIT_CONFIRMATION.tInputIds[0]) {
-                        defaultUsers += user.id
-                        disabled = true
-                    }
-                }
                 label("Player") {
                     description = "All Selected Players Associated With This User Will Be Exited."
-                    stringSelect(ModalIds.EXIT_CONFIRMATION.tInputIds[1]) {
+                    stringSelect(ModalIds.EXIT_CONFIRMATION.tInputIds[0]) {
                         dbUser.players.forEach {
                             option(it.name, it.id)
                         }
@@ -72,7 +66,7 @@ class ExitCommand(
                     }
                 }
                 label("Reason") {
-                    textInput(TextInputStyle.Paragraph, ModalIds.EXIT_CONFIRMATION.tInputIds[2]) {
+                    textInput(TextInputStyle.Paragraph, ModalIds.EXIT_CONFIRMATION.tInputIds[1]) {
                         placeholder = "Enter The Reason For This Users Exit..."
                         required = true
                     }
@@ -106,14 +100,15 @@ class ExitCommand(
     }
 
     suspend fun ModalSubmitInteractionCreateEvent.processExitCommand() {
-        val userId = interaction.userSelects[ModalIds.EXIT_CONFIRMATION.tInputIds[0]]!!.valueIds[0]
-        val playerTags = interaction.stringSelects[ModalIds.EXIT_CONFIRMATION.tInputIds[1]]!!.values
-        val reason = interaction.textInputs[ModalIds.EXIT_CONFIRMATION.tInputIds[2]]!!.value!!
+        val playerTags = interaction.stringSelects[ModalIds.EXIT_CONFIRMATION.tInputIds[0]]!!.values
+        val reason = interaction.textInputs[ModalIds.EXIT_CONFIRMATION.tInputIds[1]]!!.value!!
 
         val jimBot: Kord by inject(Kord::class.java)
         val us: UserService by inject(UserService::class.java)
+        val ps: PlayerService by inject(PlayerService::class.java)
+        val userId = ps.getPlayer(playerTags.first())?.userId ?: return
 
-        val user = jimBot.getUser(userId) ?: run {
+        val user = jimBot.getUser(Snowflake(userId)) ?: run {
             interaction.respondEphemeral {
                 embed {
                     title =

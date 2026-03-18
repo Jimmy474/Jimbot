@@ -171,14 +171,6 @@ private fun initializeJimBotEvents(jimBot: Kord) {
 private suspend fun handleStartCommandArgs(dotenv: Dotenv, jimBot: Kord, log: Logger) {
     if (dotenv["REMOVE_COMMANDS"].toBoolean()) removeAllCommands(jimBot, log)
     if (dotenv["CREATE_COMMANDS"].toBoolean()) createGuildCommands(jimBot, log)
-//    if(dotenv["TRANSFER_EMOJIS"].toBoolean()){
-//        val emojiFile = File("./resources/emojis.json")
-//        if(emojiFile.exists()) {
-//            val emojis = Json.decodeFromString<List<Emoji>>(emojiFile.readText())
-//
-//        }
-//        val emojis = jimBot.rest.application.getApplicationEmojis(jimBot.selfId).items
-//    }
 }
 
 suspend fun ButtonInteractionCreateEvent.processConfirmation(id: ButtonIds, confirmation: Confirmation): Boolean {
@@ -459,7 +451,7 @@ enum class ButtonIds(val emoji: String){
 }
 
 enum class ModalIds(val tInputIds: List<String>){
-    EXIT_CONFIRMATION(listOf("User", "Player", "Reason")),
+    EXIT_CONFIRMATION(listOf("Player", "Reason")),
     NEW_ENTRY_POST(listOf("PlayerTag", "AgeCountry", "Screenshot1", "Screenshot2", "Screenshot3"));
 
     val n = name.lowercase()

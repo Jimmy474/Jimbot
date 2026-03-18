@@ -51,9 +51,8 @@ class TempCommand : BaseManagementCommand() {
             when (bId) {
                 TempRun -> {
                     val respond = interaction.deferEphemeralResponse()
-                    respond.respond { content = "Temp Runner Started" }
                     tempRunner(interaction.message)
-                    respond.delete()
+                    respond.respond { content = "Temp Runner Finished" }
                 }
 
                 TempDelete -> interaction.message.delete()
@@ -64,32 +63,6 @@ class TempCommand : BaseManagementCommand() {
     }
 
     suspend fun tempRunner(msg: Message) {
-//    val userService: UserService by inject(UserService::class.java)
-//
-//    log.debug("Testing UserService: $userService")
-//    val id = userService.addUser(User(Random.nextULong(), "test user"))
-//    log.info("Added test user with ID: $id")
-
-//    log.debug("User by ID: ${userService.getUserById(3988706819288883499UL)}")
-
-//    msg.getGuild().roles.collectLatest {role ->
-//        log.debug("RoleInfo(${role.id}UL, \"${role.name}\")")
-//    }
-
-//    msg.channel.createEmbed {
-//        title = "tes "
-//        description = "test <a:Verify:1380113460288946207>"
-//    }
-
-//    msg.getGuild().emojis.collectLatest {emoji ->
-//        log.debug("\"${emoji.name}\" to ${emoji.id}UL,")
-//    }
-
-//    val mem = msg.getGuild().getMember(Snowflake(1202670542973444116UL))
-//    mem.edit {
-//        roles?.add(Snowflake(roleAliasMap["th17"]!!.id))
-//    }
-//    mem.addRole(Snowflake(roleAliasMap["th17"]!!.id))
-//    manageNickname(mem)
+        msg.channel.createMessage("Temp Runner Started")
     }
 }

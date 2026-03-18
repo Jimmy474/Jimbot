@@ -55,7 +55,7 @@ class NewClanCommand : BaseManagementCommand() {
                     .joinToString("") { it.first().lowercase() }
                 val creationReason = "Clan Creation Requested By ${interaction.user.mention}"
                 val category = interaction.command.channels["category"]?.asChannelOfOrNull<Category>()
-                    ?: guild.createCategory(clan.name) {
+                    ?: guild.createCategory("[\uD83D\uDEE1]~${clan.name}") {
                         reason = creationReason
                     }
                 val channels = category.channels.toList()
@@ -67,7 +67,7 @@ class NewClanCommand : BaseManagementCommand() {
                     reason = creationReason
                     name = clan.name
                     color =
-                        interaction.command.strings[ArgumentType.Color.n]?.let { parseColor(it) } ?: getRandomColor()
+                        interaction.command.strings["clan_color"]?.let { parseColor(it) } ?: getRandomColor()
                 }
                 val staffRole = interaction.command.roles["clan_staff_role"] ?: guild.createRole {
                     reason = creationReason
@@ -83,18 +83,21 @@ class NewClanCommand : BaseManagementCommand() {
                     basicSetup(creationReason, category.id, clan.name, "Announcements For", guild.id)
                     viewOnly(mainRole.id)
                     viewOnly(roleAliasMap["co"]!!.sf)
+                    fullAccess(roleAliasMap["lead"]!!.sf)
                 }
                 val staffChannel =
                     channels.firstOrNull { it.name == "\uD83D\uDD74-$clanAbbr-staff" }?.asChannelOf<TextChannel>()
                         ?: guild.createTextChannel("\uD83D\uDD74-$clanAbbr-staff") {
                             basicSetup(creationReason, category.id, clan.name, "Staff Channel For", guild.id)
                     fullAccess(staffRole.id)
+                            fullAccess(roleAliasMap["lead"]!!.sf)
                 }
                 val chatChannel =
                     channels.firstOrNull { it.name == "\uD83D\uDCAC-$clanAbbr-chat" }?.asChannelOf<TextChannel>()
                         ?: guild.createTextChannel("\uD83D\uDCAC-$clanAbbr-chat") {
                             basicSetup(creationReason, category.id, clan.name, "Chat Channel For", guild.id)
                     fullAccess(mainRole.id)
+                            fullAccess(roleAliasMap["lead"]!!.sf)
                 }
                 val clanCapitalChatChannel =
                     channels.firstOrNull { it.name == "⛰-$clanAbbr-clan-capital-chat" }?.asChannelOf<TextChannel>()
@@ -108,11 +111,13 @@ class NewClanCommand : BaseManagementCommand() {
                         ?: guild.createTextChannel("\uD83E\uDD16-$clanAbbr-bot-spam") {
                             basicSetup(creationReason, category.id, clan.name, "Bot Spam Channel For", guild.id)
                     fullAccess(mainRole.id)
+                            fullAccess(roleAliasMap["lead"]!!.sf)
                 }
                 val donationsLogChannel = channels.firstOrNull { it.name == "\uD83D\uDDF3-$clanAbbr-donation-log" }
                     ?.asChannelOf<TextChannel>() ?: guild.createTextChannel("\uD83D\uDDF3-$clanAbbr-donation-log") {
                     basicSetup(creationReason, category.id, clan.name, "Donation Logs Channel For", guild.id)
                     viewOnly(mainRole.id)
+                    fullAccess(roleAliasMap["lead"]!!.sf)
                 }
                 val donationSummaryChannel =
                     channels.firstOrNull { it.name == "\uD83D\uDCCA-$clanAbbr-donation-summary" }
@@ -120,24 +125,28 @@ class NewClanCommand : BaseManagementCommand() {
                         ?: guild.createTextChannel("\uD83D\uDCCA-$clanAbbr-donation-summary") {
                             basicSetup(creationReason, category.id, clan.name, "Donation Summary Channel For", guild.id)
                     viewOnly(mainRole.id)
+                            fullAccess(roleAliasMap["lead"]!!.sf)
                 }
                 val warLogChannel =
                     channels.firstOrNull { it.name == "\uD83E\uDE96-$clanAbbr-war-log" }?.asChannelOf<TextChannel>()
                         ?: guild.createTextChannel("\uD83E\uDE96-$clanAbbr-war-log") {
                             basicSetup(creationReason, category.id, clan.name, "War Logs Channel For", guild.id)
                     viewOnly(mainRole.id)
+                            fullAccess(roleAliasMap["lead"]!!.sf)
                 }
                 val clanLogChannel =
                     channels.firstOrNull { it.name == "\uD83D\uDCDD-$clanAbbr-clan-log" }?.asChannelOf<TextChannel>()
                         ?: guild.createTextChannel("\uD83D\uDCDD-$clanAbbr-clan-log") {
                             basicSetup(creationReason, category.id, clan.name, "Clan Logs Channel For", guild.id)
                     viewOnly(mainRole.id)
+                            fullAccess(roleAliasMap["lead"]!!.sf)
                 }
                 val feedChannel =
                     channels.firstOrNull { it.name == "\uD83D\uDCDC-$clanAbbr-feed" }?.asChannelOf<TextChannel>()
                         ?: guild.createTextChannel("\uD83D\uDCDC-$clanAbbr-feed") {
                             basicSetup(creationReason, category.id, clan.name, "Clan Feed Channel For", guild.id)
                     viewOnly(mainRole.id)
+                            fullAccess(roleAliasMap["lead"]!!.sf)
                 }
                 val capitalGoldTrackerChannel =
                     channels.firstOrNull { it.name == "\uD83E\uDE99-$clanAbbr-capital-gold-tracker" }
@@ -151,12 +160,14 @@ class NewClanCommand : BaseManagementCommand() {
                                 guild.id
                             )
                     viewOnly(mainRole.id)
+                            fullAccess(roleAliasMap["lead"]!!.sf)
                 }
                 val clanGamesChannel =
                     channels.firstOrNull { it.name == "\uD83C\uDFB2-$clanAbbr-clan-games" }?.asChannelOf<TextChannel>()
                         ?: guild.createTextChannel("\uD83C\uDFB2-$clanAbbr-clan-games") {
                             basicSetup(creationReason, category.id, clan.name, "Clan Games Channel For", guild.id)
                     viewOnly(mainRole.id)
+                            fullAccess(roleAliasMap["lead"]!!.sf)
                 }
                 val repTalkChannel = syncChannels.firstOrNull { it.name == "\uD83D\uDDE3\uFE0F-$clanAbbr-reps-talk" }
                     ?.asChannelOf<TextChannel>() ?: guild.createTextChannel("\uD83D\uDDE3\uFE0F-$clanAbbr-reps-talk") {
@@ -168,6 +179,7 @@ class NewClanCommand : BaseManagementCommand() {
                         guild.id
                     )
                     fullAccess(repRole.id)
+                    fullAccess(roleAliasMap["lead"]!!.sf)
                 }
                 val voiceChannel =
                     channels.firstOrNull { it.name == "\uD83C\uDFA4-$clanAbbr-voice" }?.asChannelOf<VoiceChannel>()
@@ -175,23 +187,13 @@ class NewClanCommand : BaseManagementCommand() {
                     reason = creationReason
                     parentId = category.id
                     addOverwrite(PermissionOverwriteBuilder(OverwriteType.Role, guild.id).apply {
-                        denied += Permission.ViewChannel + Permission.Connect
+                        denied += Permission.ViewChannel + Permission.Connect + Permission.Speak + Permission.PrioritySpeaker + Permission.MuteMembers + Permission.DeafenMembers + Permission.MoveMembers + Permission.SendMessages
                     }.toOverwrite())
                     addOverwrite(PermissionOverwriteBuilder(OverwriteType.Role, roleAliasMap["lead"]!!.sf).apply {
-                        allowed += Permission.ViewChannel +
-                                Permission.Connect +
-                                Permission.Speak +
-                                Permission.PrioritySpeaker +
-                                Permission.MuteMembers +
-                                Permission.DeafenMembers +
-                                Permission.MoveMembers +
-                                Permission.SendMessages
+                        allowed += Permission.ViewChannel + Permission.Connect + Permission.Speak + Permission.PrioritySpeaker + Permission.MuteMembers + Permission.DeafenMembers + Permission.MoveMembers + Permission.SendMessages
                     }.toOverwrite())
                     addOverwrite(PermissionOverwriteBuilder(OverwriteType.Role, mainRole.id).apply {
-                        allowed += Permission.ViewChannel +
-                                Permission.Connect +
-                                Permission.Speak +
-                                Permission.SendMessages
+                        allowed += Permission.ViewChannel + Permission.Connect + Permission.Speak + Permission.SendMessages
                     }.toOverwrite())
                 }
 
@@ -251,7 +253,7 @@ fun TextChannelCreateBuilder.basicSetup(
     parentId = categoryId
     topic = "$message $clanName"
     addOverwrite(PermissionOverwriteBuilder(OverwriteType.Role, id).apply {
-        denied += Permission.ViewChannel
+        denied += Permission.ViewChannel + Permission.SendMessages + Permission.SendMessagesInThreads + Permission.CreatePublicThreads + Permission.CreatePrivateThreads
     }.toOverwrite())
     fullAccess(roleAliasMap["lead"]!!.sf)
 }
@@ -259,13 +261,12 @@ fun TextChannelCreateBuilder.basicSetup(
 fun TextChannelCreateBuilder.viewOnly(id: Snowflake) {
     addOverwrite(PermissionOverwriteBuilder(OverwriteType.Role, id).apply {
         allowed += Permission.ViewChannel
-        denied += Permission.SendMessages + Permission.SendMessagesInThreads + Permission.CreatePublicThreads + Permission.CreatePrivateThreads
     }.toOverwrite())
 }
 
 fun TextChannelCreateBuilder.fullAccess(id: Snowflake, type: OverwriteType = OverwriteType.Role) {
     addOverwrite(PermissionOverwriteBuilder(type, id).apply {
-        allowed += Permission.ViewChannel
+        allowed += Permission.ViewChannel + Permission.SendMessages + Permission.SendMessagesInThreads + Permission.CreatePublicThreads + Permission.CreatePrivateThreads
     }.toOverwrite())
 }
 
