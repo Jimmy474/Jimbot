@@ -1,0 +1,20 @@
+PHASE 3: FRAMEWORK FEATURES
+
+[ ] Categories in annotation
+Difficulty: Easy
+Impact: Medium
+
+[ ] Help system generation
+Difficulty: Medium
+Impact: High
+
+[ ] Permission system
+Difficulty: Medium
+Impact: Very High
+Notes:
+- Move role checks out of router
+
+GOAL:
+Move logic out of router → into generated system
+
+STATUS: NOT STARTED

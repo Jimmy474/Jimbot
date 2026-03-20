@@ -1,0 +1,12 @@
+package com.jimmy.commands.player
+
+import com.jimmy.classes.CommandType
+import com.jimmy.classes.roleSet
+import com.jimmy.commands.CommandModule
+import dev.kord.common.entity.Snowflake
+
+abstract class BasePlayerCommand : CommandModule() {
+    override val root: CommandType = Player
+    override val allowedRoles: Set<Snowflake> = roleSet("lead", "co")
+}
+

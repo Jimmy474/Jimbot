@@ -3,3 +3,6 @@ plugins {
 }
 rootProject.name = "Jimbot"
 
+include(":bot")
+include(":ksp-processor")
+

@@ -2,22 +2,23 @@
 clash-api = "5.1.5"
 dotenv = "6.5.1"
 exposed = "1.1.1"
-flyway = "12.1.0"
+flyway = "12.1.1"
 h2 = "2.4.240"
 hikaricp = "7.0.2"
 jsoup = "1.22.1"
-koin-bom = "4.2.0-RC1"
+koin-bom = "4.2.0"
 kord = "0.19.0-SNAPSHOT"
-kotlin = "2.3.20-RC3"
+kotlin = "2.3.20"
 kotlinx-coroutines = "1.10.2"
 kotlinx-serialization = "0.10.0"
+ksp = "2.3.6"
 ktor = "3.4.1"
 logback = "1.5.32"
 mockk = "1.14.9"
 postgresql = "42.7.10"
+shadowJar = "9.4.0"
 toml4j = "0.7.3"
 vcu = "1.1.0"
-shadowJar = "9.3.2"
 
 [libraries]
 clash-api = { module = "io.github.lycoon:clash-api", version.ref = "clash-api" }
@@ -42,6 +43,7 @@ kord-core = { module = "dev.kord:kord-core", version.ref = "kord" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinx-coroutines" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
+ksp-api = { module = "com.google.devtools.ksp:symbol-processing-api", version.ref = "ksp" }
 ktor-client-cio = { module = "io.ktor:ktor-client-cio", version.ref = "ktor" }
 ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
 logback-classic = { module = "ch.qos.logback:logback-classic", version.ref = "logback" }
@@ -67,5 +69,6 @@ ktor-client = [
 [plugins]
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
-version-catalogue-update = { id = "nl.littlerobots.version-catalog-update", version.ref = "vcu" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 shadow-jar = { id = "com.gradleup.shadow", version.ref = "shadowJar" }
+version-catalogue-update = { id = "nl.littlerobots.version-catalog-update", version.ref = "vcu" }
