@@ -34,12 +34,19 @@ abstract class CommandModule {
         return when {
             context.event.interaction.user.isBot -> ValidationResult.deny("Bots cannot use this command")
             context.event.interaction.user.isOwner() -> ValidationResult.ok(this)
-            roles.intersect(allowedRoles).isEmpty() -> ValidationResult.deny("You are not allowed to use this command")
-            roles.intersect(bannedRoles)
+            allowedRoles.isNotEmpty() && roles.intersect(allowedRoles)
+                .isEmpty() -> ValidationResult.deny("You are not allowed to use this command")
+
+            bannedRoles.isNotEmpty() && roles.intersect(bannedRoles)
                 .isNotEmpty() -> ValidationResult.deny("You are not allowed to use this command")
 
-            context.event.interaction.channelId !in allowedChannels -> ValidationResult.deny("You are not allowed to use this command in this channel")
-            context.event.interaction.channelId in bannedChannels -> ValidationResult.deny("You are not allowed to use this command in this channel")
+            allowedChannels.isNotEmpty() && context.event.interaction.channelId !in allowedChannels -> ValidationResult.deny(
+                "You are not allowed to use this command in this channel"
+            )
+
+            bannedChannels.isNotEmpty() && context.event.interaction.channelId in bannedChannels -> ValidationResult.deny(
+                "You are not allowed to use this command in this channel"
+            )
             else -> ValidationResult.ok(this)
         }
     }
