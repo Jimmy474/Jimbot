@@ -1,23 +1,27 @@
 package com.jimmy.commands.management
 
-import com.jimmy.ButtonIds
+import com.jimmy.annotations.ButtonHandler
 import com.jimmy.annotations.SlashCommand
 import com.jimmy.authorFooter
-import com.jimmy.commands.ButtonContext
 import com.jimmy.commands.SlashCommandContext
-import com.jimmy.valueOfOrNull
 import dev.kord.common.Color
 import dev.kord.common.entity.ButtonStyle
 import dev.kord.common.entity.DiscordPartialEmoji
 import dev.kord.core.behavior.interaction.respondPublic
 import dev.kord.core.behavior.interaction.response.respond
 import dev.kord.core.entity.Message
+import dev.kord.core.event.interaction.ButtonInteractionCreateEvent
 import dev.kord.rest.builder.component.actionRow
 import dev.kord.rest.builder.message.embed
 import kotlin.time.Clock
 
 @SlashCommand
 class Temp : BaseManagementCommand() {
+
+    companion object {
+        const val TEMP_RUN = "TempRun"
+        const val TEMP_DELETE = "TempDelete"
+    }
 
     override val description: String = "Temporary Command For Development Purposes."
 
@@ -35,10 +39,10 @@ class Temp : BaseManagementCommand() {
                     timestamp = Clock.System.now()
                 }
                 actionRow {
-                    interactionButton(ButtonStyle.Primary, ButtonIds.TempRun.name) {
+                    interactionButton(ButtonStyle.Primary, TEMP_RUN) {
                         emoji = DiscordPartialEmoji(name = "✅")
                     }
-                    interactionButton(ButtonStyle.Secondary, ButtonIds.TempDelete.name) {
+                    interactionButton(ButtonStyle.Secondary, TEMP_DELETE) {
                         emoji = DiscordPartialEmoji(name = "❌")
                     }
                 }
@@ -47,21 +51,16 @@ class Temp : BaseManagementCommand() {
         }
     }
 
-    override suspend fun onButton(context: ButtonContext): Boolean {
-        val bId = Enum.valueOfOrNull<ButtonIds>(context.event.interaction.componentId) ?: return false
-        with(context.event) {
-            when (bId) {
-                TempRun -> {
-                    val respond = interaction.deferEphemeralResponse()
-                    tempRunner(interaction.message)
-                    respond.respond { content = "Temp Runner Finished" }
-                }
+    @ButtonHandler(TEMP_RUN)
+    private suspend fun ButtonInteractionCreateEvent.tempRunButtonHandler() {
+        val respond = interaction.deferEphemeralResponse()
+        tempRunner(interaction.message)
+        respond.respond { content = "Temp Runner Finished" }
+    }
 
-                TempDelete -> interaction.message.delete()
-                else -> return false
-            }
-            return true
-        }
+    @ButtonHandler(TEMP_DELETE)
+    private suspend fun ButtonInteractionCreateEvent.tempDeleteButtonHandler() {
+        interaction.message.delete()
     }
 
     suspend fun tempRunner(msg: Message) {
