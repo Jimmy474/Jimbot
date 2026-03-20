@@ -134,9 +134,9 @@ fun main() = runBlocking {
         modules(modules)
     }
 
-    handleStartCommandArgs(dotenv, jimBot, log)
-
     JimbotStorage.initialize(dotenv["PRODUCTION"].toBoolean())
+
+    handleStartCommandArgs(dotenv, jimBot, log)
 
     initializeJimBotEvents(jimBot)
 
