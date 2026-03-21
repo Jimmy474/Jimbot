@@ -54,5 +54,6 @@ jobs:
         run: |
           curl -X POST "https://gh-panel.glacierhosting.org/api/client/servers/${{ secrets.PTERO_SERVER_ID }}/power" \
           -H "Authorization: Bearer ${{ secrets.PTERO_API_KEY }}" \
+          -H "Accept: Application/vnd.pterodactyl.v1+json" \
           -H "Content-Type: application/json" \
           -d '{"signal":"restart"}'
