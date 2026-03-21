@@ -223,7 +223,10 @@ fun playerReqsCheck(player: Player): Pair<Boolean,String>{
             (troop?.level ?: 0) >= req.value
         }
     val anyNum =
-        JimbotStorage.requirements.optionalTroops.map { req -> troops.first { it.name == req.key }.level >= req.value }
+        JimbotStorage.requirements.optionalTroops.map { req ->
+            val troop = troops.firstOrNull { it.name == req.key }
+            (troop?.level ?: 0) >= req.value
+        }
 
     return ((mustHave.all { it } && (anyNum.filter { it }.size >= JimbotStorage.requirements.optionalsRequired)) to reqsInjection(
         player.townHallLevel,
