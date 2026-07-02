@@ -1,25 +1,27 @@
 [versions]
 clash-api = "5.1.5"
 dotenv = "6.5.1"
-exposed = "1.1.1"
-flyway = "12.1.0"
+exposed = "1.3.1"
+flyway = "12.10.0"
 h2 = "2.4.240"
-hikaricp = "7.0.2"
-jsoup = "1.22.1"
-koin-bom = "4.2.0-RC1"
+hikaricp = "7.1.0"
+jsoup = "1.22.2"
+koin-bom = "4.2.2"
 kord = "0.19.0-SNAPSHOT"
-kotlin = "2.3.20-RC3"
-kotlinx-coroutines = "1.10.2"
+kotlin = "2.4.20-Beta1"
+kotlinx-coroutines = "1.11.0"
 kotlinx-serialization = "0.10.0"
-ktor = "3.4.1"
-logback = "1.5.32"
-mockk = "1.14.9"
-postgresql = "42.7.10"
+ktor = "3.5.1"
+lang3 = "3.20.0"
+logback = "1.5.37"
+mockk = "1.14.11"
+postgresql = "42.7.12"
+shadowJar = "9.4.3"
 toml4j = "0.7.3"
 vcu = "1.1.0"
-shadowJar = "9.3.2"
 
 [libraries]
+apache-commons-lang3 = { module = "org.apache.commons:commons-lang3", version.ref = "lang3" }
 clash-api = { module = "io.github.lycoon:clash-api", version.ref = "clash-api" }
 dotenv-kotlin = { module = "io.github.cdimascio:dotenv-kotlin", version.ref = "dotenv" }
 exposed-core = { module = "org.jetbrains.exposed:exposed-core", version.ref = "exposed" }
@@ -67,5 +69,5 @@ ktor-client = [
 [plugins]
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
-version-catalogue-update = { id = "nl.littlerobots.version-catalog-update", version.ref = "vcu" }
 shadow-jar = { id = "com.gradleup.shadow", version.ref = "shadowJar" }
+version-catalogue-update = { id = "nl.littlerobots.version-catalog-update", version.ref = "vcu" }

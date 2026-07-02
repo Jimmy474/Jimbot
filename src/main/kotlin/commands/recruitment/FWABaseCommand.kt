@@ -34,7 +34,7 @@ class FWABaseCommand : BaseRecruitmentCommand() {
         }
         embed {
             title = "FWA Base Link For Town Hall $th"
-            color = JimbotStorage.spots.first { it.th.toLong() == th }.color
+            color = JimbotStorage.spots.firstOrNull { it.th.toLong() == th }?.color
             description = JimbotStorage.data.fwaBases["th$th"] ?: "No FWA Base Found"
             if (addImage) image = "attachment://th$th.png"
         }

@@ -14,11 +14,10 @@ import dev.kord.core.behavior.channel.asChannelOfOrNull
 import dev.kord.core.behavior.channel.createEmbed
 import dev.kord.core.behavior.channel.threads.edit
 import dev.kord.core.behavior.getChannelOfOrNull
-import dev.kord.core.behavior.interaction.respondEphemeral
-import dev.kord.core.behavior.interaction.respondPublic
+import dev.kord.core.behavior.interaction.response.DeferredEphemeralMessageInteractionResponseBehavior
+import dev.kord.core.behavior.interaction.response.respond
 import dev.kord.core.entity.channel.TextChannel
 import dev.kord.core.entity.channel.thread.TextChannelThread
-import dev.kord.core.event.interaction.GuildChatInputCommandInteractionCreateEvent
 import dev.kord.rest.builder.channel.thread.applyTag
 import dev.kord.rest.builder.message.embed
 import org.koin.java.KoinJavaComponent.inject
@@ -30,13 +29,14 @@ class EnterCommand : BaseClanCommand() {
 
     override suspend fun execute(context: SlashCommandContext) {
         with(context.event) {
+            val response = interaction.deferEphemeralResponse()
             val validChannel = interaction.channel.asChannelOfOrNull<TextChannelThread>()
             when {
                 (validChannel == null || validChannel.parentId.value != channelsList["entry"]) -> "Not Allowed"
                 (validChannel.appliedTags.contains(Snowflake(tagList["comp"]!!))) -> "Already Completed"
                 else -> null
             }?.let {
-                interaction.respondPublic {
+                response.respond {
                     embed {
                         title = it
                         color = Color(0xFF3300)
@@ -57,14 +57,17 @@ class EnterCommand : BaseClanCommand() {
             val dbUser = us.getUserById(member.id.value) ?: return
 
             if (dbUser.players.isEmpty()) {
-                sendError("${JimbotStorage.emojiMap["bullet"]} Member Has No Linked Accounts.\n${JimbotStorage.emojiMap["bullet"]} Approve Member First To Link An Account.")
+                sendError(
+                    response,
+                    "${JimbotStorage.emojiMap["bullet"]} Member Has No Linked Accounts.\n${JimbotStorage.emojiMap["bullet"]} Approve Member First To Link An Account."
+                )
                 return
             }
 
             val p2c = getPlayerToClanList(member.id.value)
 
             if (p2c.isEmpty()) {
-                sendError("${JimbotStorage.emojiMap["bullet"]} No Linked Account Of Player Is In Any Family Clan.")
+                sendError(response, "${JimbotStorage.emojiMap["bullet"]} No Linked Account Of Player Is In Any Family Clan.")
                 return
             }
 
@@ -82,20 +85,18 @@ class EnterCommand : BaseClanCommand() {
                 "[${p.name} ~ ${p.tag}](${getCocPlayerLink(p.tag)}) In [${c.name} ~ ${c.tag}](${getCocClanLink(c.tag)})"
             }
 
-            interaction.respondPublic {
-                embed {
-                    title =
-                        "${JimbotStorage.emojiMap["confetti"]} Clan Roles Assigned ${JimbotStorage.emojiMap["confetti"]}"
-                    description = "${member.mention} Has Joined The Family Clan Successfully."
-                    color = Color(0x478500)
-                    field {
-                        name = "Accounts In Clans"
-                        value = p2cString
-                    }
-                    timestamp = Clock.System.now()
-                    authorFooter()
+            validChannel?.createEmbed {
+                title = "${JimbotStorage.emojiMap["confetti"]} Clan Roles Assigned ${JimbotStorage.emojiMap["confetti"]}"
+                description = "${member.mention} Has Joined The Family Clan Successfully."
+                color = Color(0x478500)
+                field {
+                    name = "Accounts In Clans"
+                    value = p2cString
                 }
+                timestamp = Clock.System.now()
+                authorFooter()
             }
+            response.delete()
 
             validChannel?.edit { applyTag(Snowflake(tagList["comp"]!!)) }
 
@@ -114,8 +115,8 @@ class EnterCommand : BaseClanCommand() {
         }
     }
 
-    suspend fun GuildChatInputCommandInteractionCreateEvent.sendError(desc: String) {
-        interaction.respondEphemeral {
+    suspend fun sendError(response: DeferredEphemeralMessageInteractionResponseBehavior, desc: String) {
+        response.respond {
             embed {
                 title = "${JimbotStorage.emojiMap["redcross"]} Failed ${JimbotStorage.emojiMap["redcross"]}"
                 color = Color(0x850322)

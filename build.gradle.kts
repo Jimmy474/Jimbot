@@ -22,7 +22,10 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.dotenv.kotlin)
-    implementation(libs.clash.api)
+    implementation(libs.clash.api) {
+        exclude("org.apache.commons", "commons-lang3")
+    }
+    implementation(libs.apache.commons.lang3)
     implementation(platform(libs.koin.bom))
     implementation(libs.koin.core)
 
@@ -76,12 +79,11 @@ java {
     }
 }
 
-val compileKotlin: KotlinCompile by tasks
-compileKotlin.compilerOptions {
-    freeCompilerArgs.add("-Xcontext-parameters")
-    freeCompilerArgs.add("-Xreturn-value-checker=full")
-    freeCompilerArgs.add("-Xcontext-sensitive-resolution")
-    freeCompilerArgs.add("-Xexplicit-backing-fields")
+tasks.named<KotlinCompile>("compileKotlin") {
+    compilerOptions {
+        freeCompilerArgs.add("-Xreturn-value-checker=full")
+        freeCompilerArgs.add("-Xcontext-sensitive-resolution")
+    }
 }
 
 versionCatalogUpdate {
