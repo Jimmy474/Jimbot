@@ -30,12 +30,16 @@ object JimbotStorage {
     lateinit var requirements: Requirements
     lateinit var env: Env
     val spots: Set<SpotsInfo> = setOf(
+        SpotsInfo(9, Color(0x555555)),
+        SpotsInfo(10, Color(0xB85E52)),
+        SpotsInfo(11, Color(0xE7DDCD)),
+        SpotsInfo(12, Color(0x7D83D3)),
         SpotsInfo(13, Color(0x7AB1C5)),
         SpotsInfo(14, Color(0xAC9175)),
         SpotsInfo(15, Color(0x766D8E)),
         SpotsInfo(16, Color(0xB88B51)),
         SpotsInfo(17, Color(0x242523)),
-        SpotsInfo(18, Color(0xd3c0af)),
+        SpotsInfo(18, Color(0xD3C0AF)),
     )
 
     val thRange: IntRange
