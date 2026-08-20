@@ -24,8 +24,10 @@ class SpotsInitiateCommand : BaseRecruitmentCommand() {
 
     override suspend fun execute(context: SlashCommandContext) {
         with(context.event) {
+            val response = interaction.deferEphemeralResponse()
             val guild = interaction.guild
             loadSpotsInfo(guild)
+            response.respond { content = "Spots information initialized" }
         }
     }
 

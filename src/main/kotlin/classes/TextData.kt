@@ -5,6 +5,8 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class TextData(
+    val townHallMin: Int = 13,
+    val townHallMax: Int = 18,
     val applyInfo: String,
     val requirements: String,
     val approved: String,

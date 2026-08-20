@@ -8,7 +8,7 @@ import com.jimmy.database.PlayerService
 import dev.kord.common.entity.ButtonStyle
 import dev.kord.common.entity.DiscordPartialEmoji
 import dev.kord.core.behavior.edit
-import dev.kord.core.behavior.interaction.respondPublic
+import dev.kord.core.behavior.interaction.response.respond
 import dev.kord.core.entity.Member
 import dev.kord.core.event.interaction.ButtonInteractionCreateEvent
 import dev.kord.rest.builder.component.actionRow
@@ -23,9 +23,10 @@ class WarWeightListCommand : BasePlayerCommand() {
 
     override suspend fun execute(context: SlashCommandContext) {
         with(context.event) {
+            val response = interaction.deferPublicResponse()
             val clanTag = interaction.command.strings[ArgumentType.Clan.n] ?: return
 
-            interaction.respondPublic {
+            response.respond {
                 wwListMessage(0, clanTag, interaction.user.asMember())
             }
         }
@@ -100,10 +101,10 @@ class WarWeightListCommand : BasePlayerCommand() {
             }
         val clanTag = interaction.message.content.split(" : ").last().trim()
 
+        interaction.deferPublicMessageUpdate()
         interaction.message.edit {
             wwListMessage(page + next - 1, clanTag, interaction.user.asMember(GUILD_ID))
         }
-        interaction.deferPublicMessageUpdate()
         return true
     }
 

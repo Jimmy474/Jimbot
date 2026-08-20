@@ -55,7 +55,11 @@ class TempCommand : BaseManagementCommand() {
                     respond.respond { content = "Temp Runner Finished" }
                 }
 
-                TempDelete -> interaction.message.delete()
+                TempDelete -> {
+                    val response = interaction.deferEphemeralResponse()
+                    interaction.message.delete()
+                    response.respond { content = "Temporary message deleted" }
+                }
                 else -> return false
             }
             return true

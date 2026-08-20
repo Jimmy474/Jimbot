@@ -7,7 +7,7 @@ import dev.kord.common.Color
 import dev.kord.common.entity.Snowflake
 import dev.kord.core.behavior.channel.asChannelOfOrNull
 import dev.kord.core.behavior.channel.threads.edit
-import dev.kord.core.behavior.interaction.respondPublic
+import dev.kord.core.behavior.interaction.response.respond
 import dev.kord.core.entity.channel.thread.TextChannelThread
 import dev.kord.rest.builder.message.embed
 import org.koin.java.KoinJavaComponent.inject
@@ -18,10 +18,11 @@ class RestartCommand : BaseRecruitmentCommand() {
 
     override suspend fun execute(context: SlashCommandContext) {
         with(context.event) {
+            val response = interaction.deferPublicResponse()
             val thread = interaction.channel.asChannelOfOrNull<TextChannelThread>()?.takeIf {
                 it.parentId.value == channelsList["entry"] && it.appliedTags.contains(Snowflake(tagList["miss"]!!))
             } ?: run {
-                interaction.respondPublic {
+                response.respond {
                     embed {
                         title = "Not Allowed"
                         color = getRandomColor()
@@ -43,7 +44,7 @@ class RestartCommand : BaseRecruitmentCommand() {
                 }
             }
 
-            interaction.respondPublic {
+            response.respond {
                 embed {
                     title =
                         "${JimbotStorage.emojiMap["modhex"]} **Requirements Check ${if (reqsMet) "Passed" else "Failed"}** ${JimbotStorage.emojiMap["modhex"]}"

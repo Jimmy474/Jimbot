@@ -4,7 +4,7 @@ import com.jimmy.*
 import com.jimmy.commands.SlashCommandContext
 import dev.kord.common.Color
 import dev.kord.common.entity.Snowflake
-import dev.kord.core.behavior.interaction.respondPublic
+import dev.kord.core.behavior.interaction.response.respond
 import dev.kord.rest.builder.message.embed
 import kotlin.time.Clock
 
@@ -18,6 +18,7 @@ class RepCommand : BaseSyncCommand() {
 
     override suspend fun execute(context: SlashCommandContext) {
         with(context.event) {
+            val response = interaction.deferPublicResponse()
             val user = interaction.command.members[ArgumentType.User.n] ?: return
             val remove = interaction.command.booleans["remove"] ?: false
             val clanTag = interaction.command.strings[ArgumentType.Clan.n] ?: return
@@ -28,7 +29,7 @@ class RepCommand : BaseSyncCommand() {
                     user.removeRole(it)
                     manageRoleGroupSeparators(user.asMember(), "Rep")
                 }
-                interaction.respondPublic {
+                response.respond {
                     embed {
                         title = "${JimbotStorage.emojiMap["redcross"]} Representative Removed"
                         color = Color(0xFF6161)
@@ -41,7 +42,7 @@ class RepCommand : BaseSyncCommand() {
                 user.addRole(Snowflake(roleAliasMap["repLns"]!!.id))
                 user.addRole(Snowflake(clanInfo.repRole))
 
-                interaction.respondPublic {
+                response.respond {
                     embed {
                         title = "${JimbotStorage.emojiMap["greentick"]} Representative Created"
                         color = Color(0x7EFF61)

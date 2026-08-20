@@ -5,11 +5,9 @@ import com.jimmy.commands.CommandRouter
 import com.jimmy.commands.clan.ClanEmbedsCommand
 import com.jimmy.commands.clan.EnterCommand
 import com.jimmy.commands.clan.ExitCommand
+import com.jimmy.commands.clan.RefreshTHRolesCommand
 import com.jimmy.commands.help.*
-import com.jimmy.commands.leadership.GatekeeperCommand
-import com.jimmy.commands.leadership.HierarchyCommand
-import com.jimmy.commands.leadership.RsRoleCommand
-import com.jimmy.commands.leadership.StaffCommand
+import com.jimmy.commands.leadership.*
 import com.jimmy.commands.management.*
 import com.jimmy.commands.player.*
 import com.jimmy.commands.recruitment.*
@@ -17,8 +15,6 @@ import com.jimmy.commands.sync.RepCommand
 import com.jimmy.commands.sync.SyncPostCommand
 import com.jimmy.database.*
 import com.lycoon.clashapi.core.ClashAPI
-import dev.kord.common.annotation.KordExperimental
-import dev.kord.common.annotation.KordPreview
 import dev.kord.common.entity.ChannelType
 import dev.kord.core.Kord
 import dev.kord.core.behavior.edit
@@ -35,7 +31,6 @@ import dev.kord.gateway.PrivilegedIntent
 import dev.kord.rest.builder.interaction.*
 import io.github.cdimascio.dotenv.Dotenv
 import io.github.cdimascio.dotenv.dotenv
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.v1.jdbc.transactions.TransactionManager
 import org.koin.core.context.startKoin
@@ -43,7 +38,6 @@ import org.koin.dsl.module
 import org.koin.java.KoinJavaComponent.inject
 import org.slf4j.Logger
 
-@OptIn(ExperimentalCoroutinesApi::class, KordExperimental::class, KordPreview::class)
 fun main() = runBlocking {
     val log = logger()
     val dotenv = dotenv()
@@ -79,12 +73,14 @@ fun main() = runBlocking {
             ClanEmbedsCommand(),
             EnterCommand(),
             ExitCommand(),
+            RefreshTHRolesCommand(),
 
             //leadership
             HierarchyCommand(),
             GatekeeperCommand(),
             RsRoleCommand(),
             StaffCommand(),
+            ModifyClanCommand(),
 
             //management
             NewClanCommand(),
@@ -142,7 +138,7 @@ fun main() = runBlocking {
 
     loadSpotsInfo(jimBot.getGuild(GUILD_ID))
 
-    jimBot.login{
+    jimBot.login {
         @OptIn(PrivilegedIntent::class)
         intents += Intent.MessageContent + Intent.GuildMembers + Intent.Guilds + Intent.GuildInvites + Intent.GuildPresences
     }
@@ -228,88 +224,95 @@ private suspend fun createGuildCommands(jimBot: Kord, log: Logger) {
 
 private fun SubCommandBuilder.processSubCommandType(arg: Argument) {
     when (arg.type) {
-        ArgumentType.User -> user(arg.name, arg.type.description) {
+        ArgumentType.User              -> user(arg.name, arg.type.description) {
             required = !arg.optional
         }
 
-        ArgumentType.Role -> role(arg.name, arg.type.description) {
+        ArgumentType.Role              -> role(arg.name, arg.type.description) {
             required = !arg.optional
         }
 
-        ArgumentType.Timestamp -> integer(arg.name, arg.type.description) {
+        ArgumentType.Timestamp         -> integer(arg.name, arg.type.description) {
             required = !arg.optional
         }
 
-        ArgumentType.Integer -> integer(arg.name, arg.type.description) {
+        ArgumentType.Integer           -> integer(arg.name, arg.type.description) {
             required = !arg.optional
         }
 
-        ArgumentType.Clan -> string(arg.name, arg.type.description) {
+        ArgumentType.Clan              -> string(arg.name, arg.type.description) {
             required = !arg.optional
             JimbotStorage.clansList.forEach {
                 choice(it.name, it.tag)
             }
         }
 
-        ArgumentType.TownHall -> integer(arg.name, arg.type.description) {
+        ArgumentType.TownHall          -> integer(arg.name, arg.type.description) {
             required = !arg.optional
-            (13L..18L).forEach {
-                choice("TH$it", it)
+            JimbotStorage.thRange.forEach {
+                choice("TH$it", it.toLong())
             }
         }
 
-        ArgumentType.Command -> string(arg.name, arg.type.description) {
+        ArgumentType.TownHallFullRange -> integer(arg.name, arg.type.description) {
+            required = !arg.optional
+            (9..JimbotStorage.thRange.last).forEach {
+                choice("TH$it", it.toLong())
+            }
+        }
+
+        ArgumentType.Command           -> string(arg.name, arg.type.description) {
             required = !arg.optional
             CommandType.entries.forEach {
                 choice(it.name, it.name)
             }
         }
 
-        ArgumentType.Bool -> boolean(arg.name, arg.type.description) {
+        ArgumentType.Bool              -> boolean(arg.name, arg.type.description) {
             required = !arg.optional
         }
 
-        ArgumentType.Count -> integer(arg.name, arg.type.description) {
+        ArgumentType.Count             -> integer(arg.name, arg.type.description) {
             required = !arg.optional
             (1L..5L).forEach {
                 choice("$it", it)
             }
         }
 
-        ArgumentType.PlayerTag -> string(arg.name, arg.type.description) {
+        ArgumentType.PlayerTag         -> string(arg.name, arg.type.description) {
             required = !arg.optional
         }
 
-        ArgumentType.SubCommand -> string(arg.name, arg.type.description) {
-            required = !arg.optional
-            autocomplete = true
-        }
-
-        ArgumentType.Player -> string(arg.name, arg.type.description) {
+        ArgumentType.SubCommand        -> string(arg.name, arg.type.description) {
             required = !arg.optional
             autocomplete = true
         }
 
-        ArgumentType.String -> string(arg.name, arg.type.description) {
+        ArgumentType.Player            -> string(arg.name, arg.type.description) {
+            required = !arg.optional
+            autocomplete = true
+        }
+
+        ArgumentType.String            -> string(arg.name, arg.type.description) {
             required = !arg.optional
         }
 
-        ArgumentType.Color -> string(arg.name, arg.type.description) {
+        ArgumentType.Color             -> string(arg.name, arg.type.description) {
             minLength = 7
             maxLength = 7
             required = !arg.optional
         }
 
-        ArgumentType.ClanTag -> string(arg.name, arg.type.description) {
+        ArgumentType.ClanTag           -> string(arg.name, arg.type.description) {
             required = !arg.optional
         }
 
-        ArgumentType.Channel -> channel(arg.name, arg.type.description) {
+        ArgumentType.Channel           -> channel(arg.name, arg.type.description) {
             required = !arg.optional
             channelTypes = listOf(ChannelType.GuildText, ChannelType.GuildVoice)
         }
 
-        ArgumentType.Category -> channel(arg.name, arg.type.description) {
+        ArgumentType.Category          -> channel(arg.name, arg.type.description) {
             required = !arg.optional
             channelTypes = listOf(ChannelType.GuildCategory)
         }
@@ -428,7 +431,7 @@ fun startLoop(kord: Kord, channel: ULong, es: EventService) {
     }
 }*/
 
-enum class ButtonIds(val emoji: String){
+enum class ButtonIds(val emoji: String) {
     WWListNextPage("▶️"),
     WWListPrevPage("◀️"),
     WWListRefresh("🔄"),
@@ -450,8 +453,9 @@ enum class ButtonIds(val emoji: String){
     val n = "$emoji $name"
 }
 
-enum class ModalIds(val tInputIds: List<String>){
+enum class ModalIds(val tInputIds: List<String>) {
     EXIT_CONFIRMATION(listOf("Player", "Reason")),
+    CLAN_MODIFY(listOf("isFWA", "thMin", "thMax")),
     NEW_ENTRY_POST(listOf("PlayerTag", "AgeCountry", "Screenshot1", "Screenshot2", "Screenshot3"));
 
     val n = name.lowercase()

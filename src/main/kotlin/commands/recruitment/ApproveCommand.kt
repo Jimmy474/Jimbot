@@ -17,8 +17,7 @@ import dev.kord.core.behavior.channel.createEmbed
 import dev.kord.core.behavior.channel.createMessage
 import dev.kord.core.behavior.channel.threads.edit
 import dev.kord.core.behavior.edit
-import dev.kord.core.behavior.interaction.respondEphemeral
-import dev.kord.core.behavior.interaction.respondPublic
+import dev.kord.core.behavior.interaction.response.respond
 import dev.kord.core.entity.Message
 import dev.kord.core.entity.channel.thread.TextChannelThread
 import dev.kord.rest.builder.channel.thread.applyTag
@@ -37,6 +36,7 @@ class ApproveCommand(
 
     override suspend fun execute(context: SlashCommandContext) {
         with(context.event) {
+            val response = interaction.deferPublicResponse()
             val validChannel = interaction.channel.asChannelOfOrNull<TextChannelThread>()
             val force = interaction.command.booleans["force"] ?: false
             when {
@@ -46,7 +46,7 @@ class ApproveCommand(
                 }) -> "Already Approved"
                 else -> null
             }?.let {
-                interaction.respondPublic {
+                response.respond {
                     embed {
                         title = it
                         color = Color(0xFF3300)
@@ -60,7 +60,7 @@ class ApproveCommand(
             }
 
             if (!force && validChannel!!.appliedTags.contains(Snowflake(tagList["miss"]!!))) {
-                interaction.respondPublic {
+                response.respond {
                     embed {
                         title = "Missing Requirements"
                         color = Color(0xFF3300)
@@ -110,7 +110,7 @@ class ApproveCommand(
                 }
             }
 
-            interaction.respondEphemeral {
+            response.respond {
                 content =
                     "Approving User ${mem.mention} Confirmation Required. Please React Appropriately To The Above Embed."
             }
@@ -167,7 +167,7 @@ suspend fun approveCommandConfirmed(msg: Message, checkPlayer: CheckPlayer) {
             applyTag(Snowflake(it))
         } ?: run {
             msg.channel.createMessage {
-                content = "{${roleAliasMap["gate"]!!.mention} Unknown Town Hall Detected"
+                content = "${roleAliasMap["gate"]!!.mention} Unknown Town Hall Detected"
             }
             logger().warn("Unknown Town Hall Detected ${msg.channelId.value}")
             applyTag(Snowflake(tagList["miss"]!!))

@@ -3,7 +3,7 @@ package com.jimmy.commands.recruitment
 import com.jimmy.*
 import com.jimmy.commands.SlashCommandContext
 import com.lycoon.clashapi.core.ClashAPI
-import dev.kord.core.behavior.interaction.respondPublic
+import dev.kord.core.behavior.interaction.response.respond
 import io.ktor.client.*
 import io.ktor.client.engine.cio.*
 import io.ktor.client.request.*
@@ -16,6 +16,7 @@ class CCommand : BaseRecruitmentCommand() {
 
     override suspend fun execute(context: SlashCommandContext) {
         with(context.event) {
+            val ack = interaction.deferPublicResponse()
             //TODO: try the headless browser method to bypass cloudflare bot check
             val clashApi: ClashAPI by inject(ClashAPI::class.java)
 
@@ -28,7 +29,7 @@ class CCommand : BaseRecruitmentCommand() {
             client.close()
             val ccr = parseChocolatePage(player.clan?.name, response)
 
-            interaction.respondPublic {
+            ack.respond {
                 playerEmbeds(player, ccr)
             }
         }

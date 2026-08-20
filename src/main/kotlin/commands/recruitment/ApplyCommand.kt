@@ -17,7 +17,6 @@ import dev.kord.core.Kord
 import dev.kord.core.behavior.channel.createMessage
 import dev.kord.core.behavior.getChannelOfOrNull
 import dev.kord.core.behavior.interaction.modal
-import dev.kord.core.behavior.interaction.respondEphemeral
 import dev.kord.core.behavior.interaction.respondPublic
 import dev.kord.core.behavior.interaction.response.respond
 import dev.kord.core.entity.channel.ForumChannel
@@ -220,7 +219,7 @@ class ApplyCommand : BaseRecruitmentCommand() {
                 response.respond { content = "Your Entry Post Has Been Submitted Successfully." }
             } catch (e: Exception) {
                 log.error("Failed to process new entry post : ${e.stackTraceToString()}")
-                interaction.respondEphemeral {
+                response.respond {
                     embed {
                         title = if (e is NotFoundException) "Player With Tag : $pTag Not Found" else e.message
                         color = getRandomColor()

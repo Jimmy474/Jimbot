@@ -1,3 +1,6 @@
+townHallMin = 13
+townHallMax = 18
+
 applyInfo = '''
 ### __If You Want To Join Us Please Follow The Steps Below__
 * __**Step 1 **__: Select An FWA Base From <#fwaBases> Based On Your Town Hall Level And Set It As Your Active War Base.
@@ -57,12 +60,12 @@ Your Entry Process Has Been Paused Because You Didn't Met Our Basic Requirements
 clanEmbed = '''
 <[info]> __**Info**__
 <[bullet]> <SERVER_NAME_WITH_EMOJI>
-<[bullet]> <[diamond]> Future FWA
+<[bullet]> <[diamond]> [3]
 <[bullet]> <[ch10]> Capital Hall [1]
 > <[bullet]> [2]
 <[bullet]> <[envelope]> Accepting <[th13]> TH13+
+<[bullet]> <[cocfight]> CWL In Separate Clans
 '''
-#<[bullet]> <[cocfight]> CWL In Separate Clans
 #> <[bullet]> <[th13]> TH13+ : <[mastersleague]> Masters League II
 #> <[bullet]> <[th18]> TH18 : <[mastersleague]> Masters League I
 
@@ -173,7 +176,6 @@ thUpgradeFaqs = [
     > * Spell Towers
     > * Scattershots
     > * Eagle Artillery
-    > * Town Hall (Giga Inferno)
     > * Inferno Towers
     > * X-Bows
     > * Builder Huts
@@ -184,7 +186,6 @@ thUpgradeFaqs = [
     > 1. Builder Huts
     > * Scattershots
     > * Eagle Artillery
-    > * Town Hall (Giga Inferno)
     > * Inferno Towers
     > * X-Bows
     * __**Note :**__ Maxing Out Builder Huts Is Top Priority At Th 14, Magic Items Are Good For Scattershots And Eagle Artillery.
@@ -193,7 +194,6 @@ thUpgradeFaqs = [
     ## * __**TH13**__
     > 1. Scattershots
     > * Eagle Artillery
-    > * Town Hall (Giga Inferno)
     > * Inferno Towers
     > * X-Bows
     * __**Note :**__ Maxing Out Scattershots Is Top Priority At Th 13, Magic Items Are Good For Scattershots And Eagle Artillery.

@@ -5,6 +5,7 @@ import com.jimmy.ArgumentType
 import com.jimmy.SubCommandType
 import com.jimmy.commands.SlashCommandContext
 import com.jimmy.hierarchyUpdate
+import dev.kord.core.behavior.interaction.response.respond
 
 class HierarchyCommand : BaseLeadershipCommand() {
     override val sub: SubCommandType = Hierarchy
@@ -13,10 +14,13 @@ class HierarchyCommand : BaseLeadershipCommand() {
 
     override suspend fun execute(context: SlashCommandContext) {
         with(context.event) {
+            val response = interaction.deferEphemeralResponse()
             val mem = interaction.command.members[ArgumentType.User.n] ?: return
             val demote = interaction.command.booleans["demote"] ?: false
 
             hierarchyUpdate(mem, "Leadership", !demote)
+            response.respond { content = "Hierarchy Updated" }
         }
     }
 }
+

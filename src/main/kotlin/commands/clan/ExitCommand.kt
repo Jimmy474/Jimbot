@@ -21,6 +21,7 @@ import dev.kord.core.behavior.edit
 import dev.kord.core.behavior.getChannelOf
 import dev.kord.core.behavior.interaction.modal
 import dev.kord.core.behavior.interaction.respondEphemeral
+import dev.kord.core.behavior.interaction.response.respond
 import dev.kord.core.behavior.reply
 import dev.kord.core.entity.Message
 import dev.kord.core.entity.channel.TextChannel
@@ -90,6 +91,7 @@ class ExitCommand(
             return when (bId) {
                 ExitYes,
                 ExitCancel -> {
+                    interaction.deferEphemeralResponse()
                     store.get(interaction.message.id)?.let { processConfirmation(bId, it) } ?: false
                 }
 
@@ -100,6 +102,7 @@ class ExitCommand(
     }
 
     suspend fun ModalSubmitInteractionCreateEvent.processExitCommand() {
+        val response = interaction.deferEphemeralResponse()
         val playerTags = interaction.stringSelects[ModalIds.EXIT_CONFIRMATION.tInputIds[0]]!!.values
         val reason = interaction.textInputs[ModalIds.EXIT_CONFIRMATION.tInputIds[1]]!!.value!!
 
@@ -109,7 +112,7 @@ class ExitCommand(
         val userId = ps.getPlayer(playerTags.first())?.userId ?: return
 
         val user = jimBot.getUser(Snowflake(userId)) ?: run {
-            interaction.respondEphemeral {
+            response.respond {
                 embed {
                     title =
                         "${JimbotStorage.emojiMap["redcross"]} User Id Is Invalid ${JimbotStorage.emojiMap["redcross"]}"
@@ -166,7 +169,7 @@ class ExitCommand(
             }
         }
 
-        interaction.respondEphemeral {
+        response.respond {
             content =
                 "Exiting User ${user.mention} Confirmation Required. Please React Appropriately To The Above Embed."
         }

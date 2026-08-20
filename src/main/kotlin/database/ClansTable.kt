@@ -15,6 +15,9 @@ object Clans: ULongIdTable("clans"){
     val name = varchar("name", 25)
     val abbreviation = varchar("abbreviation", 5)
     val tag = varchar("tag", 20)
+    val isFWA = bool("isFWA")
+    val thMin = integer("th_min")
+    val thMax = integer("th_max")
     val leader = reference("leader_id", Users)
     val mainRole = ulong("main_role")
     val staffRole = ulong("staff_role")
@@ -41,6 +44,9 @@ class Clan(id: EntityID<ULong>) : ULongEntity(id) {
     var name by Clans.name
     var abbreviation by Clans.abbreviation
     var tag by Clans.tag
+    var isFWA by Clans.isFWA
+    var thMin by Clans.thMin
+    var thMax by Clans.thMax
     var leader by User referencedOn Clans.leader
     var mainRole by Clans.mainRole
     var staffRole by Clans.staffRole
@@ -66,6 +72,9 @@ class Clan(id: EntityID<ULong>) : ULongEntity(id) {
         name,
         abbreviation,
         tag,
+        isFWA,
+        thMin,
+        thMax,
         leader.toDTO(),
         mainRole,
         staffRole,
@@ -90,6 +99,9 @@ class Clan(id: EntityID<ULong>) : ULongEntity(id) {
         name = dto.name
         abbreviation = dto.abbreviation
         tag = dto.tag
+        isFWA = dto.isFWA
+        thMin = dto.thMin
+        thMax = dto.thMax
         leader = User.findById(dto.leader.id)!!
         mainRole = dto.mainRole
         staffRole = dto.staffRole
@@ -122,6 +134,9 @@ data class ClanDTO(
     val name: String,
     val abbreviation: String,
     val tag: String,
+    val isFWA: Boolean = false,
+    val thMin: Int = 13,
+    val thMax: Int = 18,
     val leader: UserDTO,
     val mainRole: ULong,
     val staffRole: ULong,
@@ -160,7 +175,17 @@ class ClanService(val database: Database) {
         clan.toDTO() to oldLeader.toDTO()
     }
 
+    suspend fun updateInfo(clanId: ULong, isFWA: Boolean, thMin: Int, thMax: Int): ClanDTO? = query {
+        Clan.findById(clanId)?.let { clan ->
+            clan.isFWA = isFWA
+            clan.thMin = thMin
+            clan.thMax = thMax
+            clan.toDTO()
+        }
+    }
+
     suspend fun getClanById(clanId: ULong): ClanDTO? = query { Clan.findById(clanId)?.toDTO() }
+    suspend fun getClanByTag(tag: String): ClanDTO? = query { Clan.find { Clans.tag eq tag }.firstOrNull()?.toDTO() }
     suspend fun getAllClans(): List<ClanDTO> = query { Clan.all().map { it.toDTO() } }
 
     suspend fun removeClanById(clanId: ULong) = query { Clan.findById(clanId)?.delete() }

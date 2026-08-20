@@ -11,14 +11,18 @@ import dev.kord.core.entity.Member
 import dev.kord.core.entity.Message
 import dev.kord.core.event.interaction.GuildChatInputCommandInteractionCreateEvent
 import dev.kord.rest.builder.message.EmbedBuilder
+import dev.kord.rest.builder.message.addFile
+import dev.kord.rest.builder.message.create.AbstractMessageCreateBuilder
 import dev.kord.rest.builder.message.embed
 import kotlinx.coroutines.flow.toList
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 import org.jsoup.select.Elements
+import java.nio.file.Path
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import kotlin.io.path.exists
 import kotlin.random.Random
 import kotlin.time.Clock
 import kotlin.time.Duration
@@ -195,6 +199,21 @@ fun getAccountCreationTimestamp(userId: Snowflake): Long = ((userId.value shr 22
 suspend fun getTopRole(member: Member): String =
     member.roles.toList().filterNot { it.name.matches("--------[a-zA-Z0-9 ]+--------".toRegex()) }
         .maxByOrNull { it.rawPosition }?.mention ?: "Unknown"
+
+fun AbstractMessageCreateBuilder.thLinkEmbed(th: Long) {
+    val addImage = Path.of("./resources/images/th$th.png").let {
+        if (it.exists()) {
+            addFile(it)
+            true
+        } else false
+    }
+    embed {
+        title = "FWA Base Link For Town Hall $th"
+        color = JimbotStorage.spots.firstOrNull { it.th.toLong() == th }?.color
+        description = JimbotStorage.data.fwaBases["th$th"] ?: "No FWA Base Found"
+        if (addImage) image = "attachment://th$th.png"
+    }
+}
 
 fun getMessageLink(guildId: ULong, msg: Message): String = "https://discord.com/channels/$guildId/${msg.channelId.value}/${msg.id.value}"
 

@@ -4,7 +4,7 @@ import com.jimmy.*
 import com.jimmy.commands.SlashCommandContext
 import dev.kord.common.Color
 import dev.kord.common.entity.Snowflake
-import dev.kord.core.behavior.interaction.respondPublic
+import dev.kord.core.behavior.interaction.response.respond
 import dev.kord.rest.builder.message.embed
 import kotlin.time.Clock
 
@@ -15,6 +15,7 @@ class GatekeeperCommand : BaseLeadershipCommand() {
 
     override suspend fun execute(context: SlashCommandContext) {
         with(context.event) {
+            val response = interaction.deferPublicResponse()
             val mem = interaction.command.members[ArgumentType.User.n] ?: return
             val remove = interaction.command.booleans["remove"] ?: false
 
@@ -22,7 +23,7 @@ class GatekeeperCommand : BaseLeadershipCommand() {
             val gate = roleAliasMap["gate"] ?: return
 
             addRmRoles(!remove, mem, Snowflake(rec.id), Snowflake(gate.id))
-            interaction.respondPublic {
+            response.respond {
                 embed {
                     title = "Gatekeeper"
                     description = "${mem.mention} Is ${if (remove) "No Longer" else "Now"} A Gatekeeper."

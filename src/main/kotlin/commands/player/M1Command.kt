@@ -4,8 +4,7 @@ import com.jimmy.*
 import com.jimmy.commands.SlashCommandContext
 import dev.kord.common.Color
 import dev.kord.common.entity.Snowflake
-import dev.kord.core.behavior.interaction.respondEphemeral
-import dev.kord.core.behavior.interaction.respondPublic
+import dev.kord.core.behavior.interaction.response.respond
 import dev.kord.rest.builder.message.embed
 import kotlin.time.Clock
 
@@ -18,8 +17,9 @@ class M1Command : BasePlayerCommand() {
 
     override suspend fun execute(context: SlashCommandContext) {
         with(context.event) {
+            val response = interaction.deferPublicResponse()
             val user = interaction.command.members[ArgumentType.User.n] ?: run {
-                interaction.respondEphemeral {
+                response.respond {
                     content = "not in members"
                 }
                 return
@@ -30,7 +30,7 @@ class M1Command : BasePlayerCommand() {
                 user.addRole(Snowflake(roleAliasMap["cwlLns"]!!.id))
                 user.addRole(Snowflake(roleAliasMap["m1"]!!.id))
 
-                interaction.respondPublic {
+                response.respond {
                     embed {
                         title = "${JimbotStorage.emojiMap["greentick"]} Promoted To M1 CWL"
                         color = Color(0x7EFF61)
@@ -43,7 +43,7 @@ class M1Command : BasePlayerCommand() {
                 user.removeRole(Snowflake(roleAliasMap["cwlLns"]!!.id))
                 user.removeRole(Snowflake(roleAliasMap["m1"]!!.id))
 
-                interaction.respondPublic {
+                response.respond {
                     embed {
                         title = "${JimbotStorage.emojiMap["redcross"]} Demoted From M1 CWL"
                         color = Color(0xFF6161)

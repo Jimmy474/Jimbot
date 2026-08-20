@@ -6,7 +6,7 @@ import com.jimmy.database.UserService
 import com.lycoon.clashapi.core.ClashAPI
 import dev.kord.common.Color
 import dev.kord.common.entity.Snowflake
-import dev.kord.core.behavior.interaction.respondPublic
+import dev.kord.core.behavior.interaction.response.respond
 import dev.kord.rest.builder.message.embed
 import org.koin.java.KoinJavaComponent.inject
 import kotlin.time.Clock
@@ -18,13 +18,14 @@ class ProfileCommand : BasePlayerCommand() {
 
     override suspend fun execute(context: SlashCommandContext) {
         with(context.event) {
+            val response = interaction.deferPublicResponse()
             val us by inject<UserService>(UserService::class.java)
             val cApi by inject<ClashAPI>(ClashAPI::class.java)
 
             val member = interaction.command.members[ArgumentType.User.n] ?: interaction.user
             val dbUser = us.getUserById(member.id.value)
             dbUser?.let {
-                interaction.respondPublic {
+                response.respond {
                     embed {
                         title =
                             "${JimbotStorage.emojiMap["memberhex"]} ${member.nickname ?: member.username}'s Profile ${JimbotStorage.emojiMap["memberhex"]}"

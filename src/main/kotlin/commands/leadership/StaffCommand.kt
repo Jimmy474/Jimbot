@@ -10,7 +10,7 @@ import dev.kord.common.entity.Snowflake
 import dev.kord.core.behavior.channel.createEmbed
 import dev.kord.core.behavior.channel.createTextChannel
 import dev.kord.core.behavior.getChannelOfOrNull
-import dev.kord.core.behavior.interaction.respondPublic
+import dev.kord.core.behavior.interaction.response.respond
 import dev.kord.core.entity.channel.Category
 import dev.kord.rest.builder.channel.PermissionOverwriteBuilder
 import dev.kord.rest.builder.message.embed
@@ -26,6 +26,7 @@ class StaffCommand : BaseLeadershipCommand() {
 
     override suspend fun execute(context: SlashCommandContext) {
         with(context.event) {
+            val response = interaction.deferPublicResponse()
             val user = interaction.command.members[ArgumentType.User.n] ?: return
             val remove = interaction.command.booleans["remove"] ?: false
             val clanTag = interaction.command.strings[ArgumentType.Clan.n] ?: return
@@ -35,7 +36,7 @@ class StaffCommand : BaseLeadershipCommand() {
                     user.removeRole(it)
                     manageRoleGroupSeparators(user.asMember(), "Staff")
                 }
-                interaction.respondPublic {
+                response.respond {
                     embed {
                         title = "${JimbotStorage.emojiMap["redcross"]} Staff Removed"
                         color = Color(0xFF6161)
@@ -74,7 +75,7 @@ class StaffCommand : BaseLeadershipCommand() {
                     }
                 }
 
-                interaction.respondPublic {
+                response.respond {
                     embed {
                         title = "${JimbotStorage.emojiMap["greentick"]} Staff Created"
                         color = Color(0x7EFF61)

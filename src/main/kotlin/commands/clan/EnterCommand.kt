@@ -71,6 +71,17 @@ class EnterCommand : BaseClanCommand() {
                 return
             }
 
+            val belowClanRange = p2c.firstOrNull { (player, clan) -> player.townHallLevel < clan.thMin }
+            if (belowClanRange != null) {
+                val (player, clan) = belowClanRange
+                sendError(
+                    response,
+                    "${JimbotStorage.emojiMap["redcross"]} ${player.name} is below ${clan.name}'s Town Hall range " +
+                            "(TH${clan.thMin}-TH${clan.thMax}); TH${player.townHallLevel} is not eligible for this clan."
+                )
+                return
+            }
+
             updateMemberRoleGroup(member, null, "New", true)
             manageClanRoles(member, p2c.map { it.second.abbreviation })
             val _ = us.joinClanUser(dbUser.id)

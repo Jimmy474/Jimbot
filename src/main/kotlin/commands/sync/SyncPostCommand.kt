@@ -13,7 +13,6 @@ import dev.kord.core.behavior.channel.createMessage
 import dev.kord.core.behavior.edit
 import dev.kord.core.behavior.getChannelOf
 import dev.kord.core.behavior.getChannelOfOrNull
-import dev.kord.core.behavior.interaction.respondPublic
 import dev.kord.core.behavior.interaction.response.respond
 import dev.kord.core.entity.channel.TextChannel
 import dev.kord.core.event.interaction.ButtonInteractionCreateEvent
@@ -28,6 +27,7 @@ class SyncPostCommand : BaseSyncCommand() {
 
     override suspend fun execute(context: SlashCommandContext) {
         with(context.event) {
+            val response = interaction.deferPublicResponse()
             val tm = interaction.command.integers[ArgumentType.Timestamp.n]
 
             val syncDetails = interaction.guild.getChannelOf<TextChannel>(SyncHelper.details)
@@ -91,7 +91,7 @@ class SyncPostCommand : BaseSyncCommand() {
                 }
             }.map { SyncInfo(it) }.toSet()
 
-            interaction.respondPublic {
+            response.respond {
                 embed {
                     title =
                         "${JimbotStorage.emojiMap["ticking"]} Next Sync Post Created Successfully ${JimbotStorage.emojiMap["ticking"]}"

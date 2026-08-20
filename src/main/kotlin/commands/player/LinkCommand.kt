@@ -5,7 +5,7 @@ import com.jimmy.commands.SlashCommandContext
 import com.jimmy.database.PlayerService
 import com.jimmy.database.UserService
 import com.lycoon.clashapi.core.ClashAPI
-import dev.kord.core.behavior.interaction.respondEphemeral
+import dev.kord.core.behavior.interaction.response.respond
 import org.koin.java.KoinJavaComponent.inject
 
 class LinkCommand : BasePlayerCommand() {
@@ -18,6 +18,7 @@ class LinkCommand : BasePlayerCommand() {
 
     override suspend fun execute(context: SlashCommandContext) {
         with(context.event) {
+            val response = interaction.deferEphemeralResponse()
             val user = interaction.command.users[ArgumentType.User.n] ?: return
             val playerTag = interaction.command.strings[ArgumentType.PlayerTag.n]?.withPrefix("#") ?: return
             val unlink = interaction.command.booleans["unlink"] ?: false
@@ -27,7 +28,7 @@ class LinkCommand : BasePlayerCommand() {
             val cs by inject<ClashAPI>(ClashAPI::class.java)
 
             val dbUser = us.getUserById(user.id.value) ?: run {
-                interaction.respondEphemeral {
+                response.respond {
                     content = "User Not Found"
                 }; return
             }
@@ -37,18 +38,18 @@ class LinkCommand : BasePlayerCommand() {
                 player?.let {
                     if (it.userId == dbUser.id) {
                         ps.deletePlayer(playerTag)
-                        interaction.respondEphemeral {
+                        response.respond {
                             content = "Player Account Unlinked From The User ${user.mention}"
                         }
                     } else {
-                        interaction.respondEphemeral {
+                        response.respond {
                             content =
                                 "Player Account Is Linked With A Different User ${it.userMention}, Select The Correct User To Unlink That Account."
                         }
                     }
                     return
                 }
-                interaction.respondEphemeral { content = "Player Account Not Found" }
+                response.respond { content = "Player Account Not Found" }
             } else {
                 val clashPlayer = cs.getPlayer(playerTag)
                 val clan = JimbotStorage.clansList.firstOrNull {
@@ -59,20 +60,21 @@ class LinkCommand : BasePlayerCommand() {
                 }
                 player?.let {
                     if (it.userId != dbUser.id) {
-                        interaction.respondEphemeral {
+                        response.respond {
                             content =
                                 "Player Account Is Linked With A Different User ${it.userMention}, Use The `/player link` Command With Unlink Option As True To Unlink That Account First."
                         }
                     } else {
-                        interaction.respondEphemeral {
+                        response.respond {
                             content = "Player Account Already Linked With The User ${user.mention}"
                         }
                     }
                     return
                 }
                 val _ = ps.addPlayer(playerTag, clashPlayer.name, dbUser.id, clan?.id)
-                interaction.respondEphemeral { content = "Player Account Linked With The User ${user.mention}" }
+                response.respond { content = "Player Account Linked With The User ${user.mention}" }
             }
+            manageNickname(user.asMember(interaction.guildId))
         }
     }
 }
