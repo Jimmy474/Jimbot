@@ -53,7 +53,9 @@ jobs:
       - name: Restart server
         run: |
           curl -X POST "https://gh-panel.glacierhosting.org/api/client/servers/${{ secrets.PTERO_SERVER_ID }}/power" \
+          -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36" \
           -H "Authorization: Bearer ${{ secrets.PTERO_API_KEY }}" \
-          -H "Accept: Application/vnd.pterodactyl.v1+json" \
+          -H "Accept: application/json" \
           -H "Content-Type: application/json" \
-          -d '{"signal":"restart"}'
+          -d '{"signal":"restart"}' \
+          --fail-with-body

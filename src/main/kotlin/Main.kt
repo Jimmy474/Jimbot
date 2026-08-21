@@ -16,6 +16,7 @@ import com.jimmy.commands.sync.SyncPostCommand
 import com.jimmy.database.*
 import com.lycoon.clashapi.core.ClashAPI
 import dev.kord.common.entity.ChannelType
+import dev.kord.common.entity.optional.value
 import dev.kord.core.Kord
 import dev.kord.core.behavior.edit
 import dev.kord.core.behavior.interaction.suggestString
@@ -242,9 +243,7 @@ private fun SubCommandBuilder.processSubCommandType(arg: Argument) {
 
         ArgumentType.Clan              -> string(arg.name, arg.type.description) {
             required = !arg.optional
-            JimbotStorage.clansList.forEach {
-                choice(it.name, it.tag)
-            }
+            autocomplete = true
         }
 
         ArgumentType.TownHall          -> integer(arg.name, arg.type.description) {
@@ -256,7 +255,7 @@ private fun SubCommandBuilder.processSubCommandType(arg: Argument) {
 
         ArgumentType.TownHallFullRange -> integer(arg.name, arg.type.description) {
             required = !arg.optional
-            (9..JimbotStorage.thRange.last).forEach {
+            JimbotStorage.thRangeFull.forEach {
                 choice("TH$it", it.toLong())
             }
         }
@@ -322,12 +321,24 @@ private fun SubCommandBuilder.processSubCommandType(arg: Argument) {
 
 suspend fun AutoCompleteInteractionCreateEvent.handleAutoCompleteArguments() {
     val log = logger()
+    val cs by inject<ClanService>(ClanService::class.java)
     val cmd = Enum.valueOfOrNull<CommandType>(interaction.command.rootName) ?: run {
         log.info("${interaction.command.rootName} is not a valid command type")
         return
     }
     val subCmd = Enum.valueOfOrNull<SubCommandType>((interaction.command as SubCommand).name) ?: run {
         log.info("${(interaction.command as SubCommand).name} is not a valid subcommand type")
+        return
+    }
+
+    val argument = interaction.command.data.options.value?.firstOrNull { it.focused.value == true }?.let { Enum.valueOfOrNull<ArgumentType>(it.name) }
+
+    if (argument == ArgumentType.Clan) {
+        interaction.suggestString {
+            cs.getAllClans().forEach {
+                choice(it.name, it.tag)
+            }
+        }
         return
     }
 

@@ -4,26 +4,22 @@ data class Argument(
     val type: ArgumentType,
     val optional: Boolean = true,
     val name: String = type.n,
-){
-    val syntax = if(optional) "[${name}]" else name
+) {
+    val syntax = if (optional) "[${name}]" else name
 }
 
 enum class ArgumentType(val description: String, val exs: () -> List<String>) {
-    User(
-        "User Parameter That Accepts Tag Or Id Of Any User. If Not Given It Uses The Author Instead",
-        { listOf("@user", "1234567890") }),
+    User("User Parameter That Accepts Tag Or Id Of Any User. If Not Given It Uses The Author Instead", { listOf("@user", "1234567890") }),
     Player("Player Parameter That Accepts Tag Of Users In Game Account.", { listOf("#abc123efg", "#hj47hj85") }),
     Role("Role Parameter That Accepts Tag Or Id Of Any Role.", { listOf("@role", "1234567890") }),
     Timestamp("Timestamp Parameter That Accepts Epoch Seconds", { listOf("1234567890") }),
-    Clan(
-        "Clan Parameter That Accepts Clan Abbreviation Of A Family Clan.",
-        { JimbotStorage.clansMap.map { it.key.uppercase() } }),
+    Clan("Clan Parameter That Accepts Clan Abbreviation Of A Family Clan.", { JimbotStorage.clansMap.map { it.key.uppercase() } }),
     Command("Command Parameter That Accepts Name Of Commands", { listOf("Entry", "Clan") }),
     SubCommand("SubCommand Parameter That Accepts Name Of Sub Commands", { listOf("Wel", "Hello") }),
     Bool("Bool Parameter That Accepts True Or False Type Values.", { listOf("True", "False") }),
     Count("Count Parameter That Accepts Only Numbers 1 - 5(Inclusive).", { listOf("1", "2", "3") }),
     TownHall("Town Hall Parameter That Accepts Configured Town Hall Levels.", { JimbotStorage.thRange.map { it.toString() } }),
-    TownHallFullRange("Town Hall Parameter That Accepts Configured Town Hall Levels.", { (9..JimbotStorage.thRange.last).map { it.toString() } }),
+    TownHallFullRange("Town Hall Parameter That Accepts Configured Town Hall Levels.", { JimbotStorage.thRangeFull.map { it.toString() } }),
     PlayerTag("PlayerTag Parameter That Accepts Only Players In Game Tag With HashTag.", { listOf("#1abcd2efg") }),
     ClanTag("ClanTag Parameter That Accepts Only Clans In Game Tag With HashTag.", { listOf("#1abcd2efg") }),
     String("String Parameter That Accepts Any String.", { listOf("Hello", "World") }),
@@ -36,7 +32,7 @@ enum class ArgumentType(val description: String, val exs: () -> List<String>) {
     val n = name.lowercase()
 }
 
-enum class CommandType(val description: String){
+enum class CommandType(val description: String) {
     Help("Commands For Entry Related Tasks"),
     Recruitment("Commands For Entry Related Tasks"),
     Leadership("Commands For Leadership Related Tasks"),
@@ -85,8 +81,7 @@ enum class SubCommandType(val description: String) {
     WarWeight("Lets You Edit War Weights Of Users."),
     Link("Links Players In Game Account With The Selected User."),
     WarWeightList("Sends A List Of All Users With War Weights"),
-    ChangeLeader("Changes Leader Of The Selected Clan."),
-    ;
+    ChangeLeader("Changes Leader Of The Selected Clan."), ;
 
     val n = name.lowercase()
 }

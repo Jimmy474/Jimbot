@@ -12,7 +12,7 @@ class FWABaseCommand : BaseRecruitmentCommand() {
         with(context.event) {
             val th = interaction.command.integers[ArgumentType.TownHallFullRange.n] ?: -1
             interaction.respondPublic {
-                if (th == -1L) JimbotStorage.thRange.forEach { thLinkEmbed(it.toLong()) } else thLinkEmbed(th)
+                if (th == -1L) JimbotStorage.thRangeFull.forEach { thLinkEmbed(it.toLong()) } else thLinkEmbed(th)
             }
         }
     }

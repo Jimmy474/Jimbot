@@ -45,6 +45,8 @@ object JimbotStorage {
     val thRange: IntRange
         get() = if (::data.isInitialized) data.townHallMin..data.townHallMax else 13..18
 
+    val thRangeFull: IntRange = 9..thRange.last
+
     val clansMap: Map<String, ClanDTO> field = mutableMapOf<String, ClanDTO>()
     val clansList get() = clansMap.values.toList()
 
@@ -96,7 +98,7 @@ object JimbotStorage {
                 RoleGroup(
                     "TH",
                     roleAliasMap["thLns"]!!,
-                    (9..thRange.last).mapNotNull { roleAliasMap["th$it"] },
+                    thRangeFull.mapNotNull { roleAliasMap["th$it"] },
                 ),
                 RoleGroup(
                     "New",

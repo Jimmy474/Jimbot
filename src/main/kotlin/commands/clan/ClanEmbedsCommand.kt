@@ -5,8 +5,10 @@ import com.jimmy.commands.SlashCommandContext
 import com.jimmy.database.ClanDTO
 import com.lycoon.clashapi.core.ClashAPI
 import dev.kord.common.Color
+import dev.kord.common.entity.DiscordPartialEmoji
 import dev.kord.core.behavior.interaction.response.respond
 import dev.kord.core.event.interaction.GuildChatInputCommandInteractionCreateEvent
+import dev.kord.rest.builder.component.actionRow
 import dev.kord.rest.builder.message.EmbedBuilder
 import dev.kord.rest.builder.message.embed
 import org.koin.java.KoinJavaComponent.inject
@@ -27,6 +29,15 @@ class ClanEmbedsCommand : BaseClanCommand() {
                             generateClanEmbed(entry)
                         }
                     }
+
+                actionRow {
+                    JimbotStorage.clansList.filter { clanTag == null || it.tag.equals(clanTag, ignoreCase = true) }.forEach {
+                        linkButton(getCocClanLink(it.tag)) {
+                            label = "Open ${it.name} In Game"
+                            emoji = DiscordPartialEmoji(name = "🛡️")
+                        }
+                    }
+                }
             }
         }
     }
@@ -35,6 +46,8 @@ class ClanEmbedsCommand : BaseClanCommand() {
     private fun EmbedBuilder.generateClanEmbed(entry: ClanDTO) {
         val cApi by inject<ClashAPI>(ClashAPI::class.java)
         val clan = cApi.getClan(entry.tag)
+        val thRange = "${JimbotStorage.emojiMap["th${entry.thMin}"]}TH${entry.thMin} - ${JimbotStorage.emojiMap["th${entry.thMax}"]}TH${entry.thMax}"
+
         title = "${entry.name} ~ ${entry.tag}"
         url = getCocClanLink(entry.tag)
         clan.badgeUrls.large?.let { thumbnail { url = it } }
@@ -43,6 +56,7 @@ class ClanEmbedsCommand : BaseClanCommand() {
             .replace("[1]", "${clan.clanCapital?.capitalHallLevel ?: 0}")
             .replace("[2]", clan.capitalLeague.let { "${JimbotStorage.emojiMap[leagueToEmoji(it.name ?: "unranked")]!!} ${it.name ?: "Unranked"}" })
             .replace("[3]", if (entry.isFWA) "FWA" else "Future FWA")
+            .replace("[4]", thRange)
         field {
             name = "${JimbotStorage.emojiMap["crown"]} __**Leader**__"
             value = "<@${entry.leader.id}>"

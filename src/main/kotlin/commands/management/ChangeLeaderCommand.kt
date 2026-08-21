@@ -17,7 +17,7 @@ class ChangeLeaderCommand : BaseManagementCommand() {
     override val sub: SubCommandType = ChangeLeader
     override val arguments: List<Argument> = listOf(
         Argument(User, false, "leader"),
-        Argument(ClanTag, false, "clan_tag"),
+        Argument(Clan, false),
     )
 
     override suspend fun execute(context: SlashCommandContext) {
@@ -27,7 +27,7 @@ class ChangeLeaderCommand : BaseManagementCommand() {
             val userService by inject<UserService>(UserService::class.java)
 
             val user = interaction.command.users["leader"] ?: return
-            val clanTag = interaction.command.strings["clan_tag"]?.withPrefix("#") ?: return
+            val clanTag = interaction.command.strings[ArgumentType.Clan.n] ?: return
 
             clanService.updateLeader(user.id.value, clanTag)?.let { (clan, oldUser) ->
 
