@@ -453,11 +453,39 @@ enum class ButtonIds(val emoji: String) {
     val n = "$emoji $name"
 }
 
-enum class ModalIds(val tInputIds: List<String>) {
-    EXIT_CONFIRMATION(listOf("Player", "Reason")),
-    CLAN_MODIFY(listOf("isFWA", "thMin", "thMax")),
-    NEW_ENTRY_POST(listOf("PlayerTag", "AgeCountry", "Screenshot1", "Screenshot2", "Screenshot3"));
+sealed interface ModalId {
+    val title: String
 
-    val n = name.lowercase()
+    fun id(extraData: String? = null): String = "${title.lowercase().replace(" ", "_")}${extraData?.let { "[$it]" } ?: ""}"
+    fun idCheck(input: String): Boolean = input.startsWith(id())
+
+    companion object {
+        fun extractExtraData(id: String): String? = if (id.contains("[")) id.substringAfter("[").substringBefore("]") else null
+    }
+
+    data object ExitConfirmation : ModalId {
+        override val title = "Exit Confirmation"
+
+        const val PLAYER = "Player"
+        const val REASON = "Reason"
+    }
+
+    data object ClanModify : ModalId {
+        override val title = "Clan Modify"
+
+        const val IS_FWA = "IsFwa"
+        const val TH_MIN = "ThMin"
+        const val TH_MAX = "ThMax"
+    }
+
+    data object NewEntryPost : ModalId {
+        override val title = "New Entry Post"
+
+        const val PLAYER_TAG = "PlayerTag"
+        const val AGE_COUNTRY = "AgeCountry"
+        const val SCREENSHOT_1 = "Screenshot1"
+        const val SCREENSHOT_2 = "Screenshot2"
+        const val SCREENSHOT = "Screenshot"
+    }
 }
 

@@ -96,7 +96,7 @@ object JimbotStorage {
                 RoleGroup(
                     "TH",
                     roleAliasMap["thLns"]!!,
-                    thRange.mapNotNull { roleAliasMap["th$it"] },
+                    (9..thRange.last).mapNotNull { roleAliasMap["th$it"] },
                 ),
                 RoleGroup(
                     "New",

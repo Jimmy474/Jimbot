@@ -51,36 +51,36 @@ class ApplyCommand : BaseRecruitmentCommand() {
 
     override suspend fun onButton(context: ButtonContext): Boolean {
         if (Enum.valueOfOrNull<ButtonIds>(context.event.interaction.componentId) != NewEntry) return false
-        context.event.interaction.modal(ModalIds.NEW_ENTRY_POST.name, ModalIds.NEW_ENTRY_POST.n) {
+        context.event.interaction.modal(ModalId.NewEntryPost.title, ModalId.NewEntryPost.id()) {
             label("Player Tag") {
                 description = "Enter Your In Game Player Tag"
-                textInput(TextInputStyle.Short, ModalIds.NEW_ENTRY_POST.tInputIds[0]) {
+                textInput(TextInputStyle.Short, ModalId.NewEntryPost.PLAYER_TAG) {
                     placeholder = "E.g. #1abcd2efg"
                     required = true
                 }
             }
             label("Age & Country") {
                 description = "Enter Your Age And Country Separated By Comma A \",\"."
-                textInput(TextInputStyle.Short, ModalIds.NEW_ENTRY_POST.tInputIds[1]) {
+                textInput(TextInputStyle.Short, ModalId.NewEntryPost.AGE_COUNTRY) {
                     placeholder = "E.g. 21, United States"
                     required = true
                 }
             }
             label("Screenshot 1") {
                 description = "Upload A Screenshot Of Your In Game Profile Tab"
-                fileUpload(ModalIds.NEW_ENTRY_POST.tInputIds[2]) {
+                fileUpload(ModalId.NewEntryPost.SCREENSHOT) {
                     required = true
                 }
             }
             label("Screenshot 2") {
                 description = "Upload A Screenshot Of Your Active War Base Layout In Photo Mode"
-                fileUpload(ModalIds.NEW_ENTRY_POST.tInputIds[3]) {
+                fileUpload(ModalId.NewEntryPost.SCREENSHOT_1) {
                     required = true
                 }
             }
             label("Screenshot 3") {
                 description = "Upload A Screenshot Of Your Active War Base Selection Screen"
-                fileUpload(ModalIds.NEW_ENTRY_POST.tInputIds[4]) {
+                fileUpload(ModalId.NewEntryPost.SCREENSHOT_2) {
                     required = true
                 }
             }
@@ -90,34 +90,34 @@ class ApplyCommand : BaseRecruitmentCommand() {
 
     @Suppress("D")
     override suspend fun onModal(context: ModalContext): Boolean {
-        if (context.event.interaction.modalId != ModalIds.NEW_ENTRY_POST.n) return false
+        if (!ModalId.NewEntryPost.idCheck(context.event.interaction.modalId)) return false
         with(context.event) {
             var ts = Clock.System.now()
-            val pTag = interaction.textInputs[ModalIds.NEW_ENTRY_POST.tInputIds[0]]!!.value!!.withPrefix("#")
-            val ac = interaction.textInputs[ModalIds.NEW_ENTRY_POST.tInputIds[1]]!!.value!!.split(",").map { it.trim() }
-            val age = ac[0].toIntOrNull() ?: throw Exception("Age Not Found")
+            val pTag = interaction.textInputs[ModalId.NewEntryPost.PLAYER_TAG]!!.value!!.withPrefix("#")
+            val ac = interaction.textInputs[ModalId.NewEntryPost.AGE_COUNTRY]!!.value!!.split(",").map { it.trim() }
+            val age = ac[0].toIntOrNull() ?: throw JimbotError.InvalidArgument("Age Not Found, Please Enter Age And Country Separated By Comma A \",\".")
             val country = ac[1]
 
             val response = interaction.deferEphemeralResponse()
             try {
-                val ss1Id = interaction.fileUploads[ModalIds.NEW_ENTRY_POST.tInputIds[2]]?.valueIds[0]
-                    ?: throw Exception("Screenshot 1 Not Found")
+                val ss1Id = interaction.fileUploads[ModalId.NewEntryPost.SCREENSHOT]?.valueIds[0]
+                    ?: throw JimbotError.InvalidArgument("Screenshot 1 Not Found")
                 val ss1 =
-                    interaction.resolvedObjects?.attachments!![ss1Id].takeIf { it?.isImage == true } ?: throw Exception(
+                    interaction.resolvedObjects?.attachments!![ss1Id].takeIf { it?.isImage == true } ?: throw JimbotError.InvalidArgument(
                         "Screenshot 1 Is Either Not An Image Or Not Found"
                     )
 
-                val ss2Id = interaction.fileUploads[ModalIds.NEW_ENTRY_POST.tInputIds[3]]?.valueIds[0]
-                    ?: throw Exception("Screenshot 2 Not Found")
+                val ss2Id = interaction.fileUploads[ModalId.NewEntryPost.SCREENSHOT_1]?.valueIds[0]
+                    ?: throw JimbotError.InvalidArgument("Screenshot 2 Not Found")
                 val ss2 =
-                    interaction.resolvedObjects?.attachments!![ss2Id].takeIf { it?.isImage == true } ?: throw Exception(
+                    interaction.resolvedObjects?.attachments!![ss2Id].takeIf { it?.isImage == true } ?: throw JimbotError.InvalidArgument(
                         "Screenshot 2 Is Either Not An Image Or Not Found"
                     )
 
-                val ss3Id = interaction.fileUploads[ModalIds.NEW_ENTRY_POST.tInputIds[4]]?.valueIds[0]
-                    ?: throw Exception("Screenshot 3 Not Found")
+                val ss3Id = interaction.fileUploads[ModalId.NewEntryPost.SCREENSHOT_2]?.valueIds[0]
+                    ?: throw JimbotError.InvalidArgument("Screenshot 3 Not Found")
                 val ss3 =
-                    interaction.resolvedObjects?.attachments!![ss3Id].takeIf { it?.isImage == true } ?: throw Exception(
+                    interaction.resolvedObjects?.attachments!![ss3Id].takeIf { it?.isImage == true } ?: throw JimbotError.InvalidArgument(
                         "Screenshot 3 Is Either Not An Image Or Not Found"
                     )
 

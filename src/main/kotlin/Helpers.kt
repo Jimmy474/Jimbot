@@ -218,8 +218,7 @@ fun AbstractMessageCreateBuilder.thLinkEmbed(th: Long) {
 fun getMessageLink(guildId: ULong, msg: Message): String = "https://discord.com/channels/$guildId/${msg.channelId.value}/${msg.id.value}"
 
 suspend fun manageNickname(member: Member){
-    val nick =
-        (member.nickname ?: member.username).replace(Regex("^[a-zA-Z0-9]+ ~ "), "").replace(Regex("\\[[0-9]+]$"), "")
+    val nick = (member.nickname ?: member.username).replace(Regex("^[a-zA-Z0-9]+ ~ "), "").replace(Regex("\\[[0-9]+]$"), "")
 
     val prefixedRoleIds = JimbotStorage.roleGroups.flatMap { it.roles }
         .filter { it.prefix != null }
@@ -262,14 +261,14 @@ suspend fun updateMemberRoleGroup(member: Member, roleAlias: String?, groupName:
         } ?: return
     }
 
-    for (role in group.roles) {
-        if (role.id == expectedRole?.id) {
-            if (!member.roleIds.contains(Snowflake(role.id))) {
-                member.addRole(Snowflake(role.id))
+    for ((id) in group.roles) {
+        if (id == expectedRole?.id) {
+            if (!member.roleIds.contains(Snowflake(id))) {
+                member.addRole(Snowflake(id))
             }
         }else {
-            if (member.roleIds.contains(Snowflake(role.id))) {
-                member.removeRole(Snowflake(role.id))
+            if (member.roleIds.contains(Snowflake(id))) {
+                member.removeRole(Snowflake(id))
             }
         }
     }

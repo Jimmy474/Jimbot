@@ -56,10 +56,10 @@ class ExitCommand(
                 return
             }
 
-            interaction.modal("Exit Confirmation", ModalIds.EXIT_CONFIRMATION.name) {
+            interaction.modal(ModalId.ExitConfirmation.title, ModalId.ExitConfirmation.id()) {
                 label("Player") {
                     description = "All Selected Players Associated With This User Will Be Exited."
-                    stringSelect(ModalIds.EXIT_CONFIRMATION.tInputIds[0]) {
+                    stringSelect(ModalId.ExitConfirmation.PLAYER) {
                         dbUser.players.forEach {
                             option(it.name, it.id)
                         }
@@ -67,7 +67,7 @@ class ExitCommand(
                     }
                 }
                 label("Reason") {
-                    textInput(TextInputStyle.Paragraph, ModalIds.EXIT_CONFIRMATION.tInputIds[1]) {
+                    textInput(TextInputStyle.Paragraph, ModalId.ExitConfirmation.REASON) {
                         placeholder = "Enter The Reason For This Users Exit..."
                         required = true
                     }
@@ -77,7 +77,7 @@ class ExitCommand(
     }
 
     override suspend fun onModal(context: ModalContext): Boolean {
-        if (Enum.valueOfOrNull<ModalIds>(context.event.interaction.modalId) != ModalIds.EXIT_CONFIRMATION) return false
+        if (!ModalId.ExitConfirmation.idCheck(context.event.interaction.modalId)) return false
 
         with(context.event) {
             processExitCommand()
@@ -103,8 +103,8 @@ class ExitCommand(
 
     suspend fun ModalSubmitInteractionCreateEvent.processExitCommand() {
         val response = interaction.deferEphemeralResponse()
-        val playerTags = interaction.stringSelects[ModalIds.EXIT_CONFIRMATION.tInputIds[0]]!!.values
-        val reason = interaction.textInputs[ModalIds.EXIT_CONFIRMATION.tInputIds[1]]!!.value!!
+        val playerTags = interaction.stringSelects[ModalId.ExitConfirmation.PLAYER]!!.values
+        val reason = interaction.textInputs[ModalId.ExitConfirmation.REASON]!!.value!!
 
         val jimBot: Kord by inject(Kord::class.java)
         val us: UserService by inject(UserService::class.java)

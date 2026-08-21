@@ -92,29 +92,31 @@ enum class SubCommandType(val description: String) {
 }
 
 @Suppress("unused")
-enum class JimbotError(val description: String) {
-    InvalidArgument("Argument Is Invalid"),
-    MissingArgument("Argument Is Missing"),
-    CommandNotFound("Command Not Found"),
-    InvalidCommand("Command Is Invalid"),
-    InvalidSyntax("Command Syntax Is Invalid"),
-    InvalidRole("Role Is Invalid"),
-    InvalidUser("User Is Invalid"),
-    InvalidChannel("Channel Is Invalid"),
-    InvalidMember("Member Is Invalid"),
-    InvalidGuild("Guild Is Invalid"),
-    InvalidEmoji("Emoji Is Invalid"),
-    InvalidMessage("Message Is Invalid"),
-    UserNotFound("User Not Found"),
-    MemberNotFound("Member Not Found"),
-    RoleNotFound("Role Not Found"),
-    ChannelNotFound("Channel Not Found"),
-    GuildNotFound("Guild Not Found"),
-    EmojiNotFound("Emoji Not Found"),
-    MessageNotFound("Message Not Found"),
-    PermissionDenied("Permission Denied"),
-    InvalidDuration("Duration Is Invalid"),
-    InvalidColor("Color Is Invalid"),
-    PlayerNotLinked("No Player Tag Is Linked With This User."),
-    PlayerNotInClan("No Linked Account Of The Player Is In Any Family Clan."),
+abstract class JimbotError : Exception() {
+    open val description: String = ""
+
+    data class InvalidArgument(override val description: String = "Argument Is Invalid") : JimbotError()
+    data class MissingArgument(override val description: String = "Argument Is Missing") : JimbotError()
+    data class CommandNotFound(override val description: String = "Command Not Found") : JimbotError()
+    data class InvalidCommand(override val description: String = "Command Is Invalid") : JimbotError()
+    data class InvalidSyntax(override val description: String = "Command Syntax Is Invalid") : JimbotError()
+    data class InvalidRole(override val description: String = "Role Is Invalid") : JimbotError()
+    data class InvalidUser(override val description: String = "User Is Invalid") : JimbotError()
+    data class InvalidChannel(override val description: String = "Channel Is Invalid") : JimbotError()
+    data class InvalidMember(override val description: String = "Member Is Invalid") : JimbotError()
+    data class InvalidGuild(override val description: String = "Guild Is Invalid") : JimbotError()
+    data class InvalidEmoji(override val description: String = "Emoji Is Invalid") : JimbotError()
+    data class InvalidMessage(override val description: String = "Message Is Invalid") : JimbotError()
+    data class UserNotFound(override val description: String = "User Not Found") : JimbotError()
+    data class MemberNotFound(override val description: String = "Member Not Found") : JimbotError()
+    data class RoleNotFound(override val description: String = "Role Not Found") : JimbotError()
+    data class ChannelNotFound(override val description: String = "Channel Not Found") : JimbotError()
+    data class GuildNotFound(override val description: String = "Guild Not Found") : JimbotError()
+    data class EmojiNotFound(override val description: String = "Emoji Not Found") : JimbotError()
+    data class MessageNotFound(override val description: String = "Message Not Found") : JimbotError()
+    data class PermissionDenied(override val description: String = "Permission Denied") : JimbotError()
+    data class InvalidDuration(override val description: String = "Duration Is Invalid") : JimbotError()
+    data class InvalidColor(override val description: String = "Color Is Invalid") : JimbotError()
+    data class PlayerNotLinked(override val description: String = "No Player Tag Is Linked With This User.") : JimbotError()
+    data class PlayerNotInClan(override val description: String = "No Linked Account Of The Player Is In Any Family Clan.") : JimbotError()
 }

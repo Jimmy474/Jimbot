@@ -1,9 +1,6 @@
 package com.jimmy.commands
 
-import com.jimmy.GUILD_ID
-import com.jimmy.JimLogger
-import com.jimmy.JimbotStorage
-import com.jimmy.roleAliasMap
+import com.jimmy.*
 import dev.kord.core.Kord
 import dev.kord.core.behavior.interaction.respondEphemeral
 import dev.kord.core.entity.interaction.SubCommand
@@ -46,8 +43,7 @@ class CommandRouter(
     }
 
     suspend fun routeReaction(event: ReactionAddEvent): Boolean {
-        if (event.getUser().isBot) return false
-        return allModules.any { it.onReaction(ReactionContext(event)) }
+        return !event.getUser().isBot && allModules.any { it.onReaction(ReactionContext(event)) }
     }
 
     fun initialize(jimBot: Kord) {
@@ -79,9 +75,13 @@ class CommandRouter(
         }
 
         jimBot.on<ModalSubmitInteractionCreateEvent> {
-            val result = routeModal(this)
-            if (!result) {
-                interaction.respondEphemeral { content = "Modal not found" }
+            try {
+                val result = routeModal(this)
+                if (!result) {
+                    interaction.respondEphemeral { content = "Modal not found" }
+                }
+            } catch (e: JimbotError) {
+                interaction.respondEphemeral { content = e.message }
             }
         }
 

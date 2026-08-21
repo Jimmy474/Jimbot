@@ -6,8 +6,8 @@ import com.jimmy.commands.SlashCommandContext
 import com.jimmy.database.ClanService
 import dev.kord.common.entity.TextInputStyle
 import dev.kord.core.behavior.interaction.modal
+import dev.kord.core.behavior.interaction.respondEphemeral
 import dev.kord.core.behavior.interaction.respondPublic
-import dev.kord.core.behavior.interaction.response.respond
 import org.koin.java.KoinJavaComponent.inject
 
 class ModifyClanCommand : BaseLeadershipCommand() {
@@ -16,30 +16,29 @@ class ModifyClanCommand : BaseLeadershipCommand() {
 
     override suspend fun execute(context: SlashCommandContext) {
         with(context.event) {
-            val response = interaction.deferEphemeralResponse()
             val clanTag = interaction.command.strings[ArgumentType.Clan.n] ?: return
             val cs by inject<ClanService>(ClanService::class.java)
 
             cs.getClanByTag(clanTag)?.let { dto ->
                 if (dto.leader.id != interaction.user.id.value) {
-                    response.respond { content = "You are not the leader of this clan." }
+                    interaction.respondEphemeral { content = "You are not the leader of this clan." }
                 }
 
-                interaction.modal(ModalIds.CLAN_MODIFY.name, "${ModalIds.CLAN_MODIFY.n}${dto.tag}") {
+                interaction.modal(ModalId.ClanModify.title, ModalId.ClanModify.id(dto.tag)) {
                     label("is FWA") {
-                        checkbox(ModalIds.CLAN_MODIFY.tInputIds[0]) {
+                        checkbox(ModalId.ClanModify.IS_FWA) {
                             default = dto.isFWA
                         }
                     }
                     label("TH Min") {
-                        textInput(TextInputStyle.Short, ModalIds.CLAN_MODIFY.tInputIds[1]) {
+                        textInput(TextInputStyle.Short, ModalId.ClanModify.TH_MIN) {
                             placeholder = "E.g. 13"
                             required = true
                             value = dto.thMin.toString()
                         }
                     }
                     label("TH Max") {
-                        textInput(TextInputStyle.Short, ModalIds.CLAN_MODIFY.tInputIds[2]) {
+                        textInput(TextInputStyle.Short, ModalId.ClanModify.TH_MAX) {
                             placeholder = "E.g. 15"
                             required = true
                             value = dto.thMax.toString()
@@ -49,23 +48,23 @@ class ModifyClanCommand : BaseLeadershipCommand() {
 
                 return
             }
-            response.respond { content = "clan not found" }
+            interaction.respondEphemeral { content = "clan not found" }
         }
     }
 
     override suspend fun onModal(context: ModalContext): Boolean {
-        if (!context.event.interaction.modalId.startsWith(ModalIds.CLAN_MODIFY.n)) return false
+        if (!ModalId.ClanModify.idCheck(context.event.interaction.modalId)) return false
         with(context.event) {
-            val clanTag = interaction.modalId.removePrefix(ModalIds.CLAN_MODIFY.n)
+            val clanTag = ModalId.extractExtraData(context.event.interaction.modalId) ?: throw JimbotError.InvalidArgument("Clan Tag Not Found")
             val cs by inject<ClanService>(ClanService::class.java)
-            val isFWA = interaction.checkboxes[ModalIds.CLAN_MODIFY.tInputIds[0]]?.value ?: false
-            val thMin = interaction.textInputs[ModalIds.CLAN_MODIFY.tInputIds[1]]?.value?.toIntOrNull() ?: JimbotStorage.thRange.first
-            val thMax = interaction.textInputs[ModalIds.CLAN_MODIFY.tInputIds[2]]?.value?.toIntOrNull() ?: JimbotStorage.thRange.last
+            val isFWA = interaction.checkboxes[ModalId.ClanModify.IS_FWA]?.value ?: false
+            val thMin = interaction.textInputs[ModalId.ClanModify.TH_MIN]?.value?.toIntOrNull() ?: JimbotStorage.thRange.first
+            val thMax = interaction.textInputs[ModalId.ClanModify.TH_MAX]?.value?.toIntOrNull() ?: JimbotStorage.thRange.last
 
             cs.getClanByTag(clanTag)?.let {
                 val _ = cs.updateInfo(it.id, isFWA, thMin, thMax)
                 interaction.respondPublic { content = "Clan Info Updated Successfully, dont forget to update the embeds in <#${channelsList["clans"]}>" }
-            } ?: interaction.respondPublic { content = "Clan Not Found" }
+            } ?: throw JimbotError.InvalidArgument("Clan Not Found")
 
             return true
         }
