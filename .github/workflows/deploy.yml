@@ -18,6 +18,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          cache: gradle
 
       - name: Build jar
         run: ./gradlew shadowJar
@@ -28,16 +29,16 @@ jobs:
       - name: List resources files
         run: ls -R resources
 
-      - name: Upload Jar via SSH
-        uses: wlixcc/SFTP-Deploy-Action@v1.2.6
+      - name: Upload Jar Via SCP
+        uses: appleboy/scp-action@v0.1.7
         with:
-          server: ${{ secrets.SERVER_HOST }}
+          host: ${{ secrets.SERVER_HOST }}
           port: ${{ secrets.SERVER_PORT }}
           username: ${{ secrets.SERVER_USER }}
-          ssh_private_key: ${{ secrets.SSH_PRIVATE_KEY }}
-          local_path: './build/libs/bot.jar'
-          remote_path: "./"
-          sftp_only: 'true'
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          source: "build/libs/bot.jar"
+          target: "./"
+          strip_components: 2
 
       - name: Upload Resources via SSH
         uses: wlixcc/SFTP-Deploy-Action@v1.2.6
@@ -52,7 +53,7 @@ jobs:
 
       - name: Restart server
         run: |
-          curl -X POST "https://gh-panel.glacierhosting.org/api/client/servers/${{ secrets.PTERO_SERVER_ID }}/power" \
+          curl -v -X POST "https://gh-panel.glacierhosting.org/api/client/servers/${{ secrets.PTERO_SERVER_ID }}/power" \
           -H "Authorization: Bearer ${{ secrets.PTERO_API_KEY }}" \
           -H "Accept: Application/vnd.pterodactyl.v1+json" \
           -H "Content-Type: application/json" \
