@@ -16,6 +16,7 @@ import com.jimmy.commands.sync.SyncPostCommand
 import com.jimmy.database.*
 import com.lycoon.clashapi.core.ClashAPI
 import dev.kord.common.entity.ChannelType
+import dev.kord.common.entity.optional.firstOrNull
 import dev.kord.common.entity.optional.value
 import dev.kord.core.Kord
 import dev.kord.core.behavior.edit
@@ -331,7 +332,9 @@ suspend fun AutoCompleteInteractionCreateEvent.handleAutoCompleteArguments() {
         return
     }
 
-    val argument = interaction.command.data.options.value?.firstOrNull { it.focused.value == true }?.let { Enum.valueOfOrNull<ArgumentType>(it.name) }
+    val argument = interaction.command.data.options.value?.firstOrNull()?.values?.firstOrNull { it.focused.value == true }?.let {
+        Enum.valueOfOrNull<ArgumentType>(it.name)
+    }
 
     if (argument == ArgumentType.Clan) {
         interaction.suggestString {
@@ -379,12 +382,12 @@ suspend fun AutoCompleteInteractionCreateEvent.handleAutoCompleteArguments() {
             }
             interaction.suggestString {
                 dbUser.players.forEach {
-                    choice(it.id, it.id)
+                    choice("${it.name} ~ ${it.id}", it.id)
                 }
             }
         }
 
-        else -> log.info("$cmd and $subCmd are not valid subcommands for autocomplete")
+        else -> log.info("/$cmd $subCmd ${argument?.name} are not valid subcommands for autocomplete")
     }
 }
 
