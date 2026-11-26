@@ -21,13 +21,13 @@ jobs:
           cache: gradle
 
       - name: Build jar
-        run: ./gradlew shadowJar
+        run: ./gradlew :bot:shadowJar
 
       - name: List build files
-        run: ls -R build/libs
+        run: ls -lh bot/build/libs/
 
       - name: List resources files
-        run: ls -R resources
+        run: ls -R resources/
 
       - name: Upload Jar via SSH
         uses: wlixcc/SFTP-Deploy-Action@v1.2.6
@@ -36,7 +36,7 @@ jobs:
           port: ${{ secrets.SERVER_PORT }}
           username: ${{ secrets.SERVER_USER }}
           ssh_private_key: ${{ secrets.SSH_PRIVATE_KEY }}
-          local_path: './build/libs/bot.jar'
+          local_path: './bot/build/libs/bot.jar'
           remote_path: "./"
           sftp_only: 'true'
 
@@ -47,7 +47,7 @@ jobs:
           port: ${{ secrets.SERVER_PORT }}
           username: ${{ secrets.SERVER_USER }}
           ssh_private_key: ${{ secrets.SSH_PRIVATE_KEY }}
-          local_path: './resources'
+          local_path: './resources/'
           remote_path: "./"
           sftp_only: 'true'
 
