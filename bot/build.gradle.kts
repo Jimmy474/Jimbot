@@ -21,7 +21,6 @@ group = "com.jimmy"
 version = "1.0-ALPHA"
 
 repositories {
-    mavenLocal()
     mavenCentral()
     maven("https://snapshots.kord.dev/")
 }
@@ -31,7 +30,7 @@ dependencies {
 
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.json)
-    implementation(files("libs/klashapi-0.1.0-alpha.1.jar"))
+    implementation(libs.klash.api)
     implementation(libs.dotenv.kotlin)
     implementation(platform(libs.koin.bom))
     implementation(libs.koin.core)

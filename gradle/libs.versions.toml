@@ -23,7 +23,7 @@ vcu = "1.1.2"
 okhttp = "5.5.1"
 
 [libraries]
-klash-api = { module = "com.jimmy:klashapi", version.ref = "klash-api" }
+klash-api = { module = "io.github.jimmy474:klashapi", version.ref = "klash-api" }
 dotenv-kotlin = { module = "io.github.cdimascio:dotenv-kotlin", version.ref = "dotenv" }
 exposed-core = { module = "org.jetbrains.exposed:exposed-core", version.ref = "exposed" }
 exposed-dao = { module = "org.jetbrains.exposed:exposed-dao", version.ref = "exposed" }
