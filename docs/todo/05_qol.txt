@@ -1,0 +1,18 @@
+PHASE 5: QUALITY OF LIFE
+
+[x] Auto defer system
+Difficulty: Medium
+Impact: High
+
+[x] Cooldown system
+Difficulty: Medium
+Impact: Medium
+
+[x] Logging improvements
+Difficulty: Easy
+Impact: Medium
+
+GOAL:
+Reduce bugs + improve stability
+
+STATUS: COMPLETED

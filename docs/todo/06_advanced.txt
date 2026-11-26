@@ -1,0 +1,18 @@
+PHASE 6: ADVANCED
+
+[ ] Dependency Injection support
+Difficulty: Hard
+Impact: Very High
+
+[ ] Plugin system
+Difficulty: Hard
+Impact: Very High
+
+[ ] Command DSL
+Difficulty: Very Hard
+Impact: Extreme
+
+GOAL:
+Turn project into reusable framework
+
+STATUS: NOT STARTED

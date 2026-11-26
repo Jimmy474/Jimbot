@@ -1,5 +1,8 @@
+guildId = "1377693725005844500"
+serverName = "Hakai Jins"
+serverNameWithEmoji = "<[server_logo]> Hakai Jins"
 townHallMin = 13
-townHallMax = 18
+townHallMax = 19
 
 applyInfo = '''
 ### __If You Want To Join Us Please Follow The Steps Below__
@@ -28,7 +31,7 @@ applyInfo = '''
 '''
 
 requirements = '''
-<[th13]> TH13 / <[th14]> TH14 / <[th15]> TH15 / <[th16]> TH16 / <[th17]> TH17 / <[th18]> TH18
+<[th13]> TH13 / <[th14]> TH14 / <[th15]> TH15 / <[th16]> TH16 / <[th17]> TH17 / <[th18]> TH18 / <[th19]> TH19
 ### Required Troops
 * <[icgoblin]> Goblins : `7+` [(0)]
 * <[icballoon]> Balloons : `9+` [(1)]
@@ -118,6 +121,7 @@ thUpgradeFaqs = [
     > * If You Rush With Low War Weight We Might Have To Kick You Out.
 
     ## 2. __Required War Weights Before Upgrading__
+    > * `TH18 -> TH19 : 178K (35600 x 5)`
     > * `TH17 -> TH18 : 168K (33600 x 5)`
     > * `TH16 -> TH17 : 158K (31600 x 5)`
     > * `TH15 -> TH16 : 148K (29600 x 5)`
@@ -262,7 +266,317 @@ leadershipChange = '''
 -# ⚔️ Prepare The Armies, Plan The Attacks, And Keep The War Streak Alive. Clash On!
 '''
 
+[sync]
+details = "1383117541932531752"
+category = "1383114783959679147"
+
+[channels]
+apply = "1478436708545593425"
+entry = "1380480508802236568"
+spots = "1379868259469234277"
+landing = "1481201438443966607"
+support = "1379133640860110878"
+memLog = "1380096243518148638"
+whatFwa = "1378993541774053376"
+fwaBaseGuide = "1380505707757047818"
+clans = "1378993746292768869"
+fwaBases = "1379003663871115285"
+exitLog = "1379729140105875548"
+raidVE = "1378802551377367121"
+cgVE = "1379729488820306091"
+eosVE = "1379729517995622410"
+cwlVE = "1379729547238572102"
+syncDet = "1383117541932531752"
+staffCat = "1380475191075016724"
+
+[tags]
+new = "1380484694738600019"
+miss = "1380484750430699580"
+reApp = "1380484868844163143"
+susHis = "1380590631285559337"
+banHis = "1380590737950900356"
+comp = "1381552229634408458"
+Uth = "1478398010093211708"
+th9 = "1540076390915903508"
+th10 = "1540076347337089154"
+th11 = "1540076312129970248"
+th12 = "1540076248372613181"
+th13 = "1478396095754272951"
+th14 = "1478396190751195147"
+th15 = "1478396259986313419"
+th16 = "1478396289837170821"
+th17 = "1478396320333959219"
+th18 = "1478396350881337475"
+th19 = "1572006444474171422"
+
+[[roles]]
+id = "1378033748615888896"
+name = "--------Recruitment--------"
+aliases = ["recLns"]
+
+[[roles]]
+id = "1378033957786095696"
+name = "Gatekeeper"
+prefix = "GK"
+aliases = ["gate"]
+
+[[roles]]
+id = "1378034286933835948"
+name = "--------Leadership--------"
+aliases = ["leadLns"]
+
+[[roles]]
+id = "1377694070025093263"
+name = "Tech Lead"
+prefix = "TLead"
+aliases = ["tLead"]
+
+[[roles]]
+id = "1377702019204255774"
+name = "Leader"
+prefix = "Lead"
+aliases = ["lead"]
+
+[[roles]]
+id = "1377702601302343720"
+name = "Co-Leader"
+prefix = "Co"
+aliases = ["co"]
+
+[[roles]]
+id = "1377705296407040120"
+name = "Elder"
+prefix = "Eld"
+aliases = ["eld"]
+
+[[roles]]
+id = "1379123948993773608"
+name = "Trainee"
+prefix = "Trn"
+aliases = ["trn"]
+
+[[roles]]
+id = "1383114904868749442"
+name = "--------Sync--------"
+aliases = ["repLns"]
+
+[[roles]]
+id = "1385169016489902100"
+name = "--------CWL--------"
+aliases = ["cwlLns"]
+
+[[roles]]
+id = "1385169728472875028"
+name = "M1"
+aliases = ["m1"]
+
+[[roles]]
+id = "1378034187868831864"
+name = "--------Clan--------"
+aliases = ["clanLns"]
+
+[[roles]]
+id = "1377714782484037735"
+name = "--------Staff--------"
+aliases = ["stfLns"]
+
+[[roles]]
+id = "1382985180108689458"
+name = "--------TH--------"
+aliases = ["thLns"]
+
+[[roles]]
+id = "1572006032820019236"
+name = "TH19"
+prefix = "TH19"
+aliases = ["th19"]
+
+[[roles]]
+id = "1382985463585050764"
+name = "TH18"
+prefix = "TH18"
+aliases = ["th18"]
+
+[[roles]]
+id = "1382985434178523176"
+name = "TH17"
+prefix = "TH17"
+aliases = ["th17"]
+
+[[roles]]
+id = "1382985405435084880"
+name = "TH16"
+prefix = "TH16"
+aliases = ["th16"]
+
+[[roles]]
+id = "1382985357997637632"
+name = "TH15"
+prefix = "TH15"
+aliases = ["th15"]
+
+[[roles]]
+id = "1382985327492202577"
+name = "TH14"
+prefix = "TH14"
+aliases = ["th14"]
+
+[[roles]]
+id = "1382985257170763816"
+name = "TH13"
+prefix = "TH13"
+aliases = ["th13"]
+
+[[roles]]
+id = "1540075664919633980"
+name = "TH12"
+prefix = "TH12"
+aliases = ["th12"]
+
+[[roles]]
+id = "1540075701544157215"
+name = "TH11"
+prefix = "TH11"
+aliases = ["th11"]
+
+[[roles]]
+id = "1540075741096714360"
+name = "TH10"
+prefix = "TH10"
+aliases = ["th10"]
+
+[[roles]]
+id = "1540075776442105999"
+name = "TH9"
+prefix = "TH9"
+aliases = ["th9"]
+
+[[roles]]
+id = "1378034886119522385"
+name = "--------New-Member--------"
+aliases = ["newLns"]
+
+[[roles]]
+id = "1378035832291856434"
+name = "Approved"
+aliases = ["app"]
+
+[[roles]]
+id = "1378035044903424120"
+name = "Member"
+aliases = ["member"]
+
+[[roles]]
+id = "1378035125958479962"
+name = "Re-Apply"
+prefix = "RE"
+aliases = ["reApp"]
+
+[[roles]]
+id = "1378034736038940732"
+name = "Missing-Requirements"
+prefix = "Miss"
+aliases = ["miss"]
+
+[[roles]]
+id = "1378034651926626304"
+name = "Unqualified"
+prefix = "UQ"
+aliases = ["uqf"]
+
+[[roles]]
+id = "1380476463228260397"
+name = "carl-bot"
+aliases = ["carl"]
+
+[[roleGroups]]
+name = "Leadership"
+separator = "leadLns"
+roles = ["lead", "co", "eld", "trn"]
+sameWeight = false
+
+[[roleGroups]]
+name = "Rep"
+separator = "repLns"
+dynamicType = "rep"
+sameWeight = true
+
+[[roleGroups]]
+name = "Staff"
+separator = "stfLns"
+dynamicType = "staff"
+sameWeight = true
+
+[[roleGroups]]
+name = "Gatekeeper"
+separator = "recLns"
+roles = ["gate"]
+sameWeight = true
+
+[[roleGroups]]
+name = "Clan"
+separator = "clanLns"
+dynamicType = "clan"
+sameWeight = true
+
+[[roleGroups]]
+name = "TH"
+separator = "thLns"
+dynamicType = "th"
+sameWeight = false
+
+[[roleGroups]]
+name = "New"
+separator = "newLns"
+roles = ["app", "member", "reApp", "miss", "uqf"]
+sameWeight = false
+
+[[spots]]
+th = 9
+color = "0x555555"
+
+[[spots]]
+th = 10
+color = "0xB85E52"
+
+[[spots]]
+th = 11
+color = "0xE7DDCD"
+
+[[spots]]
+th = 12
+color = "0x7D83D3"
+
+[[spots]]
+th = 13
+color = "0x7AB1C5"
+
+[[spots]]
+th = 14
+color = "0xAC9175"
+
+[[spots]]
+th = 15
+color = "0x766D8E"
+
+[[spots]]
+th = 16
+color = "0xB88B51"
+
+[[spots]]
+th = 17
+color = "0x242523"
+
+[[spots]]
+th = 18
+color = "0xd3c0af"
+
+[[spots]]
+th = 19
+color = "0x12100e"
+
 [fwaBases]
+th19 = "https://link.clashofclans.com/en?action=OpenLayout&id=TH19%3AWB%3AAAAALwAAAAKZis0voKinBzADDGdzBWTS"
 th18 = "https://link.clashofclans.com/en?action=OpenLayout&id=TH18%3AWB%3AAAAAAgAAAAMIFXlpMp2DcHS1uqUMNgA4"
 th17 = "https://link.clashofclans.com/en?action=OpenLayout&id=TH17%3AWB%3AAAAAMwAAAAJvKqSJR0K6j5vKXNzKC0Eo"
 th16 = "https://link.clashofclans.com/en?action=OpenLayout&id=TH16%3AWB%3AAAAAWQAAAAHYhYD8UAx4YzwvwSR5_kYp"
@@ -274,4 +588,18 @@ th11 = "https://link.clashofclans.com/en?action=OpenLayout&id=TH11%3AWB%3AAAAAJQ
 th10 = "https://link.clashofclans.com/en?action=OpenLayout&id=TH10%3AWB%3AAAAASwAAAAHxz3UQ1NJeeTS0DGN61GmR"
 th9 = "https://link.clashofclans.com/en?action=OpenLayout&id=TH9%3AWB%3AAAAANQAAAAJg3suFcORqtzL2m38RiJuD"
 
-#th18Custom = "https://link.clashofclans.com/en?action=OpenLayout&id=TH18%3AWB%3AAAAALwAAAAJ845zdny-3C64P28ddXqtC"
+[points]
+missed_war_attack = -1
+missed_raid_attack = -0.5
+lose_war_3_star = -2
+didnt_attack_mirror = -0.5
+stupid_raid_attacks = -2
+penalty_limit = -15
+offensive_behaviour = -3
+war_attack = 1
+raid_attack = 1
+donations = 100
+donations_received = 100
+clan_games = 1000
+clan_rush = 500000
+points_expiry = 30

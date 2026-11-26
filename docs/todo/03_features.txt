@@ -1,0 +1,20 @@
+PHASE 3: FRAMEWORK FEATURES
+
+[x] Categories in annotation
+Difficulty: Easy
+Impact: Medium
+
+[x] Help system generation
+Difficulty: Medium
+Impact: High
+
+[x] Permission system
+Difficulty: Medium
+Impact: Very High
+Notes:
+- Move role checks out of router into CommandPermissionEvaluator and generated descriptors
+
+GOAL:
+Move logic out of router → into generated system
+
+STATUS: COMPLETED
