@@ -31,7 +31,7 @@ dependencies {
 
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.json)
-    implementation(libs.klash.api)
+    implementation(files("libs/klashapi-0.1.0-alpha.1.jar"))
     implementation(libs.dotenv.kotlin)
     implementation(platform(libs.koin.bom))
     implementation(libs.koin.core)
