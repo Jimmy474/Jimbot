@@ -7,7 +7,7 @@ import com.jimmy.database.ServerLogService
 import com.jimmy.database.ServerLogType.SERVER_EXIT
 import com.jimmy.database.UserDTO
 import com.jimmy.database.UserService
-import com.lycoon.clashapi.models.player.Player
+import com.jimmy.klash.model.Player
 import dev.kord.common.Color
 import dev.kord.common.entity.Snowflake
 import dev.kord.core.behavior.channel.createEmbed
@@ -156,26 +156,30 @@ fun MessageBuilder.playerEmbeds(player: Player, ccResult: ChocolateClashResult, 
         field {
             inline = true
             name = "__**General Stats**__"
-            value = "**${JimbotStorage.emojiMap["th${player.townHallLevel}"]} TH :** ${player.townHallLevel}${
-                getTHSuperScript(player.townHallWeaponLevel)
-            }\n" +
-                    "**${JimbotStorage.emojiMap["xp"]} Exp :** ${player.expLevel}\n" +
-                    "**${JimbotStorage.emojiMap["fullstar"]} Stars :** ${player.warStars}"
+            value = """
+                **${JimbotStorage.emojiMap["th${player.townHallLevel}"]} TH :** ${player.townHallLevel}${getTHSuperScript(player.townHallWeaponLevel ?: 10)}
+                **${JimbotStorage.emojiMap["xp"]} Exp :** ${player.expLevel}
+                **${JimbotStorage.emojiMap["fullstar"]} Stars :** ${player.warStars}
+            """.trimIndent()
         }
 
         field {
             inline = true
             name = "__**Attacks**__"
-            value = "**${JimbotStorage.emojiMap["trophy"]} Trophies :** ${player.trophies}\n" +
-                    "**${JimbotStorage.emojiMap["cocfight"]} Attacks :** ${player.attackWins}\n" +
-                    "**${JimbotStorage.emojiMap["cocshield"]} Defenses :** ${player.defenseWins}"
+            value = """
+                **${JimbotStorage.emojiMap["trophy"]} Trophies :** ${player.trophies}
+                **${JimbotStorage.emojiMap["cocfight"]} Attacks :** ${player.attackWins}
+                **${JimbotStorage.emojiMap["cocshield"]} Defenses :** ${player.defenseWins}
+            """.trimIndent()
         }
 
         field {
             inline = true
             name = "__**Donations**__"
-            value = "**${JimbotStorage.emojiMap["upvote"]} Donated:** ${player.donations}\n" +
-                    "**${JimbotStorage.emojiMap["downvote"]} Received:** ${player.donationsReceived}"
+            value = """
+                **${JimbotStorage.emojiMap["upvote"]} Donated:** ${player.donations}
+                **${JimbotStorage.emojiMap["downvote"]} Received:** ${player.donationsReceived}
+            """.trimIndent()
         }
         timestamp = time
     } // Stats

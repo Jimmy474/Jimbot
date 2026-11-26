@@ -1,13 +1,11 @@
 package com.jimmy.commands.recruitment
 
-import com.jimmy.ButtonIds
 import com.jimmy.JimbotStorage
+import com.jimmy.annotations.ButtonHandler
 import com.jimmy.annotations.SlashCommand
 import com.jimmy.classes.SpotsInfo
 import com.jimmy.classes.channelsList
-import com.jimmy.commands.ButtonContext
 import com.jimmy.commands.SlashCommandContext
-import com.jimmy.valueOfOrNull
 import dev.kord.common.entity.ButtonStyle
 import dev.kord.common.entity.DiscordPartialEmoji
 import dev.kord.common.entity.Snowflake
@@ -21,6 +19,7 @@ import dev.kord.core.event.interaction.ButtonInteractionCreateEvent
 import dev.kord.rest.builder.component.actionRow
 import dev.kord.rest.builder.message.EmbedBuilder
 import dev.kord.rest.builder.message.embed
+import generated.ButtonIds
 import kotlinx.coroutines.flow.collectLatest
 import kotlin.time.Clock
 
@@ -35,17 +34,8 @@ class SpotsInitiate : BaseRecruitmentCommand() {
         }
     }
 
-    override suspend fun onButton(context: ButtonContext): Boolean {
-        val bId = Enum.valueOfOrNull<ButtonIds>(context.event.interaction.componentId) ?: return false
-        with(context.event) {
-            when (bId) {
-                SpotsUp -> manageSpots()
-                SpotsDown -> manageSpots(false)
-                else -> return false
-            }
-            return true
-        }
-    }
+    @ButtonHandler("spots","up:⬆️") suspend fun ButtonInteractionCreateEvent.onUp() = manageSpots()
+    @ButtonHandler("spots","down:⬇️") suspend fun ButtonInteractionCreateEvent.onDown() = manageSpots(false)
 
     suspend fun ButtonInteractionCreateEvent.manageSpots(add: Boolean = true) {
 
@@ -126,10 +116,10 @@ suspend fun loadSpotsInfo(guild: GuildBehavior) {
                     queueEmbed(info)
                 }
                 actionRow {
-                    interactionButton(ButtonStyle.Success, ButtonIds.SpotsUp.name) {
+                    interactionButton(ButtonStyle.Success, ButtonIds.Spots.UP.id) {
                         emoji = DiscordPartialEmoji(name = "🔼")
                     }
-                    interactionButton(ButtonStyle.Danger, ButtonIds.SpotsDown.name) {
+                    interactionButton(ButtonStyle.Danger, ButtonIds.Spots.DOWN.id) {
                         emoji = DiscordPartialEmoji(name = "🔽")
                     }
                 }

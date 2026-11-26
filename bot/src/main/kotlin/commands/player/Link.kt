@@ -3,14 +3,14 @@ package com.jimmy.commands.player
 import com.jimmy.JimbotStorage
 import com.jimmy.annotations.SlashCommand
 import com.jimmy.classes.Argument
-import com.jimmy.classes.ArgumentType
+import com.jimmy.classes.ArgumentType.*
 import com.jimmy.commands.SlashCommandContext
 import com.jimmy.database.PlayerService
 import com.jimmy.database.UserService
 import com.jimmy.withPrefix
-import com.lycoon.clashapi.core.ClashAPI
 import dev.kord.core.behavior.interaction.respondEphemeral
 import org.koin.java.KoinJavaComponent.inject
+import com.jimmy.klash.api.KlashAPI
 
 @SlashCommand
 class Link : BasePlayerCommand() {
@@ -24,13 +24,13 @@ class Link : BasePlayerCommand() {
 
     override suspend fun execute(context: SlashCommandContext) {
         with(context.event) {
-            val user = interaction.command.users[ArgumentType.User.n] ?: return
-            val playerTag = interaction.command.strings[ArgumentType.PlayerTag.n]?.withPrefix("#") ?: return
+            val user = interaction.command.users[User.n] ?: return
+            val playerTag = interaction.command.strings[PlayerTag.n]?.withPrefix("#") ?: return
             val unlink = interaction.command.booleans["unlink"] ?: false
 
             val us by inject<UserService>(UserService::class.java)
             val ps by inject<PlayerService>(PlayerService::class.java)
-            val cs by inject<ClashAPI>(ClashAPI::class.java)
+            val cs by inject<KlashAPI>(KlashAPI::class.java)
 
             val dbUser = us.getUserById(user.id.value) ?: run {
                 interaction.respondEphemeral {
@@ -56,10 +56,10 @@ class Link : BasePlayerCommand() {
                 }
                 interaction.respondEphemeral { content = "Player Account Not Found" }
             } else {
-                val clashPlayer = cs.getPlayer(playerTag)
+                (val name1 = name, val clan1 = clan) = cs.getPlayer(playerTag)
                 val clan = JimbotStorage.clansList.firstOrNull {
                     it.tag.equals(
-                        clashPlayer.clan?.tag?.withPrefix("#"),
+                        clan1?.tag?.withPrefix("#"),
                         ignoreCase = true
                     )
                 }
@@ -76,7 +76,7 @@ class Link : BasePlayerCommand() {
                     }
                     return
                 }
-                val _ = ps.addPlayer(playerTag, clashPlayer.name, dbUser.id, clan?.id)
+                val _ = ps.addPlayer(playerTag, name1, dbUser.id, clan?.id)
                 interaction.respondEphemeral { content = "Player Account Linked With The User ${user.mention}" }
             }
         }

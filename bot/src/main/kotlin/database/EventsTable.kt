@@ -6,13 +6,11 @@ import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.core.dao.id.IdTable
 import org.jetbrains.exposed.v1.dao.Entity
 import org.jetbrains.exposed.v1.dao.EntityClass
-import org.jetbrains.exposed.v1.javatime.timestamp
+import org.jetbrains.exposed.v1.datetime.timestamp
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.transactions.suspendTransaction
 import kotlin.time.Instant
-import kotlin.time.toJavaInstant
-import kotlin.time.toKotlinInstant
 
 object Events : IdTable<ULong>("events") {
     override val id = ulong("id").uniqueIndex().entityId()
@@ -30,11 +28,11 @@ class Event(id: EntityID<ULong>) : Entity<ULong>(id) {
     var endTs by Events.endTs
     var hasDuration by Events.hasDuration
 
-    fun toDTO() = EventDTO(id.value, name, hasDuration, startTs?.toKotlinInstant(), endTs?.toKotlinInstant())
+    fun toDTO() = EventDTO(id.value, name, hasDuration, startTs, endTs)
     fun fromDTO(dto: EventDTO) {
         name = dto.name
-        startTs = dto.startTs?.toJavaInstant()
-        endTs = dto.endTs?.toJavaInstant()
+        startTs = dto.startTs
+        endTs = dto.endTs
         hasDuration = dto.hasDuration
     }
 
@@ -65,8 +63,8 @@ class EventService(val database: Database) {
 
     suspend fun addSETimestamp(cnId: ULong, hasDur: Boolean, sts: Instant, ets: Instant? = null) = query {
         Event.findByIdAndUpdate(cnId) {
-            it.startTs = sts.toJavaInstant()
-            it.endTs = ets?.toJavaInstant()
+            it.startTs = sts
+            it.endTs = ets
             it.hasDuration = hasDur
         }?.toDTO()
     }

@@ -16,12 +16,12 @@
 > - Detect duplicate root:sub keys
 > - Fail at compile-time
 
-Move metadata to @SlashCommand
+✅ Move metadata to @SlashCommand
 : **Difficulty:** Medium
 : **Impact:** Very High
 
 > **Notes**
 > - root, sub, description inside annotation
-> - Remove from class fields
+> - Custom overrides or automated class name derivation
 
 ## STATUS: FINISHED

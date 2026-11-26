@@ -13,16 +13,11 @@ import dev.kord.core.entity.Message
 import dev.kord.core.event.interaction.ButtonInteractionCreateEvent
 import dev.kord.rest.builder.component.actionRow
 import dev.kord.rest.builder.message.embed
+import generated.ButtonIds
 import kotlin.time.Clock
 
 @SlashCommand
 class Temp : BaseManagementCommand() {
-
-    companion object {
-        const val TEMP_RUN = "TempRun"
-        const val TEMP_DELETE = "TempDelete"
-    }
-
     override val description: String = "Temporary Command For Development Purposes."
 
     override suspend fun execute(context: SlashCommandContext) {
@@ -39,11 +34,11 @@ class Temp : BaseManagementCommand() {
                     timestamp = Clock.System.now()
                 }
                 actionRow {
-                    interactionButton(ButtonStyle.Primary, TEMP_RUN) {
-                        emoji = DiscordPartialEmoji(name = "✅")
+                    interactionButton(ButtonStyle.Primary, ButtonIds.Temp.RUN.id) {
+                        emoji = DiscordPartialEmoji(name = ButtonIds.Temp.RUN.emoji)
                     }
-                    interactionButton(ButtonStyle.Secondary, TEMP_DELETE) {
-                        emoji = DiscordPartialEmoji(name = "❌")
+                    interactionButton(ButtonStyle.Secondary, ButtonIds.Temp.DELETE.id) {
+                        emoji = DiscordPartialEmoji(name = ButtonIds.Temp.DELETE.emoji)
                     }
                 }
             }
@@ -51,15 +46,15 @@ class Temp : BaseManagementCommand() {
         }
     }
 
-    @ButtonHandler(TEMP_RUN)
-    private suspend fun ButtonInteractionCreateEvent.tempRunButtonHandler() {
+    @ButtonHandler("temp","run:✅")
+    suspend fun ButtonInteractionCreateEvent.tempRunButtonHandler() {
         val respond = interaction.deferEphemeralResponse()
         tempRunner(interaction.message)
         respond.respond { content = "Temp Runner Finished" }
     }
 
-    @ButtonHandler(TEMP_DELETE)
-    private suspend fun ButtonInteractionCreateEvent.tempDeleteButtonHandler() {
+    @ButtonHandler("temp","delete:❌")
+    suspend fun ButtonInteractionCreateEvent.tempDeleteButtonHandler() {
         interaction.message.delete()
     }
 

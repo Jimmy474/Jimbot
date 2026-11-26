@@ -1,9 +1,12 @@
 package com.jimmy.commands
 
+import com.jimmy.annotations.CooldownType
 import com.jimmy.classes.Argument
 import com.jimmy.classes.CommandType
 import com.jimmy.classes.JimLogger
 import dev.kord.common.entity.Snowflake
+import dev.kord.core.behavior.interaction.response.DeferredEphemeralMessageInteractionResponseBehavior
+import dev.kord.core.behavior.interaction.response.DeferredPublicMessageInteractionResponseBehavior
 import dev.kord.core.event.interaction.ButtonInteractionCreateEvent
 import dev.kord.core.event.interaction.GuildChatInputCommandInteractionCreateEvent
 import dev.kord.core.event.interaction.ModalSubmitInteractionCreateEvent
@@ -16,6 +19,7 @@ abstract class CommandModule {
 
     abstract val root: CommandType
 
+    open val category: String get() = root.name
     open val allowedRoles: Set<Snowflake> get() = emptySet()
     open val bannedRoles: Set<Snowflake> get() = emptySet()
 
@@ -29,26 +33,13 @@ abstract class CommandModule {
 
     abstract val description: String
 
-    suspend fun validate(context: SlashCommandContext): ValidationResult {
-        val roles = context.event.interaction.user.roleIds
-        return when {
-            context.event.interaction.user.isBot -> ValidationResult.deny("Bots cannot use this command")
-            context.event.interaction.user.isOwner() -> ValidationResult.ok(this)
-            allowedRoles.isNotEmpty() && roles.intersect(allowedRoles)
-                .isEmpty() -> ValidationResult.deny("You are not allowed to use this command")
+    open val autoDefer: Boolean get() = false
+    open val autoDeferEphemeral: Boolean get() = true
+    open val cooldownSeconds: Long get() = 0L
+    open val cooldownType: CooldownType get() = CooldownType.USER
 
-            bannedRoles.isNotEmpty() && roles.intersect(bannedRoles)
-                .isNotEmpty() -> ValidationResult.deny("You are not allowed to use this command")
-
-            allowedChannels.isNotEmpty() && context.event.interaction.channelId !in allowedChannels -> ValidationResult.deny(
-                "You are not allowed to use this command in this channel"
-            )
-
-            bannedChannels.isNotEmpty() && context.event.interaction.channelId in bannedChannels -> ValidationResult.deny(
-                "You are not allowed to use this command in this channel"
-            )
-            else -> ValidationResult.ok(this)
-        }
+    open suspend fun validate(context: SlashCommandContext): ValidationResult {
+        return CommandPermissionEvaluator.evaluate(this, context)
     }
 
     abstract suspend fun execute(context: SlashCommandContext)
@@ -60,6 +51,8 @@ abstract class CommandModule {
 
 data class SlashCommandContext(
     val event: GuildChatInputCommandInteractionCreateEvent,
+    var deferredEphemeral: DeferredEphemeralMessageInteractionResponseBehavior? = null,
+    var deferredPublic: DeferredPublicMessageInteractionResponseBehavior? = null,
 )
 
 data class ButtonContext(
@@ -68,6 +61,8 @@ data class ButtonContext(
 
 data class ModalContext(
     val event: ModalSubmitInteractionCreateEvent,
+    val id: String,
+    val extraData: String?,
 )
 
 data class ReactionContext(
@@ -85,9 +80,6 @@ data class ValidationResult(
     }
 }
 
-/**
- * Tracks ongoing multistep flows. You can store one state object per message/user/etc.
- */
 interface FlowStateStore<S : Any> {
     fun put(key: Snowflake, state: S)
     fun get(key: Snowflake): S?

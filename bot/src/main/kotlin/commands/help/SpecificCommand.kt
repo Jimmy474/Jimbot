@@ -10,6 +10,7 @@ import com.jimmy.commands.SlashCommandContext
 import dev.kord.common.Color
 import dev.kord.core.behavior.interaction.respondPublic
 import dev.kord.rest.builder.message.embed
+import generated.GeneratedCommands
 import kotlin.time.Clock
 
 @SlashCommand
@@ -22,9 +23,13 @@ class SpecificCommand : BaseHelpCommand() {
 
             val selected = interaction.command.strings[ArgumentType.SubCommand.n] ?: return
 
-            val sCmd = CommandRouter.modules.firstOrNull { it.name.equals(selected, ignoreCase = true) } ?: run {
+            val sCmd = CommandRouter.modules.values.firstOrNull { it.name.equals(selected, ignoreCase = true) } ?: run {
                 interaction.respondPublic { content = "Command Not Found" }
                 return
+            }
+
+            val descriptor = GeneratedCommands.descriptorsByKey.values.firstOrNull { (val key, val sub) ->
+                sub.equals(selected, ignoreCase = true) || key.equals(selected, ignoreCase = true)
             }
 
             interaction.respondPublic {
@@ -39,11 +44,26 @@ class SpecificCommand : BaseHelpCommand() {
                         inline = false
                     }
 
+                    if (descriptor != null && descriptor.category.isNotBlank()) {
+                        field {
+                            name = "**Category**"
+                            value = descriptor.category
+                            inline = true
+                        }
+                    }
+
+                    if (descriptor != null && descriptor.cooldownSeconds > 0L) {
+                        field {
+                            name = "**Cooldown**"
+                            value = "${descriptor.cooldownSeconds}s (${descriptor.cooldownType})"
+                            inline = true
+                        }
+                    }
+
                     if (sCmd.arguments.isNotEmpty()) {
-                        sCmd.arguments.forEach { arg ->
-                            val argType = arg.type
+                        sCmd.arguments.forEach { (val argType = type, val optional, val name1 = name) ->
                             field {
-                                name = "**${arg.name}** (${if (arg.optional) "Optional" else "Required"})"
+                                name = "**$name1** (${if (optional) "Optional" else "Required"})"
                                 value = """
                                     ${JimbotStorage.emojiMap["bullet"]} **Type :** `${argType.name}`
                                     ${JimbotStorage.emojiMap["bullet"]} **Description :** ${argType.description}

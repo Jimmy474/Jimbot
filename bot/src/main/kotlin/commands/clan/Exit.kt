@@ -1,6 +1,8 @@
 package com.jimmy.commands.clan
 
 import com.jimmy.*
+import com.jimmy.annotations.ButtonHandler
+import com.jimmy.annotations.ModalHandler
 import com.jimmy.annotations.SlashCommand
 import com.jimmy.classes.*
 import com.jimmy.commands.ButtonContext
@@ -25,10 +27,10 @@ import dev.kord.core.behavior.interaction.respondEphemeral
 import dev.kord.core.behavior.reply
 import dev.kord.core.entity.Message
 import dev.kord.core.entity.channel.TextChannel
-import dev.kord.core.event.interaction.ModalSubmitInteractionCreateEvent
 import dev.kord.rest.builder.component.actionRow
 import dev.kord.rest.builder.component.option
 import dev.kord.rest.builder.message.embed
+import generated.*
 import org.koin.java.KoinJavaComponent.inject
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
@@ -55,18 +57,18 @@ class Exit(private val store: ExitFlowStore = ExitFlowStore()) : BaseClanCommand
                 return
             }
 
-            interaction.modal("Exit Confirmation", ModalIds.EXIT_CONFIRMATION.name) {
+            interaction.modal(ModalIds.ExitConfirmation.title, ModalIds.ExitConfirmation.id()) {
                 label("Player") {
                     description = "All Selected Players Associated With This User Will Be Exited."
-                    stringSelect(ModalIds.EXIT_CONFIRMATION.tInputIds[0]) {
-                        dbUser.players.forEach {
-                            option(it.name, it.id)
+                    stringSelect(ModalIds.ExitConfirmation.PLAYER) {
+                        dbUser.players.forEach { (val id, val name1 = name) ->
+                            option(name1, id)
                         }
                         allowedValues = 1..dbUser.players.size
                     }
                 }
                 label("Reason") {
-                    textInput(TextInputStyle.Paragraph, ModalIds.EXIT_CONFIRMATION.tInputIds[1]) {
+                    textInput(TextInputStyle.Paragraph, ModalIds.ExitConfirmation.REASON) {
                         placeholder = "Enter The Reason For This Users Exit..."
                         required = true
                     }
@@ -75,119 +77,118 @@ class Exit(private val store: ExitFlowStore = ExitFlowStore()) : BaseClanCommand
         }
     }
 
-    override suspend fun onModal(context: ModalContext): Boolean {
-        if (Enum.valueOfOrNull<ModalIds>(context.event.interaction.modalId) != ModalIds.EXIT_CONFIRMATION) return false
+    @ModalHandler("exit_confirmation", ["player", "reason"])
+    suspend fun ModalContext.onExitConfirmation() {
+        with(event) {
+            val playerTags = interaction.stringSelects[ModalIds.ExitConfirmation.PLAYER]!!.values
+            val reason = interaction.textInputs[ModalIds.ExitConfirmation.REASON]!!.value!!
 
-        with(context.event) {
-            processExitCommand()
-            return true
-        }
-    }
+            val jimBot: Kord by inject(Kord::class.java)
+            val us: UserService by inject(UserService::class.java)
+            val ps: PlayerService by inject(PlayerService::class.java)
+            val userId = ps.getPlayer(playerTags.first())?.userId ?: return
 
-    override suspend fun onButton(context: ButtonContext): Boolean {
-        val bId = Enum.valueOfOrNull<ButtonIds>(context.event.interaction.componentId) ?: return false
-        with(context.event) {
-            return when (bId) {
-                ExitYes,
-                ExitCancel -> {
-                    store.get(interaction.message.id)?.let { processConfirmation(bId, it) } ?: false
-                }
-
-                else -> false
-            }
-        }
-
-    }
-
-    suspend fun ModalSubmitInteractionCreateEvent.processExitCommand() {
-        val playerTags = interaction.stringSelects[ModalIds.EXIT_CONFIRMATION.tInputIds[0]]!!.values
-        val reason = interaction.textInputs[ModalIds.EXIT_CONFIRMATION.tInputIds[1]]!!.value!!
-
-        val jimBot: Kord by inject(Kord::class.java)
-        val us: UserService by inject(UserService::class.java)
-        val ps: PlayerService by inject(PlayerService::class.java)
-        val userId = ps.getPlayer(playerTags.first())?.userId ?: return
-
-        val user = jimBot.getUser(Snowflake(userId)) ?: run {
-            interaction.respondEphemeral {
-                embed {
-                    title =
-                        "${JimbotStorage.emojiMap["redcross"]} User Id Is Invalid ${JimbotStorage.emojiMap["redcross"]}"
-                }
-            }
-            return
-        }
-        val dbUser = us.getUserById(user.id.value)!!
-        val playersToBeRemoved = dbUser.players.filter { it.id in playerTags }
-
-        val guildId = interaction.data.guildId.value!!
-        val member = user.asMemberOrNull(guildId)
-
-        val newMsg = interaction.channel.createMessage {
-            embed {
-                title =
-                    "${JimbotStorage.emojiMap["quesclaim"]} **Caution Exiting Player** ${JimbotStorage.emojiMap["quesclaim"]}"
-                color = Color(0xFF8800)
-                field {
-                    inline = true
-                    name = "**Name**"
-                    value = member?.nickname ?: user.username
-                }
-                field {
-                    inline = true
-                    name = "**Id**"
-                    value = "${user.id.value}"
-                }
-                field {
-                    name = "**Reason**"
-                    value = reason
-                }
-                field {
-                    name = "**Players To Be Removed**"
-                    value = playersToBeRemoved.joinToString("\n") {
-                        "[${it.name} : ${it.id}](${getCocPlayerLink(it.id)}) ~ ${getChocolateTagWithLink(it.id, "CC")}"
+            val user = jimBot.getUser(Snowflake(userId)) ?: run {
+                interaction.respondEphemeral {
+                    embed {
+                        title =
+                            "${JimbotStorage.emojiMap["redcross"]} User Id Is Invalid ${JimbotStorage.emojiMap["redcross"]}"
                     }
                 }
-                if (member == null) {
-                    field { name = "⚠️ Already Left The Server ⚠️" }
+                return
+            }
+            val dbUser = us.getUserById(user.id.value)!!
+            val playersToBeRemoved = dbUser.players.filter { it.id in playerTags }
+
+            val guildId = interaction.data.guildId.value!!
+            val member = user.asMemberOrNull(guildId)
+
+            val newMsg = interaction.channel.createMessage {
+                embed {
+                    title =
+                        "${JimbotStorage.emojiMap["quesclaim"]} **Caution Exiting Player** ${JimbotStorage.emojiMap["quesclaim"]}"
+                    color = Color(0xFF8800)
+                    field {
+                        inline = true
+                        name = "**Name**"
+                        value = member?.nickname ?: user.username
+                    }
+                    field {
+                        inline = true
+                        name = "**Id**"
+                        value = "${user.id.value}"
+                    }
+                    field {
+                        name = "**Reason**"
+                        value = reason
+                    }
+                    field {
+                        name = "**Players To Be Removed**"
+                        value = playersToBeRemoved.joinToString("\n") { (val id, val name1 = name) ->
+                            "[$name1 : $id](${getCocPlayerLink(id)}) ~ ${getChocolateTagWithLink(id, "CC")}"
+                        }
+                    }
+                    if (member == null) {
+                        field { name = "⚠️ Already Left The Server ⚠️" }
+                    }
+                    field {
+                        value = "-# Window To Respond Closes <t:${Clock.System.now().plus(30.seconds).epochSeconds}:R>"
+                    }
+                    timestamp = Clock.System.now()
+                    footer {
+                        icon = interaction.user.avatar?.cdnUrl?.toUrl()
+                        text = interaction.user.username
+                    }
                 }
-                field {
-                    value = "-# Window To Respond Closes <t:${Clock.System.now().plus(30.seconds).epochSeconds}:R>"
-                }
-                timestamp = Clock.System.now()
-                footer {
-                    icon = interaction.user.avatar?.cdnUrl?.toUrl()
-                    text = interaction.user.username
+                actionRow {
+                    interactionButton(ButtonStyle.Success, ButtonIds.ExitConfirmation.YES.id) { label = ButtonIds.ExitConfirmation.YES.title }
+                    interactionButton(ButtonStyle.Danger, ButtonIds.ExitConfirmation.CANCEL.id) { label = ButtonIds.ExitConfirmation.CANCEL.title }
                 }
             }
-            actionRow {
-                interactionButton(ButtonStyle.Success, ButtonIds.ExitYes.name) { label = "Confirm" }
-                interactionButton(ButtonStyle.Danger, ButtonIds.ExitCancel.name) { label = "Cancel" }
+
+            interaction.respondEphemeral {
+                content =
+                    "Exiting User ${user.mention} Confirmation Required. Please React Appropriately To The Above Embed."
             }
-        }
 
-        interaction.respondEphemeral {
-            content =
-                "Exiting User ${user.mention} Confirmation Required. Please React Appropriately To The Above Embed."
-        }
-
-        val job = createCancellableConfirmation(newMsg, store)
+            val job = createCancellableConfirmation(newMsg, store)
 
 
-        store.put(
-            newMsg.id,
-            ExitConfirmation(
-                interaction.user.asMember(guildId),
-                job,
-                user,
-                member,
-                dbUser,
-                playerTags,
-                reason,
+            store.put(
+                newMsg.id,
+                ExitConfirmation(interaction.user.asMember(guildId), job, user, member, dbUser, playerTags, reason)
             )
-        )
-        return
+            return
+        }
+    }
 
+//    override suspend fun onButton(context: ButtonContext): Boolean {
+//        val bId = Enum.valueOfOrNull<ButtonIds>(context.event.interaction.componentId) ?: return false
+//        with(context.event) {
+//            return when (bId) {
+//                ExitYes,
+//                ExitCancel -> {
+//                    store.get(interaction.message.id)?.let { processConfirmation(bId, it) } ?: false
+//                }
+//
+//                else -> false
+//            }
+//        }
+//
+//    }
+
+    @ButtonHandler("exit_confirmation","yes:✅")
+    suspend fun ButtonContext.onExitYes(): Boolean{
+        with(event){
+            return store.get(interaction.message.id)?.let { processConfirmation(ButtonIds.ExitConfirmation.YES, it) } ?: false
+        }
+    }
+
+    @ButtonHandler("exit_confirmation","cancel:❌")
+    suspend fun ButtonContext.onExitCancel(): Boolean{
+        with(event){
+            return store.get(interaction.message.id)?.let { processConfirmation(ButtonIds.ExitConfirmation.CANCEL, it) } ?: false
+        }
     }
 
 }
@@ -226,11 +227,11 @@ suspend fun confirmExit(msg: Message, ec: ExitConfirmation) {
         }
     } else {
         ec.playersToRemove.forEach { playerTag ->
-            ps.exitClan(playerTag)?.let { clan ->
+            ps.exitClan(playerTag)?.let { (val mainRole, val staffRole, val repRole) ->
                 ec.member?.let {
-                    it.removeRole(Snowflake(clan.mainRole))
-                    it.removeRole(Snowflake(clan.repRole))
-                    it.removeRole(Snowflake(clan.staffRole))
+                    it.removeRole(Snowflake(mainRole))
+                    it.removeRole(Snowflake(repRole))
+                    it.removeRole(Snowflake(staffRole))
                 }
             }
         }

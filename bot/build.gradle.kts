@@ -1,16 +1,27 @@
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
+buildscript {
+    repositories {
+        mavenCentral()
+    }
+    dependencies {
+        classpath(libs.flyway.database.postgresql)
+        classpath(libs.postgresql)
+    }
+}
 
 plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.shadow.jar)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.flyway)
 }
 
 group = "com.jimmy"
 version = "1.0-ALPHA"
 
 repositories {
+    mavenLocal()
     mavenCentral()
     maven("https://snapshots.kord.dev/")
 }
@@ -20,10 +31,11 @@ dependencies {
 
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.json)
-    implementation(libs.clash.api)
+    implementation(libs.klash.api)
     implementation(libs.dotenv.kotlin)
     implementation(platform(libs.koin.bom))
     implementation(libs.koin.core)
+    implementation(libs.okhttp3)
 
     implementation(libs.postgresql)
     implementation(libs.hikaricp)
@@ -62,9 +74,9 @@ tasks.jar {
 }
 
 tasks.shadowJar {
-    mergeServiceFiles {
-        duplicatesStrategy = DuplicatesStrategy.INCLUDE
-    }
+    mergeServiceFiles()
+    duplicatesStrategy = DuplicatesStrategy.INCLUDE
+
     archiveFileName.set("bot.jar")
 }
 
@@ -78,10 +90,15 @@ java {
     }
 }
 
-val compileKotlin: KotlinCompile by tasks
-compileKotlin.compilerOptions {
-    freeCompilerArgs.add("-Xcontext-parameters")
-    freeCompilerArgs.add("-Xreturn-value-checker=full")
-    freeCompilerArgs.add("-Xcontext-sensitive-resolution")
-    freeCompilerArgs.add("-Xexplicit-backing-fields")
+flyway {
+    url = "jdbc:postgresql://localhost:5432/"
+    user = ""
+    password = ""
+    schemas = arrayOf("public")
+}
+
+tasks.named<KotlinCompile>("compileKotlin") {
+    compilerOptions {
+        freeCompilerArgs.add("-Xreturn-value-checker=full")
+    }
 }

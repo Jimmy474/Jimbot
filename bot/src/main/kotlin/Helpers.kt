@@ -4,7 +4,7 @@ import com.jimmy.classes.RoleGroup
 import com.jimmy.classes.roleAliasMap
 import com.jimmy.commands.clan.getPlayerToClanList
 import com.jimmy.database.ClanDTO
-import com.lycoon.clashapi.models.player.Player
+import com.jimmy.klash.model.Player
 import dev.kord.common.Color
 import dev.kord.common.entity.Snowflake
 import dev.kord.core.behavior.edit
@@ -13,14 +13,18 @@ import dev.kord.core.entity.Member
 import dev.kord.core.entity.Message
 import dev.kord.core.event.interaction.GuildChatInputCommandInteractionCreateEvent
 import dev.kord.rest.builder.message.EmbedBuilder
+import dev.kord.rest.builder.message.MessageBuilder
+import dev.kord.rest.builder.message.addFile
 import dev.kord.rest.builder.message.embed
 import kotlinx.coroutines.flow.toList
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 import org.jsoup.select.Elements
+import java.nio.file.Path
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import kotlin.io.path.exists
 import kotlin.random.Random
 import kotlin.time.Clock
 import kotlin.time.Duration
@@ -36,6 +40,15 @@ fun String.withPrefix(prefix: String) = if (startsWith(prefix)) this else "$pref
 inline fun <reified E : Enum<E>> Enum.Companion.valueOfOrNull(name: String): E? =
     enumValues<E>().find { it.name.equals(name, ignoreCase = true) }
 
+fun String.toCapitalCase(): String {
+    val result = split(Regex("[^a-zA-Z0-9]+"))
+        .joinToString(" ") {
+            it.replaceFirstChar { char -> char.uppercase() }
+        }
+
+    return result.ifEmpty { "_" }
+}
+
 @Suppress("D")
 fun parseChocolatePage(clanName: String?, html: String): ChocolateClashResult {
     val doc = Jsoup.parse(html)
@@ -49,7 +62,7 @@ fun parseChocolatePage(clanName: String?, html: String): ChocolateClashResult {
     var ccn: String? = null
 
     if (clanTable != null) {
-        for ((i, child) in clanTable.children().withIndex()) {
+        for ([i, child] in clanTable.children().withIndex()) {
             if (i == 0 || i == clanTable.childrenSize() - 1) continue
             if (clanName != null && child.child(2).text().contains(clanName)) ccn =
                 child.child(2).text().substringAfter('(').substringBeforeLast(')')
@@ -63,7 +76,7 @@ fun parseChocolatePage(clanName: String?, html: String): ChocolateClashResult {
     }
 
     if (banTable != null) {
-        for ((i, child) in banTable.children().withIndex()) {
+        for ([i, child] in banTable.children().withIndex()) {
             if (i == 0) continue
             banList.add(child.child(1).text())
         }
@@ -204,6 +217,21 @@ suspend fun getTopRole(member: Member): String =
     member.roles.toList().filterNot { it.name.matches("--------[a-zA-Z0-9 ]+--------".toRegex()) }
         .maxByOrNull { it.rawPosition }?.mention ?: "Unknown"
 
+fun MessageBuilder.thLinkEmbed(th: Long) {
+    val addImage = Path.of("./resources/images/th$th.png").let {
+        if (it.exists()) {
+            addFile(it)
+            true
+        } else false
+    }
+    embed {
+        title = "FWA Base Link For Town Hall $th"
+        color = JimbotStorage.spots.firstOrNull { it.th.toLong() == th }?.color
+        description = JimbotStorage.data.fwaBases["th$th"] ?: "No FWA Base Found"
+        if (addImage) image = "attachment://th$th.png"
+    }
+}
+
 fun getMessageLink(guildId: ULong, msg: Message): String =
     "https://discord.com/channels/$guildId/${msg.channelId.value}/${msg.id.value}"
 
@@ -247,8 +275,8 @@ suspend fun updateMemberRoleGroup(member: Member, roleAlias: String?, groupName:
     val group = JimbotStorage.roleGroupMap[groupName] ?: return
 
     val expectedRole = roleAlias?.let {
-        group.roles.find { roleInfo ->
-            roleInfo.name.equals(roleAlias, ignoreCase = true) || roleInfo.aliases.any {
+        group.roles.find { (val name, val aliases) ->
+            name.equals(roleAlias, ignoreCase = true) || aliases.any {
                 it.equals(
                     roleAlias,
                     ignoreCase = true
@@ -276,13 +304,13 @@ suspend fun manageClanRoles(member: Member, roleAliases: List<String>) {
     val group = JimbotStorage.roleGroupMap["Clan"] ?: return
 
     val relevantRoleIds = member.roleIds.filter { roleId -> group.isRoleInGroup(roleId.value) }.toMutableSet()
-    group.roles.forEach { role ->
-        if (role.aliases.any { it in roleAliases }) {
-            member.addRole(Snowflake(role.id))
-            relevantRoleIds.add(Snowflake(role.id))
+    group.roles.forEach { (val id, val aliases) ->
+        if (aliases.any { it in roleAliases }) {
+            member.addRole(Snowflake(id))
+            relevantRoleIds.add(Snowflake(id))
         } else {
-            member.removeRole(Snowflake(role.id))
-            relevantRoleIds.remove(Snowflake(role.id))
+            member.removeRole(Snowflake(id))
+            relevantRoleIds.remove(Snowflake(id))
         }
     }
 
@@ -294,17 +322,16 @@ suspend fun manageClanRoles(member: Member, roleAliases: List<String>) {
 }
 
 suspend fun manageClanNicknames(member: Member, p2c: List<Pair<Player, ClanDTO>>) {
-    val highestPlayer = p2c.maxBy { it.first.townHallLevel }
+    (val first, val second) = p2c.maxBy { it.first.townHallLevel }
     val clanPrefix = p2c.map { it.second }.distinct()
     val clanBit = clanPrefix.fold(0) { acc, dTO -> acc or (1 shl dTO.id.toInt()) }
     member.edit {
         this.nickname =
-            "${highestPlayer.second.abbreviation} ~ ${highestPlayer.first.name}" + if (clanPrefix.size == 1) "" else " [$clanBit]"
+            "${second.abbreviation} ~ ${first.name}" + if (clanPrefix.size == 1) "" else " [$clanBit]"
     }
 }
 
 
-@Suppress("D")
 suspend fun GuildChatInputCommandInteractionCreateEvent.hierarchyUpdate(
     member: Member,
     group: String,

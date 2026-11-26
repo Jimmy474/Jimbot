@@ -4,6 +4,7 @@ import com.jimmy.JimbotStorage
 import com.jimmy.annotations.SlashCommand
 import com.jimmy.classes.Argument
 import com.jimmy.classes.ArgumentType
+import com.jimmy.classes.ArgumentType.*
 import com.jimmy.classes.SyncHelper
 import com.jimmy.classes.roleAliasMap
 import com.jimmy.commands.SlashCommandContext
@@ -13,7 +14,6 @@ import com.jimmy.database.UserService
 import com.jimmy.getRandomColor
 import com.jimmy.parseColor
 import com.jimmy.withPrefix
-import com.lycoon.clashapi.core.ClashAPI
 import dev.kord.common.entity.OverwriteType
 import dev.kord.common.entity.Permission
 import dev.kord.common.entity.Snowflake
@@ -26,8 +26,13 @@ import dev.kord.core.entity.channel.TextChannel
 import dev.kord.core.entity.channel.VoiceChannel
 import dev.kord.rest.builder.channel.PermissionOverwriteBuilder
 import dev.kord.rest.builder.channel.TextChannelCreateBuilder
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.toList
 import org.koin.java.KoinJavaComponent.inject
+import java.time.OffsetDateTime
+import com.jimmy.klash.api.KlashAPI
 
 @SlashCommand
 class NewClan : BaseManagementCommand() {
@@ -35,7 +40,7 @@ class NewClan : BaseManagementCommand() {
     override val arguments: List<Argument> = listOf(
         Argument(User, false, "leader"),
         Argument(ClanTag, false, "clan_tag"),
-        Argument(ArgumentType.Category, name = "category"),
+        Argument(Category, name = "category"),
         Argument(Role, name = "clan_main_role"),
         Argument(Role, name = "clan_staff_role"),
         Argument(Role, name = "clan_rep_role"),
@@ -49,7 +54,7 @@ class NewClan : BaseManagementCommand() {
 
             val clanService by inject<ClanService>(ClanService::class.java)
             val userService by inject<UserService>(UserService::class.java)
-            val cs by inject<ClashAPI>(ClashAPI::class.java)
+            val cs by inject<KlashAPI>(KlashAPI::class.java)
 
             val guild = interaction.guild
 
@@ -218,6 +223,9 @@ class NewClan : BaseManagementCommand() {
                     name = clan.name,
                     abbreviation = clanAbbr,
                     tag = clanTag,
+                    isFWA = false,
+                    thMin = JimbotStorage.thRange.first,
+                    thMax = JimbotStorage.thRange.last,
                     leader = leaderDTO,
                     mainRole = mainRole.id.value,
                     staffRole = staffRole.id.value,
@@ -237,6 +245,8 @@ class NewClan : BaseManagementCommand() {
                     clanGamesChannel = clanGamesChannel.id.value,
                     voiceChannel = voiceChannel.id.value,
                     repTalkChannel = repTalkChannel.id.value,
+                    lastWarLogUpdate = OffsetDateTime.now().minusDays(1),
+                    lastRaidSeasonUpdate = OffsetDateTime.now().minusDays(1),
                 )
 
                 val _ = clanService.addNewClan(clanDTO)
@@ -246,6 +256,9 @@ class NewClan : BaseManagementCommand() {
                     content = "Clan Created Successfully"
                 }
             } catch (e: Exception) {
+                if (e is CancellationException) {
+                    currentCoroutineContext().ensureActive()
+                }
                 response.respond {
                     content = "Error Creating Clan"
                 }

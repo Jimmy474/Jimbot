@@ -7,8 +7,8 @@ import com.jimmy.classes.channelsList
 import com.jimmy.classes.tagList
 import com.jimmy.commands.SlashCommandContext
 import com.jimmy.getRandomColor
+import com.jimmy.klash.api.KlashAPI
 import com.jimmy.playerReqsCheck
-import com.lycoon.clashapi.core.ClashAPI
 import dev.kord.common.Color
 import dev.kord.common.entity.Snowflake
 import dev.kord.core.behavior.channel.asChannelOfOrNull
@@ -42,8 +42,8 @@ class Restart : BaseRecruitmentCommand() {
                 return
             }
 
-            val clashApi: ClashAPI by inject(ClashAPI::class.java)
-            val (reqsMet, reqsEmbedDesc) = playerReqsCheck(clashApi.getPlayer(thread.name.split("|")[1].trim()))
+            val clashApi: KlashAPI by inject(KlashAPI::class.java)
+            val [reqsMet, reqsEmbedDesc] = playerReqsCheck(clashApi.getPlayer(thread.name.split("|")[1].trim()))
 
             if (reqsMet) {
                 thread.edit {

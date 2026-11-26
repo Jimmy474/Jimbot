@@ -1,16 +1,16 @@
 package com.jimmy.classes
 
-import com.jimmy.ButtonIds
 import dev.kord.cache.api.ConcurrentHashMap
 import dev.kord.common.entity.Snowflake
 import dev.kord.core.entity.Message
+import generated.ButtonIds
 
 data class SyncInfo(
     val msg: Message,
-    val responses: ConcurrentHashMap<ButtonIds, MutableSet<Snowflake>> = ConcurrentHashMap<ButtonIds, MutableSet<Snowflake>>().apply {
-        put(ButtonIds.SyncYes, mutableSetOf())
-        put(ButtonIds.SyncNo, mutableSetOf())
-        put(ButtonIds.SyncMight, mutableSetOf())
-        put(ButtonIds.SyncCan, mutableSetOf())
+    val responses: ConcurrentHashMap<ButtonIds.ButtonId, MutableSet<Snowflake>> = ConcurrentHashMap<ButtonIds.ButtonId, MutableSet<Snowflake>>().apply {
+        put(ButtonIds.Sync.YES, mutableSetOf())
+        put(ButtonIds.Sync.NO, mutableSetOf())
+        put(ButtonIds.Sync.MIGHT, mutableSetOf())
+        put(ButtonIds.Sync.CAN, mutableSetOf())
     }
 )

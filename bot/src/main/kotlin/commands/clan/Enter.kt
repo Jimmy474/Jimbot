@@ -1,6 +1,7 @@
 package com.jimmy.commands.clan
 
 import com.jimmy.*
+import com.jimmy.annotations.AutoDefer
 import com.jimmy.annotations.SlashCommand
 import com.jimmy.classes.Argument
 import com.jimmy.classes.ArgumentType
@@ -11,47 +12,41 @@ import com.jimmy.database.ClanDTO
 import com.jimmy.database.PlayerService
 import com.jimmy.database.ServerLogService
 import com.jimmy.database.UserService
-import com.lycoon.clashapi.core.ClashAPI
-import com.lycoon.clashapi.models.player.Player
+import com.jimmy.klash.api.KlashAPI
+import com.jimmy.klash.model.Player
 import dev.kord.common.Color
 import dev.kord.common.entity.Snowflake
 import dev.kord.core.behavior.channel.asChannelOfOrNull
 import dev.kord.core.behavior.channel.createEmbed
 import dev.kord.core.behavior.channel.threads.edit
 import dev.kord.core.behavior.getChannelOfOrNull
-import dev.kord.core.behavior.interaction.respondEphemeral
-import dev.kord.core.behavior.interaction.respondPublic
+import dev.kord.core.behavior.interaction.response.DeferredPublicMessageInteractionResponseBehavior
+import dev.kord.core.behavior.interaction.response.respond
+import dev.kord.core.entity.Member
 import dev.kord.core.entity.channel.TextChannel
 import dev.kord.core.entity.channel.thread.TextChannelThread
-import dev.kord.core.event.interaction.GuildChatInputCommandInteractionCreateEvent
 import dev.kord.rest.builder.channel.thread.applyTag
+import dev.kord.rest.builder.message.EmbedBuilder
 import dev.kord.rest.builder.message.embed
 import org.koin.java.KoinJavaComponent.inject
 import kotlin.time.Clock
 
 @SlashCommand
+@AutoDefer(true)
 class Enter : BaseClanCommand() {
     override val description: String = "Assigns Appropriate Clan Roles To A User Based On All Linked Accounts."
     override val arguments: List<Argument> = listOf(Argument(ArgumentType.User, false))
 
     override suspend fun execute(context: SlashCommandContext) {
         with(context.event) {
+            val response = context.deferredPublic ?: return
             val validChannel = interaction.channel.asChannelOfOrNull<TextChannelThread>()
             when {
                 (validChannel == null || validChannel.parentId.value != channelsList["entry"]) -> "Not Allowed"
                 (validChannel.appliedTags.contains(Snowflake(tagList["comp"]!!))) -> "Already Completed"
                 else -> null
             }?.let {
-                interaction.respondPublic {
-                    embed {
-                        title = it
-                        color = Color(0xFF3300)
-                        description =
-                            "`Enter` Command Can Only Be Used In Forum Posts Where The Entry Process Is Not Completed Yet."
-                        timestamp = Clock.System.now()
-                        authorFooter()
-                    }
-                }
+                response.sendError("`Enter` Command Can Only Be Used In Forum Posts Where The Entry Process Is Not Completed Yet.")
                 return
             }
 
@@ -60,68 +55,71 @@ class Enter : BaseClanCommand() {
             val ps by inject<PlayerService>(PlayerService::class.java)
 
             val member = interaction.command.members[ArgumentType.User.n] ?: return
-            val dbUser = us.getUserById(member.id.value) ?: return
+            (val id, val players) = us.getUserById(member.id.value) ?: return
 
-            if (dbUser.players.isEmpty()) {
-                sendError("${JimbotStorage.emojiMap["bullet"]} Member Has No Linked Accounts.\n${JimbotStorage.emojiMap["bullet"]} Approve Member First To Link An Account.")
+            if (players.isEmpty()) {
+                response.sendError("${JimbotStorage.emojiMap["bullet"]} Member Has No Linked Accounts.\n${JimbotStorage.emojiMap["bullet"]} Approve Member First To Link An Account.")
                 return
             }
 
             val p2c = getPlayerToClanList(member.id.value)
 
             if (p2c.isEmpty()) {
-                sendError("${JimbotStorage.emojiMap["bullet"]} No Linked Account Of Player Is In Any Family Clan.")
+                response.sendError("${JimbotStorage.emojiMap["bullet"]} No Linked Account Of Player Is In Any Family Clan.")
+                return
+            }
+
+            val belowClanRange = p2c.firstOrNull { [player, clan] -> player.townHallLevel < clan.thMin }
+            if (belowClanRange != null) {
+                val [player, clan] = belowClanRange
+                response.sendError(
+                    "${JimbotStorage.emojiMap["redcross"]} ${player.name} is below ${clan.name}'s Town Hall range " +
+                            "(TH${clan.thMin}-TH${clan.thMax}); TH${player.townHallLevel} is not eligible for this clan."
+                )
                 return
             }
 
             updateMemberRoleGroup(member, null, "New", true)
             manageClanRoles(member, p2c.map { it.second.abbreviation })
-            val _ = us.joinClanUser(dbUser.id)
-            p2c.forEach { (p, c) ->
+            val _ = us.joinClanUser(id)
+            p2c.forEach { [p, c] ->
                 val _ = ps.joinClan(p.tag, c.id)
-                val _ = sls.logUserJoin(dbUser.id, c.name, interaction.user.id.value)
+                val _ = sls.logUserJoin(id, c.name, interaction.user.id.value)
             }
 
             manageClanNicknames(member, p2c)
+            validChannel?.edit { applyTag(Snowflake(tagList["comp"]!!)) }
 
-            val p2cString = p2c.joinToString("\n") { (p, c) ->
+            val p2cString = p2c.joinToString("\n") { [p, c] ->
                 "[${p.name} ~ ${p.tag}](${getCocPlayerLink(p.tag)}) In [${c.name} ~ ${c.tag}](${getCocClanLink(c.tag)})"
             }
 
-            interaction.respondPublic {
-                embed {
-                    title =
-                        "${JimbotStorage.emojiMap["confetti"]} Clan Roles Assigned ${JimbotStorage.emojiMap["confetti"]}"
-                    description = "${member.mention} Has Joined The Family Clan Successfully."
-                    color = Color(0x478500)
-                    field {
-                        name = "Accounts In Clans"
-                        value = p2cString
-                    }
-                    timestamp = Clock.System.now()
-                    authorFooter()
+            p2c.mapNotNull { interaction.guild.getChannelOfOrNull<TextChannel>(Snowflake(it.second.chatChannel)) }.forEach {
+                it.createEmbed {
+                    clanJoinedEmbed(member, p2cString)
                 }
             }
-
-            validChannel?.edit { applyTag(Snowflake(tagList["comp"]!!)) }
 
             val memLog = interaction.guild.getChannelOfOrNull<TextChannel>(Snowflake(channelsList["memLog"]!!))
-            memLog?.createEmbed {
-                title =
-                    "${JimbotStorage.emojiMap["confetti"]} ${member.nickname} Joined Family Clan ${JimbotStorage.emojiMap["confetti"]}"
-                color = Color(0x478500)
-                field {
-                    name = "Accounts In Clans"
-                    value = p2cString
-                }
-                timestamp = Clock.System.now()
-                authorFooter()
-            }
+            memLog?.createEmbed { clanJoinedEmbed(member, p2cString) }
+
+            response.respond { content = "Player Linked With Clan Successfully" }
         }
     }
 
-    suspend fun GuildChatInputCommandInteractionCreateEvent.sendError(desc: String) {
-        interaction.respondEphemeral {
+    private fun EmbedBuilder.clanJoinedEmbed(member: Member, p2cString: String) {
+        title = "${JimbotStorage.emojiMap["confetti"]} ${member.nickname} Joined Family Clan ${JimbotStorage.emojiMap["confetti"]}"
+        color = Color(0x478500)
+        field {
+            name = "Accounts In Clans"
+            value = p2cString
+        }
+        timestamp = Clock.System.now()
+        authorFooter(member)
+    }
+
+    suspend fun DeferredPublicMessageInteractionResponseBehavior.sendError(desc: String) {
+        respond {
             embed {
                 title = "${JimbotStorage.emojiMap["redcross"]} Failed ${JimbotStorage.emojiMap["redcross"]}"
                 color = Color(0x850322)
@@ -134,7 +132,7 @@ class Enter : BaseClanCommand() {
 
 suspend fun getPlayerToClanList(userId: ULong): List<Pair<Player, ClanDTO>> {
     val us by inject<UserService>(UserService::class.java)
-    val cApi by inject<ClashAPI>(ClashAPI::class.java)
+    val cApi by inject<KlashAPI>(KlashAPI::class.java)
 
     val dbUser = us.getUserById(userId) ?: return emptyList()
     val players = dbUser.players.map { cApi.getPlayer(it.id) }

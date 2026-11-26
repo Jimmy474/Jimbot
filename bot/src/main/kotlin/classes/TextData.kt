@@ -5,17 +5,20 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class TextData(
-    val applyInfo: String,
-    val requirements: String,
-    val approved: String,
-    val failedReq: String,
-    val clanEmbed: String,
-    val lazyCwl: String,
-    val whatIsFwa: String,
-    val thUpgradeFaqs: List<String>,
-    val rules: String,
-    val fwaBases: Map<String, String>,
-    val leadershipChange: String,
+    val townHallMin: Int = 13,
+    val townHallMax: Int = 19,
+    val applyInfo: String = "",
+    val requirements: String = "",
+    val approved: String = "",
+    val failedReq: String = "",
+    val clanEmbed: String = "",
+    val lazyCwl: String = "",
+    val whatIsFwa: String = "",
+    val thUpgradeFaqs: List<String> = emptyList(),
+    val rules: String = "",
+    val fwaBases: Map<String, String> = emptyMap(),
+    val points: Map<String, Float> = emptyMap(),
+    val leadershipChange: String = "",
 )
 
 fun reqsInjection(thLevel: Int, list: List<Boolean>? = null): String {

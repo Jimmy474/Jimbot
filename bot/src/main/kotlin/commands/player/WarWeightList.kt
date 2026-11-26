@@ -1,17 +1,15 @@
 package com.jimmy.commands.player
 
-import com.jimmy.ButtonIds
 import com.jimmy.JimbotStorage
+import com.jimmy.annotations.ButtonHandler
 import com.jimmy.annotations.SlashCommand
 import com.jimmy.authorFooter
 import com.jimmy.classes.Argument
-import com.jimmy.classes.ArgumentType
+import com.jimmy.classes.ArgumentType.*
 import com.jimmy.classes.GUILD_ID
-import com.jimmy.commands.ButtonContext
 import com.jimmy.commands.SlashCommandContext
 import com.jimmy.database.PlayerDTO
 import com.jimmy.database.PlayerService
-import com.jimmy.valueOfOrNull
 import dev.kord.common.entity.ButtonStyle
 import dev.kord.common.entity.DiscordPartialEmoji
 import dev.kord.core.behavior.edit
@@ -21,6 +19,7 @@ import dev.kord.core.event.interaction.ButtonInteractionCreateEvent
 import dev.kord.rest.builder.component.actionRow
 import dev.kord.rest.builder.message.MessageBuilder
 import dev.kord.rest.builder.message.embed
+import generated.ButtonIds
 import org.koin.java.KoinJavaComponent.inject
 import kotlin.time.Clock
 
@@ -32,7 +31,7 @@ class WarWeightList : BasePlayerCommand() {
 
     override suspend fun execute(context: SlashCommandContext) {
         with(context.event) {
-            val clanTag = interaction.command.strings[ArgumentType.Clan.n] ?: return
+            val clanTag = interaction.command.strings[Clan.n] ?: return
 
             interaction.respondPublic {
                 wwListMessage(0, clanTag, interaction.user.asMember())
@@ -41,22 +40,22 @@ class WarWeightList : BasePlayerCommand() {
     }
 
     suspend fun MessageBuilder.wwListMessage(page: Int, clanTag: String, member: Member) {
-        val clan = JimbotStorage.clansMap[clanTag] ?: run {
+        (val id, val name1 = name, val tag) = JimbotStorage.clansMap[clanTag] ?: run {
             content = "Clan Not Found"
             return
         }
         val ps by inject<PlayerService>(PlayerService::class.java)
-        val fullList = ps.getPlayersByClanId(clan.id)
+        val fullList = ps.getPlayersByClanId(id)
         val players = getPagedList(page, fullList) ?: run {
             content = "Page $page Not Found"
             return
         }
         embeds = mutableListOf()
         components = mutableListOf()
-        content = "War Weight List For ${clan.name} : ${clan.tag}"
+        content = "War Weight List For $name1 : $tag"
         embed {
             title = "Page [${page + 1} / ${fullList.size / 25 + 1}]"
-            players.groupBy { it.userId }.entries.forEachIndexed { i, (userId, playerDTOS) ->
+            players.groupBy { it.userId }.entries.forEachIndexed { i, [userId, playerDTOS] ->
                 field {
                     var j = 1
                     value = "${i + 1}. <@$userId>\n" + playerDTOS.joinToString("\n") { player ->
@@ -68,32 +67,26 @@ class WarWeightList : BasePlayerCommand() {
             timestamp = Clock.System.now()
         }
         actionRow {
-            interactionButton(ButtonStyle.Secondary, ButtonIds.WWListPrevPage.name) {
-                emoji = DiscordPartialEmoji(name = ButtonIds.WWListPrevPage.emoji)
+            interactionButton(ButtonStyle.Secondary, ButtonIds.WarWeight.PREV.id) {
+                emoji = DiscordPartialEmoji(name = ButtonIds.WarWeight.PREV.emoji)
                 disabled = page == 0
             }
-            interactionButton(ButtonStyle.Secondary, ButtonIds.WWListNextPage.name) {
-                emoji = DiscordPartialEmoji(name = ButtonIds.WWListNextPage.emoji)
+            interactionButton(ButtonStyle.Secondary, ButtonIds.WarWeight.NEXT.id) {
+                emoji = DiscordPartialEmoji(name = ButtonIds.WarWeight.NEXT.emoji)
                 disabled = page == fullList.size / 25
             }
-            interactionButton(ButtonStyle.Secondary, ButtonIds.WWListRefresh.name) {
-                emoji = DiscordPartialEmoji(name = ButtonIds.WWListRefresh.emoji)
+            interactionButton(ButtonStyle.Secondary, ButtonIds.WarWeight.REFRESH.id) {
+                emoji = DiscordPartialEmoji(name = ButtonIds.WarWeight.REFRESH.emoji)
             }
         }
     }
 
-    override suspend fun onButton(context: ButtonContext): Boolean {
-        with(context.event) {
-            val bId = Enum.valueOfOrNull<ButtonIds>(interaction.componentId) ?: return false
-            return when (bId) {
-                ButtonIds.WWListPrevPage -> editList(-1)
-                ButtonIds.WWListNextPage -> editList(1)
-                ButtonIds.WWListRefresh -> editList(0)
-                else -> false
-            }
-        }
-
-    }
+    @ButtonHandler("war_weight", "prev:◀️")
+    suspend fun ButtonInteractionCreateEvent.onWWListPrevPage(): Boolean = editList(-1)
+    @ButtonHandler("war_weight", "next:▶️")
+    suspend fun ButtonInteractionCreateEvent.onWWListNextPage(): Boolean = editList(1)
+    @ButtonHandler("war_weight", "refresh:🔄")
+    suspend fun ButtonInteractionCreateEvent.onWWListRefresh(): Boolean = editList(0)
 
     suspend fun ButtonInteractionCreateEvent.editList(next: Int): Boolean {
         val page = Regex("\\[\\d+ / \\d+]")

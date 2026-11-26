@@ -25,6 +25,7 @@ object DatabaseFactory {
             .dataSource(dataSource)
             .locations("classpath:db/migration")
             .baselineOnMigrate(true)
+            .validateMigrationNaming(true)
             .load()
             .migrate()
         log.info("Flyway Migration Result : ${flyway.success}")

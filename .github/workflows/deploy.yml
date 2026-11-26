@@ -14,10 +14,11 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Setup Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
+          cache: gradle
 
       - name: Build jar
         run: ./gradlew shadowJar
@@ -52,7 +53,8 @@ jobs:
 
       - name: Restart server
         run: |
-          curl -X POST "https://gh-panel.glacierhosting.org/api/client/servers/${{ secrets.PTERO_SERVER_ID }}/power" \
+          curl -v -X POST "https://gh-panel.glacierhosting.org/api/client/servers/${{ secrets.PTERO_SERVER_ID }}/power" \
           -H "Authorization: Bearer ${{ secrets.PTERO_API_KEY }}" \
+          -H "Accept: Application/vnd.pterodactyl.v1+json" \
           -H "Content-Type: application/json" \
           -d '{"signal":"restart"}'

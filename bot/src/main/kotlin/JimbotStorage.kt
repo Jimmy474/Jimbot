@@ -17,8 +17,18 @@ import org.koin.java.KoinJavaComponent.inject
 import java.io.File
 
 object JimbotStorage {
-    const val SERVER_NAME = "Hakai Jins"
-    const val SERVER_NAME_WITH_EMOJI = "<:server_logo:1480909827738964152> $SERVER_NAME"
+    var guildId: ULong = 1377693725005844500UL
+    var serverName: String = "Hakai Jins"
+    val SERVER_NAME: String get() = serverName
+
+    var serverNameWithEmoji: String = "<:server_logo:1480909827738964152> Hakai Jins"
+    val SERVER_NAME_WITH_EMOJI: String get() = getEmojiReplaced(serverNameWithEmoji)
+
+    var syncDetailsId: ULong = 1383117541932531752UL
+    var syncCategoryId: ULong = 1383114783959679147UL
+
+    var roleGroupConfigs: List<RoleGroupConfig> = emptyList()
+
     val syncMessageResponses = ConcurrentHashMap<Snowflake, Set<SyncInfo>>()
     val trackedApproveConfirmations = ConcurrentHashMap<Snowflake, CheckPlayer>()
     val trackedExitConfirmations = ConcurrentHashMap<Snowflake, ExitConfirmation>()
@@ -27,16 +37,12 @@ object JimbotStorage {
     lateinit var data: TextData
     lateinit var requirements: Requirements
     lateinit var env: Env
-    val spots: Set<SpotsInfo> = setOf(
-        SpotsInfo(13, Color(0x7AB1C5)),
-        SpotsInfo(14, Color(0xAC9175)),
-        SpotsInfo(15, Color(0x766D8E)),
-        SpotsInfo(16, Color(0xB88B51)),
-        SpotsInfo(17, Color(0x242523)),
-        SpotsInfo(18, Color(0xd3c0af)),
-    )
+    var spots: Set<SpotsInfo> = setOf()
 
-    val thRange = 13..18
+    val thRange: IntRange
+        get() = if (::data.isInitialized) data.townHallMin..data.townHallMax else 13..19
+
+    val thRangeFull: IntRange = 9..thRange.last
 
     val clansMap: Map<String, ClanDTO> field = mutableMapOf<String, ClanDTO>()
     val clansList get() = clansMap.values.toList()
@@ -48,69 +54,78 @@ object JimbotStorage {
 
     fun buildRoleGroups() {
         roleGroups.clear()
-        roleGroups.addAll(
-            listOf(
-                RoleGroup(
-                    "Leadership",
-                    roleAliasMap["leadLns"]!!,
-                    listOf(roleAliasMap["lead"]!!, roleAliasMap["co"]!!, roleAliasMap["eld"]!!, roleAliasMap["trn"]!!)
-                ),
-                RoleGroup(
-                    "Rep",
-                    roleAliasMap["repLns"]!!,
-                    clansList.map { RoleInfo(it.repRole, it.name, null, listOf("${it.abbreviation}Rep")) },
-                    true
-                ),
-                RoleGroup(
-                    "Staff",
-                    roleAliasMap["stfLns"]!!,
-                    clansList.map { RoleInfo(it.staffRole, it.name, null, listOf("${it.abbreviation}s")) },
-                    true
-                ),
-                RoleGroup(
-                    "Gatekeeper",
-                    roleAliasMap["recLns"]!!,
-                    listOf(roleAliasMap["gate"]!!),
-                    true
-                ),
-                RoleGroup(
-                    "Clan",
-                    roleAliasMap["clanLns"]!!,
-                    clansList.map {
-                        RoleInfo(
-                            it.mainRole,
-                            it.name,
-                            it.abbreviation.uppercase(),
-                            listOf(it.abbreviation)
-                        )
-                    },
-                    true
-                ),
-                RoleGroup(
-                    "TH",
-                    roleAliasMap["thLns"]!!,
-                    listOf(
-                        roleAliasMap["th18"]!!,
-                        roleAliasMap["th17"]!!,
-                        roleAliasMap["th16"]!!,
-                        roleAliasMap["th15"]!!,
-                        roleAliasMap["th14"]!!,
-                        roleAliasMap["th13"]!!
-                    ),
-                ),
-                RoleGroup(
-                    "New",
-                    roleAliasMap["newLns"]!!,
-                    listOf(
-                        roleAliasMap["app"]!!,
-                        roleAliasMap["member"]!!,
-                        roleAliasMap["reApp"]!!,
-                        roleAliasMap["miss"]!!,
-                        roleAliasMap["uqf"]!!
-                    ),
-                ),
+        if (roleGroupConfigs.isNotEmpty()) {
+            roleGroups.addAll(
+                roleGroupConfigs.mapNotNull { config ->
+                    val separator = roleAliasMap[config.separator] ?: return@mapNotNull null
+                    val roles: List<RoleInfo> = when (config.dynamicType?.lowercase()) {
+                        "rep" -> clansList.map { RoleInfo(it.repRole, it.name, null, listOf("${it.abbreviation}Rep")) }
+                        "staff" -> clansList.map { RoleInfo(it.staffRole, it.name, null, listOf("${it.abbreviation}s")) }
+                        "clan" -> clansList.map { RoleInfo(it.mainRole, it.name, it.abbreviation.uppercase(), listOf(it.abbreviation)) }
+                        "th" -> thRangeFull.mapNotNull { roleAliasMap["th$it"] }
+                        else -> config.roles.mapNotNull { roleAliasMap[it] }
+                    }
+                    RoleGroup(config.name, separator, roles, config.sameWeight)
+                }
             )
-        )
+        } else {
+            roleGroups.addAll(
+                listOf(
+                    RoleGroup(
+                        "Leadership",
+                        roleAliasMap["leadLns"] ?: return,
+                        listOfNotNull(roleAliasMap["lead"], roleAliasMap["co"], roleAliasMap["eld"], roleAliasMap["trn"])
+                    ),
+                    RoleGroup(
+                        "Rep",
+                        roleAliasMap["repLns"] ?: return,
+                        clansList.map { RoleInfo(it.repRole, it.name, null, listOf("${it.abbreviation}Rep")) },
+                        true
+                    ),
+                    RoleGroup(
+                        "Staff",
+                        roleAliasMap["stfLns"] ?: return,
+                        clansList.map { RoleInfo(it.staffRole, it.name, null, listOf("${it.abbreviation}s")) },
+                        true
+                    ),
+                    RoleGroup(
+                        "Gatekeeper",
+                        roleAliasMap["recLns"] ?: return,
+                        listOfNotNull(roleAliasMap["gate"]),
+                        true
+                    ),
+                    RoleGroup(
+                        "Clan",
+                        roleAliasMap["clanLns"] ?: return,
+                        clansList.map {
+                            RoleInfo(
+                                it.mainRole,
+                                it.name,
+                                it.abbreviation.uppercase(),
+                                listOf(it.abbreviation)
+                            )
+                        },
+                        true
+                    ),
+                    RoleGroup(
+                        "TH",
+                        roleAliasMap["thLns"] ?: return,
+                        thRangeFull.mapNotNull { roleAliasMap["th$it"] },
+                    ),
+                    RoleGroup(
+                        "New",
+                        roleAliasMap["newLns"] ?: return,
+                        listOfNotNull(
+                            roleAliasMap["app"],
+                            roleAliasMap["member"],
+                            roleAliasMap["reApp"],
+                            roleAliasMap["miss"],
+                            roleAliasMap["uqf"]
+                        ),
+                    ),
+                )
+            )
+        }
     }
 
     suspend fun initialize(isProd: Boolean) {
@@ -128,9 +143,90 @@ object JimbotStorage {
         buildRoleGroups()
     }
 
+    fun getConfigFile(path: String): File {
+        val f1 = File(path)
+        if (f1.exists()) return f1
+        val f2 = File("../$path")
+        if (f2.exists()) return f2
+        val f3 = File(path.removePrefix("./"))
+        if (f3.exists()) return f3
+        val f4 = File("../" + path.removePrefix("./"))
+        if (f4.exists()) return f4
+        return f1
+    }
+
     fun loadConfig() {
-        val fileContent = File("./resources/serverConfig.toml")
-        val rawData = toml.read(fileContent).to(TextData::class.java)
+        val fileContent = getConfigFile("./resources/serverConfig.toml")
+        val parsedToml = toml.read(fileContent)
+
+        parsedToml.getString("guildId")?.toULongOrNull()?.let { guildId = it }
+            ?: parsedToml.getLong("guildId")?.let { guildId = it.toULong() }
+        parsedToml.getString("serverName")?.let { serverName = it }
+        parsedToml.getString("serverNameWithEmoji")?.let { serverNameWithEmoji = it }
+            ?: run { serverNameWithEmoji = serverName }
+
+        val parsedRoles = parsedToml.getTables("roles")
+        if (parsedRoles != null && parsedRoles.isNotEmpty()) {
+            rolesList = parsedRoles.mapNotNull { table ->
+                val id = table.getString("id")?.toULongOrNull()
+                    ?: table.getLong("id")?.toULong()
+                    ?: return@mapNotNull null
+                val name = table.getString("name") ?: ""
+                val prefix = table.getString("prefix")
+                val aliases = table.getList<String>("aliases") ?: emptyList()
+                RoleInfo(id, name, prefix, aliases)
+            }
+        }
+
+        val parsedChannels = parsedToml.getTable("channels")
+        if (parsedChannels != null) {
+            channelsList = parsedChannels.toMap().mapNotNull { (key, value) ->
+                val ulongVal = (value as? String)?.toULongOrNull()
+                    ?: (value as? Number)?.toLong()?.toULong()
+                if (ulongVal != null) key to ulongVal else null
+            }.toMap()
+        }
+
+        val parsedTags = parsedToml.getTable("tags")
+        if (parsedTags != null) {
+            tagList = parsedTags.toMap().mapNotNull { (key, value) ->
+                val ulongVal = (value as? String)?.toULongOrNull()
+                    ?: (value as? Number)?.toLong()?.toULong()
+                if (ulongVal != null) key to ulongVal else null
+            }.toMap()
+        }
+
+        val syncTable = parsedToml.getTable("sync")
+        if (syncTable != null) {
+            syncTable.getString("details")?.toULongOrNull()?.let { syncDetailsId = it }
+                ?: syncTable.getLong("details")?.let { syncDetailsId = it.toULong() }
+            syncTable.getString("category")?.toULongOrNull()?.let { syncCategoryId = it }
+                ?: syncTable.getLong("category")?.let { syncCategoryId = it.toULong() }
+        }
+
+        val parsedSpots = parsedToml.getTables("spots")
+        if (parsedSpots != null && parsedSpots.isNotEmpty()) {
+            spots = parsedSpots.mapNotNull { table ->
+                val th = table.getLong("th")?.toInt() ?: return@mapNotNull null
+                val colorStr = table.getString("color") ?: "0xFFFFFF"
+                val colorInt = colorStr.removePrefix("0x").removePrefix("#").toIntOrNull(16) ?: 0xFFFFFF
+                SpotsInfo(th, Color(colorInt))
+            }.toSet()
+        }
+
+        val parsedRoleGroups = parsedToml.getTables("roleGroups")
+        if (parsedRoleGroups != null && parsedRoleGroups.isNotEmpty()) {
+            roleGroupConfigs = parsedRoleGroups.mapNotNull { table ->
+                val name = table.getString("name") ?: return@mapNotNull null
+                val separator = table.getString("separator") ?: return@mapNotNull null
+                val roles = table.getList<String>("roles") ?: emptyList()
+                val dynamicType = table.getString("dynamicType")
+                val sameWeight = table.getBoolean("sameWeight") ?: false
+                RoleGroupConfig(name, separator, roles, dynamicType, sameWeight)
+            }
+        }
+
+        val rawData = parsedToml.to(TextData::class.java)
 
         data = rawData.copy(
             applyInfo = transform(rawData.applyInfo),
@@ -143,19 +239,24 @@ object JimbotStorage {
             thUpgradeFaqs = rawData.thUpgradeFaqs.map { transform(it).trimIndent() },
             rules = transform(rawData.rules),
             fwaBases = rawData.fwaBases,
+            points = rawData.points,
             leadershipChange = transform(rawData.leadershipChange),
         )
 
-        val fileReqs = File("./resources/requirements.toml")
-        val rawRequirements = toml.read(fileReqs).to(Requirements::class.java)
-        requirements = rawRequirements.copy(
-            requiredTroops = rawRequirements.requiredTroops.mapKeys { it.key.removeSurrounding("\"", "\"") },
-            optionalTroops = rawRequirements.optionalTroops.mapKeys { it.key.removeSurrounding("\"", "\"") }
-        )
+        val fileReqs = getConfigFile("./resources/requirements.toml")
+        if (fileReqs.exists()) {
+            val rawRequirements = toml.read(fileReqs).to(Requirements::class.java)
+            requirements = rawRequirements.copy(
+                requiredTroops = rawRequirements.requiredTroops.mapKeys { it.key.removeSurrounding("\"", "\"") },
+                optionalTroops = rawRequirements.optionalTroops.mapKeys { it.key.removeSurrounding("\"", "\"") }
+            )
+        }
+
+        buildRoleGroups()
     }
 
     suspend fun loadEmojis() {
-        val emojiFile = File("./resources/emojis.json")
+        val emojiFile = getConfigFile("./resources/emojis.json")
         if (!emojiFile.exists()) {
             val kord by inject<Kord>(Kord::class.java)
             val emojis = kord.rest.application.getApplicationEmojis(kord.selfId).items
@@ -172,10 +273,7 @@ object JimbotStorage {
     }
 
     fun transform(input: String): String {
-        val emojiReplaced = Regex("<\\[[A-z0-9]+]>").replace(input) {
-            val key = it.groupValues[0].removeSurrounding("<", ">").removeSurrounding("[", "]")
-            emojiMap[key]?.toString() ?: it.value
-        }
+        val emojiReplaced = getEmojiReplaced(input)
         val channelReplaced = Regex("<#[A-z0-9]+>").replace(emojiReplaced) {
             val key = it.groupValues[0].removeSurrounding("<", ">").removePrefix("#")
             "<#${channelsList[key] ?: it.value}>"
@@ -187,6 +285,11 @@ object JimbotStorage {
         return roleReplaced
             .replace("<SERVER_NAME_WITH_EMOJI>", SERVER_NAME_WITH_EMOJI)
             .replace("<SERVER_NAME>", SERVER_NAME)
+    }
+
+    private fun getEmojiReplaced(input: String): String = Regex("<\\[[A-z0-9]+]>").replace(input) {
+        val key = it.groupValues[0].removeSurrounding("<", ">").removeSurrounding("[", "]")
+        emojiMap[key]?.toString() ?: it.value
     }
 
     suspend fun loadAll() {

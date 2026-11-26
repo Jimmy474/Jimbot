@@ -1,14 +1,15 @@
 package com.jimmy.commands.recruitment
 
 import com.jimmy.*
+import com.jimmy.annotations.AutoDefer
+import com.jimmy.annotations.ButtonHandler
 import com.jimmy.annotations.SlashCommand
 import com.jimmy.classes.*
-import com.jimmy.commands.ButtonContext
 import com.jimmy.commands.FlowStateStore
 import com.jimmy.commands.SlashCommandContext
 import com.jimmy.database.PlayerService
 import com.jimmy.database.UserService
-import com.lycoon.clashapi.core.ClashAPI
+import com.jimmy.klash.api.KlashAPI
 import dev.kord.common.Color
 import dev.kord.common.entity.ButtonStyle
 import dev.kord.common.entity.Snowflake
@@ -18,19 +19,21 @@ import dev.kord.core.behavior.channel.createEmbed
 import dev.kord.core.behavior.channel.createMessage
 import dev.kord.core.behavior.channel.threads.edit
 import dev.kord.core.behavior.edit
-import dev.kord.core.behavior.interaction.respondEphemeral
-import dev.kord.core.behavior.interaction.respondPublic
+import dev.kord.core.behavior.interaction.response.respond
 import dev.kord.core.entity.Message
 import dev.kord.core.entity.channel.thread.TextChannelThread
+import dev.kord.core.event.interaction.ButtonInteractionCreateEvent
 import dev.kord.rest.builder.channel.thread.applyTag
 import dev.kord.rest.builder.component.actionRow
 import dev.kord.rest.builder.message.embed
+import generated.ButtonIds
 import kotlinx.coroutines.*
 import org.koin.java.KoinJavaComponent.inject
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 
 @SlashCommand
+@AutoDefer(true)
 class Approve(private val store: ApproveFlowStore = ApproveFlowStore()) : BaseRecruitmentCommand() {
     override val description: String = "Approves Player After Verification. Use Only If All Details Are Verified."
     override val arguments: List<Argument> = listOf(Argument(ArgumentType.Bool, name = "force"))
@@ -39,6 +42,7 @@ class Approve(private val store: ApproveFlowStore = ApproveFlowStore()) : BaseRe
         with(context.event) {
             val validChannel = interaction.channel.asChannelOfOrNull<TextChannelThread>()
             val force = interaction.command.booleans["force"] ?: false
+            val response = context.deferredEphemeral ?: return
             when {
                 (validChannel == null || validChannel.parentId.value != channelsList["entry"]) -> "Not Allowed"
                 (validChannel.appliedTags.any { tag ->
@@ -47,7 +51,7 @@ class Approve(private val store: ApproveFlowStore = ApproveFlowStore()) : BaseRe
 
                 else -> null
             }?.let {
-                interaction.respondPublic {
+                response.respond {
                     embed {
                         title = it
                         color = Color(0xFF3300)
@@ -61,7 +65,7 @@ class Approve(private val store: ApproveFlowStore = ApproveFlowStore()) : BaseRe
             }
 
             if (!force && validChannel!!.appliedTags.contains(Snowflake(tagList["miss"]!!))) {
-                interaction.respondPublic {
+                response.respond {
                     embed {
                         title = "Missing Requirements"
                         color = Color(0xFF3300)
@@ -79,20 +83,11 @@ class Approve(private val store: ApproveFlowStore = ApproveFlowStore()) : BaseRe
             } // Missing Reqs
 
             val playerTag = validChannel!!.name.split(" | ")[1].trim().let { if (it.startsWith('#')) it else "#$it" }
-            val mem = validChannel.guild.getMember(
-                Snowflake(
-                    validChannel.getMessageOrNull(validChannel.id)?.content?.removeSurrounding(
-                        "<@",
-                        ">"
-                    )?.toULongOrNull() ?: return
-                )
-            )
-
-            val clashApi: ClashAPI by inject(ClashAPI::class.java)
-
+            val mem = validChannel.guild.getMember(Snowflake(validChannel.getMessageOrNull(validChannel.id)?.content?.removeSurrounding("<@", ">")?.toULongOrNull() ?: return))
+            val clashApi: KlashAPI by inject(KlashAPI::class.java)
             val player = clashApi.getPlayer(playerTag)
 
-            val newMsg = interaction.channel.createMessage {
+            val newMsg = response.respond {
                 content = "Are You Sure You Want To ${if (force) "Force " else ""}Approve ${mem.mention} ?"
                 embed {
                     title = "${player.name} | $playerTag"
@@ -106,34 +101,18 @@ class Approve(private val store: ApproveFlowStore = ApproveFlowStore()) : BaseRe
                     authorFooter()
                 }
                 actionRow {
-                    interactionButton(ButtonStyle.Success, ButtonIds.ApproveYes.name) { label = "Confirm" }
-                    interactionButton(ButtonStyle.Danger, ButtonIds.ApproveCancel.name) { label = "Cancel" }
+                    interactionButton(ButtonStyle.Success, ButtonIds.Approve.YES.id) { label = "Confirm" }
+                    interactionButton(ButtonStyle.Danger, ButtonIds.Approve.CANCEL.id) { label = "Cancel" }
                 }
             }
 
-            interaction.respondEphemeral {
-                content =
-                    "Approving User ${mem.mention} Confirmation Required. Please React Appropriately To The Above Embed."
-            }
-
-            val job = createCancellableConfirmation(newMsg, store)
-            store.put(newMsg.id, CheckPlayer(interaction.user, job, player, mem, validChannel))
+            val job = createCancellableConfirmation(newMsg.message, store)
+            store.put(newMsg.message.id, CheckPlayer(interaction.user, job, player, mem, validChannel))
         }
     }
 
-    override suspend fun onButton(context: ButtonContext): Boolean {
-        val bId = Enum.valueOfOrNull<ButtonIds>(context.event.interaction.componentId) ?: return false
-        with(context.event) {
-            return when (bId) {
-                ApproveYes,
-                ApproveCancel -> {
-                    store.get(interaction.message.id)?.let { processConfirmation(bId, it) } ?: false
-                }
-
-                else -> false
-            }
-        }
-    }
+    @ButtonHandler("approve","yes:✅") suspend fun ButtonInteractionCreateEvent.onYes() = store.get(interaction.message.id)?.let { processConfirmation(ButtonIds.Approve.YES, it) } ?: false
+    @ButtonHandler("approve","cancel:❌") suspend fun ButtonInteractionCreateEvent.onCancel() = store.get(interaction.message.id)?.let { processConfirmation(ButtonIds.Approve.CANCEL, it) } ?: false
 }
 
 fun <T : Any> createCancellableConfirmation(newMsg: Message, store: FlowStateStore<T>): Job =

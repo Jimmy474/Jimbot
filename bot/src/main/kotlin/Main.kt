@@ -1,15 +1,17 @@
 package com.jimmy
 
-import com.jimmy.classes.*
+import com.jimmy.classes.ArgumentType
+import com.jimmy.classes.Confirmation
+import com.jimmy.classes.GUILD_ID
+import com.jimmy.classes.logger
 import com.jimmy.commands.CommandRouter
+import com.jimmy.commands.DiscordCommandRegistrar
 import com.jimmy.commands.help.SpecificCommand
 import com.jimmy.commands.player.WarWeight
 import com.jimmy.commands.recruitment.loadSpotsInfo
 import com.jimmy.database.*
-import com.lycoon.clashapi.core.ClashAPI
-import dev.kord.common.annotation.KordExperimental
-import dev.kord.common.annotation.KordPreview
-import dev.kord.common.entity.ChannelType
+import com.jimmy.klash.api.KlashAPI
+import dev.kord.common.entity.Snowflake
 import dev.kord.core.Kord
 import dev.kord.core.behavior.edit
 import dev.kord.core.behavior.interaction.suggestString
@@ -22,23 +24,17 @@ import dev.kord.core.event.interaction.ButtonInteractionCreateEvent
 import dev.kord.core.on
 import dev.kord.gateway.Intent
 import dev.kord.gateway.PrivilegedIntent
-import dev.kord.rest.builder.interaction.*
-import io.github.cdimascio.dotenv.Dotenv
+import generated.ButtonIds
 import io.github.cdimascio.dotenv.dotenv
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.v1.jdbc.transactions.TransactionManager
 import org.koin.core.context.startKoin
 import org.koin.dsl.module
 import org.koin.java.KoinJavaComponent.inject
-import org.slf4j.Logger
 
-@OptIn(ExperimentalCoroutinesApi::class, KordExperimental::class, KordPreview::class)
 fun main() = runBlocking {
-    val log = logger()
     val dotenv = dotenv()
     val token = dotenv["DISCORD_TOKEN"] ?: throw Exception("DISCORD_TOKEN not found in .env")
-
     val jimBot = Kord(token)
 
     val db = DatabaseFactory.init(
@@ -53,16 +49,20 @@ fun main() = runBlocking {
     val sls = ServerLogService(db)
     val cs = ClanService(db)
     val ps = PlayerService(db)
+    val comService = CommandService(db)
+    val pointService = PointService(db)
 
     val modules = module {
         single { jimBot }
-        single { ClashAPI(dotenv["CLASH_API_TOKEN"] ?: throw Exception("CLASH_API_TOKEN not found in .env")) }
+        single { KlashAPI(dotenv["CLASH_API_TOKEN"] ?: throw Exception("CLASH_API_TOKEN not found in .env")) }
         single { db }
         single { us }
         single { es }
         single { sls }
         single { cs }
         single { ps }
+        single { comService }
+        single { pointService }
     }
 
     startKoin {
@@ -70,11 +70,11 @@ fun main() = runBlocking {
         modules(modules)
     }
 
-    handleStartCommandArgs(dotenv, jimBot, log)
-
     JimbotStorage.initialize(dotenv["PRODUCTION"].toBoolean())
 
     initializeJimBotEvents(jimBot)
+
+    DiscordCommandRegistrar.syncGuildCommands(jimBot, Snowflake(JimbotStorage.guildId))
 
     loadSpotsInfo(jimBot.getGuild(GUILD_ID))
 
@@ -103,12 +103,7 @@ private fun initializeJimBotEvents(jimBot: Kord) {
     }
 }
 
-private suspend fun handleStartCommandArgs(dotenv: Dotenv, jimBot: Kord, log: Logger) {
-    if (dotenv["REMOVE_COMMANDS"].toBoolean()) removeAllCommands(jimBot, log)
-    if (dotenv["CREATE_COMMANDS"].toBoolean()) createGuildCommands(jimBot, log)
-}
-
-suspend fun ButtonInteractionCreateEvent.processConfirmation(id: ButtonIds, confirmation: Confirmation): Boolean {
+suspend fun ButtonInteractionCreateEvent.processConfirmation(id: ButtonIds.ButtonId, confirmation: Confirmation): Boolean {
     interaction.message.removeActionRows()
     interaction.message.edit {
         embeds?.get(0)?.fields?.removeLast()
@@ -125,148 +120,39 @@ suspend fun ButtonInteractionCreateEvent.processConfirmation(id: ButtonIds, conf
     return true
 }
 
-private suspend fun removeAllCommands(jimBot: Kord, log: Logger) {
-    jimBot.rest.interaction.getGuildApplicationCommands(jimBot.selfId, GUILD_ID).forEach {
-        jimBot.rest.interaction.deleteGuildApplicationCommand(jimBot.selfId, GUILD_ID, it.id)
-        log.info("Removed ${it.name}")
-    }
-    log.info("Removed All Commands")
-}
-
-private suspend fun createGuildCommands(jimBot: Kord, log: Logger) {
-    CommandRouter.modules.groupBy { it.root }
-//        .filter { it.key in listOf<CommandType>() }
-        .forEach { cmd ->
-            try {
-                jimBot.createGuildChatInputCommand(
-                    guildId = GUILD_ID,
-                    name = cmd.key.n,
-                    description = cmd.key.description
-                ) {
-                    cmd.value.forEach { sub ->
-                        subCommand(name = sub.name, description = sub.description) {
-                            sub.arguments.forEach { arg ->
-                                processSubCommandType(arg)
-                            }
-                        }
-                        log.info("Created : ${sub.name}")
-                    }
-                }
-                log.info("Created Group : ${cmd.key}")
-            } catch (e: Exception) {
-                log.error(e.message)
-            }
-        }
-    log.info("All Commands Created")
-}
-
-private fun SubCommandBuilder.processSubCommandType(arg: Argument) {
-    when (arg.type) {
-        ArgumentType.User -> user(arg.name, arg.type.description) {
-            required = !arg.optional
-        }
-
-        ArgumentType.Role -> role(arg.name, arg.type.description) {
-            required = !arg.optional
-        }
-
-        ArgumentType.Timestamp -> integer(arg.name, arg.type.description) {
-            required = !arg.optional
-        }
-
-        ArgumentType.Integer -> integer(arg.name, arg.type.description) {
-            required = !arg.optional
-        }
-
-        ArgumentType.Clan -> string(arg.name, arg.type.description) {
-            required = !arg.optional
-            JimbotStorage.clansList.forEach {
-                choice(it.name, it.tag)
-            }
-        }
-
-        ArgumentType.TownHall -> integer(arg.name, arg.type.description) {
-            required = !arg.optional
-            (13L..18L).forEach {
-                choice("TH$it", it)
-            }
-        }
-
-        ArgumentType.Command -> string(arg.name, arg.type.description) {
-            required = !arg.optional
-            CommandType.entries.forEach {
-                choice(it.name, it.name)
-            }
-        }
-
-        ArgumentType.Bool -> boolean(arg.name, arg.type.description) {
-            required = !arg.optional
-        }
-
-        ArgumentType.Count -> integer(arg.name, arg.type.description) {
-            required = !arg.optional
-            (1L..5L).forEach {
-                choice("$it", it)
-            }
-        }
-
-        ArgumentType.PlayerTag -> string(arg.name, arg.type.description) {
-            required = !arg.optional
-        }
-
-        ArgumentType.SubCommand -> string(arg.name, arg.type.description) {
-            required = !arg.optional
-            autocomplete = true
-        }
-
-        ArgumentType.Player -> string(arg.name, arg.type.description) {
-            required = !arg.optional
-            autocomplete = true
-        }
-
-        ArgumentType.String -> string(arg.name, arg.type.description) {
-            required = !arg.optional
-        }
-
-        ArgumentType.Color -> string(arg.name, arg.type.description) {
-            minLength = 7
-            maxLength = 7
-            required = !arg.optional
-        }
-
-        ArgumentType.ClanTag -> string(arg.name, arg.type.description) {
-            required = !arg.optional
-        }
-
-        ArgumentType.Channel -> channel(arg.name, arg.type.description) {
-            required = !arg.optional
-            channelTypes = listOf(ChannelType.GuildText, ChannelType.GuildVoice)
-        }
-
-        ArgumentType.Category -> channel(arg.name, arg.type.description) {
-            required = !arg.optional
-            channelTypes = listOf(ChannelType.GuildCategory)
-        }
-
-    }
-}
-
 suspend fun AutoCompleteInteractionCreateEvent.handleAutoCompleteArguments() {
     val log = logger()
+    val focusedOptionName = (interaction.command as? SubCommand)?.options?.entries?.firstOrNull { it.value.focused }?.key
+        ?: interaction.command.options.entries.firstOrNull { it.value.focused }?.key
+    val argument = focusedOptionName?.let { Enum.valueOfOrNull<ArgumentType>(it) }
+
+    if (argument == ArgumentType.Clan) {
+        val cs by inject<ClanService>(ClanService::class.java)
+        interaction.suggestString {
+            cs.getAllClans().forEach { (val name1 = name, val tag) ->
+                choice(name1, tag)
+            }
+        }
+        return
+    }
+
     val sub = (interaction.command as SubCommand).name.lowercase()
     val key = "${interaction.command.rootName.lowercase()}:${sub.lowercase()}"
-    val module = CommandRouter.modules.firstOrNull { it.name == key } ?: return
+    val module = CommandRouter.modules[key] ?: run{
+        log.error("No module found for $key")
+        return
+    }
 
     when (module) {
         is SpecificCommand -> {
             val userInput = interaction.focusedOption.value
-            val matches = CommandRouter.modules
+            val matches = CommandRouter.modules.values
                 .filter { it.name.startsWith(userInput, ignoreCase = true) }
                 .take(25)
                 .sortedBy { it.name }.toMutableList()
 
             if (matches.size < 25) {
-                matches += CommandRouter.modules.filterNot { it in matches }
+                matches += CommandRouter.modules.values.filterNot { it in matches }
                     .filter { it.name.contains(userInput, ignoreCase = true) }
                     .take(25 - matches.size)
                     .sortedBy { it.name }
@@ -292,8 +178,8 @@ suspend fun AutoCompleteInteractionCreateEvent.handleAutoCompleteArguments() {
                 return
             }
             interaction.suggestString {
-                dbUser.players.forEach {
-                    choice(it.id, it.id)
+                dbUser.players.forEach { (val id, val name1 = name) ->
+                    choice("$name1 ~ $id", id)
                 }
             }
         }
@@ -355,33 +241,3 @@ fun startLoop(kord: Kord, channel: ULong, es: EventService) {
         }
     }
 }*/
-
-enum class ButtonIds(val emoji: String) {
-    WWListNextPage("▶️"),
-    WWListPrevPage("◀️"),
-    WWListRefresh("🔄"),
-    TempRun("▶️"),
-    TempDelete("🗑"),
-    NewEntry("🆕"),
-    SpotsUp("🔼"),
-    SpotsDown("🔽"),
-    SyncYes("✅"),
-    SyncNo("❌"),
-    SyncMight("⚠️"),
-    SyncCan("❔"),
-    ExitYes("✅"),
-    ExitCancel("❌"),
-    ApproveYes("✅"),
-    ApproveCancel("❌"),
-    ;
-
-    val n = "$emoji $name"
-}
-
-enum class ModalIds(val tInputIds: List<String>) {
-    EXIT_CONFIRMATION(listOf("Player", "Reason")),
-    NEW_ENTRY_POST(listOf("PlayerTag", "AgeCountry", "Screenshot1", "Screenshot2", "Screenshot3"));
-
-    val n = name.lowercase()
-}
-

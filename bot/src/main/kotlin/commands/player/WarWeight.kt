@@ -2,7 +2,7 @@ package com.jimmy.commands.player
 
 import com.jimmy.annotations.SlashCommand
 import com.jimmy.classes.Argument
-import com.jimmy.classes.ArgumentType
+import com.jimmy.classes.ArgumentType.*
 import com.jimmy.commands.SlashCommandContext
 import com.jimmy.database.PlayerService
 import com.jimmy.database.UserService
@@ -17,14 +17,14 @@ class WarWeight : BasePlayerCommand() {
     override val arguments: List<Argument> = listOf(
         Argument(User, false),
         Argument(Player, false),
-        Argument(ArgumentType.Integer, false)
+        Argument(Integer, false)
     )
 
     override suspend fun execute(context: SlashCommandContext) {
         with(context.event) {
-            val user = interaction.command.users[ArgumentType.User.n] ?: return
-            val playerTag = interaction.command.strings[ArgumentType.Player.n]?.withPrefix("#") ?: return
-            val weight = interaction.command.integers[ArgumentType.Integer.n]?.toInt() ?: return
+            val user = interaction.command.users[User.n] ?: return
+            val playerTag = interaction.command.strings[Player.n]?.withPrefix("#") ?: return
+            val weight = interaction.command.integers[Integer.n]?.toInt() ?: return
 
             val us by inject<UserService>(UserService::class.java)
             val ps by inject<PlayerService>(PlayerService::class.java)

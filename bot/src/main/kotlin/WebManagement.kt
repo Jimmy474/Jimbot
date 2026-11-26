@@ -1,7 +1,7 @@
 package com.jimmy
 
-import com.lycoon.clashapi.models.player.Player
-import com.lycoon.clashapi.models.player.PlayerClan
+import com.jimmy.klash.model.Player
+import com.jimmy.klash.model.PlayerClan
 
 fun getCocPlayerLink(tag: String) = "https://link.clashofclans.com/en/?action=OpenPlayerProfile&tag=$tag"
 fun getCocClanLink(tag: String) = "https://link.clashofclans.com/en/?action=OpenClanProfile&tag=$tag"

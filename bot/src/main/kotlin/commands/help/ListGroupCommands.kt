@@ -37,13 +37,13 @@ class ListGroupCommands : BaseHelpCommand() {
 
 context(_: GuildChatInputCommandInteractionCreateEvent)
 fun MessageBuilder.groupCommandsListEmbed(cmd: CommandType) {
-    val byRoot = CommandRouter.modules.filter { it.root == cmd }
+    val byRoot = CommandRouter.modules.filter { it.value.root == cmd }
 
     embed {
         title = "📘 Jimbot $cmd Commands"
         description = cmd.description
         color = Color(0x478500)
-        byRoot.forEach { command ->
+        byRoot.forEach { [_, command] ->
             field {
                 name = "`${command.command}`"
                 value = command.description

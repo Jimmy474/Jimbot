@@ -1,10 +1,12 @@
 package com.jimmy.commands.sync
 
-import com.jimmy.*
+import com.jimmy.JimbotStorage
+import com.jimmy.annotations.ButtonHandler
 import com.jimmy.annotations.SlashCommand
+import com.jimmy.authorFooter
 import com.jimmy.classes.*
-import com.jimmy.commands.ButtonContext
 import com.jimmy.commands.SlashCommandContext
+import com.jimmy.getMessageLink
 import dev.kord.common.Color
 import dev.kord.common.entity.ButtonStyle
 import dev.kord.common.entity.DiscordPartialEmoji
@@ -21,6 +23,7 @@ import dev.kord.core.entity.channel.TextChannel
 import dev.kord.core.event.interaction.ButtonInteractionCreateEvent
 import dev.kord.rest.builder.component.actionRow
 import dev.kord.rest.builder.message.embed
+import generated.ButtonIds
 import kotlin.time.Clock
 
 @SlashCommand
@@ -63,17 +66,17 @@ class SyncPost : BaseSyncCommand() {
                     authorFooter()
                 }
                 actionRow {
-                    interactionButton(ButtonStyle.Secondary, ButtonIds.SyncYes.name) {
-                        emoji = DiscordPartialEmoji(name = ButtonIds.SyncYes.emoji)
+                    interactionButton(ButtonStyle.Secondary, ButtonIds.Sync.YES.id) {
+                        emoji = DiscordPartialEmoji(name = ButtonIds.Sync.YES.emoji)
                     }
-                    interactionButton(ButtonStyle.Secondary, ButtonIds.SyncNo.name) {
-                        emoji = DiscordPartialEmoji(name = ButtonIds.SyncNo.emoji)
+                    interactionButton(ButtonStyle.Secondary, ButtonIds.Sync.NO.id) {
+                        emoji = DiscordPartialEmoji(name = ButtonIds.Sync.NO.emoji)
                     }
-                    interactionButton(ButtonStyle.Secondary, ButtonIds.SyncMight.name) {
-                        emoji = DiscordPartialEmoji(name = ButtonIds.SyncMight.emoji)
+                    interactionButton(ButtonStyle.Secondary, ButtonIds.Sync.MIGHT.id) {
+                        emoji = DiscordPartialEmoji(name = ButtonIds.Sync.MIGHT.emoji)
                     }
-                    interactionButton(ButtonStyle.Secondary, ButtonIds.SyncCan.name) {
-                        emoji = DiscordPartialEmoji(name = ButtonIds.SyncCan.emoji)
+                    interactionButton(ButtonStyle.Secondary, ButtonIds.Sync.CAN.id) {
+                        emoji = DiscordPartialEmoji(name = ButtonIds.Sync.CAN.emoji)
                     }
                 }
             }
@@ -86,10 +89,10 @@ class SyncPost : BaseSyncCommand() {
                         getMessageLink(interaction.guildId.value, syncMessage)
                     }"
                     color = Color(0x00FF00)
-                    field { name = ButtonIds.SyncYes.name }
-                    field { name = ButtonIds.SyncNo.name }
-                    field { name = ButtonIds.SyncMight.name }
-                    field { name = ButtonIds.SyncCan.name }
+                    field { name = ButtonIds.Sync.YES.titleEmoji }
+                    field { name = ButtonIds.Sync.NO.titleEmoji }
+                    field { name = ButtonIds.Sync.MIGHT.titleEmoji }
+                    field { name = ButtonIds.Sync.CAN.titleEmoji }
                     timestamp = Clock.System.now()
                     authorFooter()
                 }
@@ -108,25 +111,17 @@ class SyncPost : BaseSyncCommand() {
         }
     }
 
-    override suspend fun onButton(context: ButtonContext): Boolean {
-        val id = Enum.valueOfOrNull<ButtonIds>(context.event.interaction.componentId) ?: return false
-        with(context.event) {
-            return when (id) {
-                ButtonIds.SyncYes,
-                ButtonIds.SyncNo,
-                ButtonIds.SyncMight,
-                ButtonIds.SyncCan -> {
-                    updateSyncResponse(id)
-                    true
-                }
-
-                else -> false
-            }
-        }
-    }
+    @ButtonHandler("sync","yes:✅")
+    suspend fun ButtonInteractionCreateEvent.onYes() = updateSyncResponse(ButtonIds.Sync.YES)
+    @ButtonHandler("sync","no:❌")
+    suspend fun ButtonInteractionCreateEvent.onNo() = updateSyncResponse(ButtonIds.Sync.NO)
+    @ButtonHandler("sync","might:⚠️")
+    suspend fun ButtonInteractionCreateEvent.onMight() = updateSyncResponse(ButtonIds.Sync.MIGHT)
+    @ButtonHandler("sync","can:❔")
+    suspend fun ButtonInteractionCreateEvent.onCan() = updateSyncResponse(ButtonIds.Sync.CAN)
 }
 
-suspend fun ButtonInteractionCreateEvent.updateSyncResponse(id: ButtonIds) {
+suspend fun ButtonInteractionCreateEvent.updateSyncResponse(id: ButtonIds.ButtonId) {
 
     val ack = interaction.deferEphemeralResponse()
 
@@ -138,21 +133,21 @@ suspend fun ButtonInteractionCreateEvent.updateSyncResponse(id: ButtonIds) {
         val repChannel = mem.roleIds.firstOrNull { it in SyncHelper.rolesToChannel.keys }
             ?.let { id -> SyncHelper.rolesToChannel[id]?.let { guild.getChannelOfOrNull<TextChannel>(it) } }
         val syncInfo = infoSet.firstOrNull { it.msg.channel.asChannelOf<TextChannel>() == repChannel }
-        syncInfo?.let { si ->
-            si.responses.firstNotNullOfOrNull { if (it.value.contains(mem.id)) it.value else null }?.remove(mem.id)
-            si.responses[id]?.add(mem.id)
-            si.msg.edit {
-                val oldEmb = si.msg.embeds[0]
+        syncInfo?.let { (val msg, val responses) ->
+            responses.firstNotNullOfOrNull { if (it.value.contains(mem.id)) it.value else null }?.remove(mem.id)
+            responses[id]?.add(mem.id)
+            msg.edit {
+                val oldEmb = msg.embeds[0]
                 embeds?.clear()
                 embed {
                     title = oldEmb.title
                     description = oldEmb.description
                     color = oldEmb.color
                     timestamp = oldEmb.timestamp
-                    si.responses.toList().sortedBy { it.first }.forEach { resp ->
+                    responses.toList().sortedBy { it.first.id }.forEach { (val first, val second) ->
                         field {
-                            name = resp.first.n
-                            value = resp.second.joinToString { "<@${it.value}>\n" }
+                            name = first.titleEmoji
+                            value = second.joinToString { "<@${it.value}>\n" }
                         }
                     }
                     footer {
