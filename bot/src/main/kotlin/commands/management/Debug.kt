@@ -3,17 +3,22 @@ package com.jimmy.commands.management
 import com.jimmy.annotations.AutoDefer
 import com.jimmy.annotations.SlashCommand
 import com.jimmy.commands.SlashCommandContext
+import com.jimmy.database.DatabaseFactory
+import com.zaxxer.hikari.HikariDataSource
 import dev.kord.core.Kord
 import dev.kord.core.behavior.interaction.response.edit
 import dev.kord.core.behavior.interaction.response.respond
 import dev.kord.core.entity.interaction.response.PublicMessageInteractionResponse
 import dev.kord.rest.builder.message.embed
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.count
+import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.jdbc.transactions.suspendTransaction
 import java.lang.management.ManagementFactory
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.DurationUnit
+import kotlin.time.TimeSource
 import kotlin.time.measureTime
 
 @AutoDefer
@@ -25,7 +30,7 @@ class Debug : BaseManagementCommand() {
         val def = context.deferredPublic ?: return
         val kord: Kord = context.event.kord
 
-        (val totalDuration, val queryOnlyDuration, val poolWaitDuration) = measureDetailedDbLatency()
+        (val dispatchToIoDuration, val connectionAcquireDuration, val queryExecDuration, val commitAndCloseDuration, val totalDuration, val activeConnections, val idleConnections, val threadsAwaitingConnection) = measureDetailedDbLatency(DatabaseFactory.dataSource)
 
         val gatewayPing = kord.gateway.averagePing?.toDouble(DurationUnit.MILLISECONDS)?.let { "%.2f ms".format(it) } ?: "N/A"
 
@@ -48,9 +53,14 @@ class Debug : BaseManagementCommand() {
                 title = "Bot Diagnostics"
                 field("Database Latency", inline = true) {
                     """
-                    **Total:** ${totalDuration.formatMs()}
-                    **Query:** ${queryOnlyDuration.formatMs()}
-                    **Pool Wait:** ${poolWaitDuration.formatMs()}
+                    **Dispatch To Io Duration:** ${dispatchToIoDuration.formatMs()}
+                    **Connection Acquire Duration:** ${connectionAcquireDuration.formatMs()}
+                    **Query Exec Duration:** ${queryExecDuration.formatMs()}
+                    **Commit And Close Duration:** ${commitAndCloseDuration.formatMs()}
+                    **Total Duration:** ${totalDuration.formatMs()}
+                    **Active Connections:** $activeConnections
+                    **Idle Connections:** $idleConnections
+                    **Threads Awaiting Connection:** $threadsAwaitingConnection
                     """.trimIndent()
                 }
                 field("Discord Latency", inline = true) {
@@ -74,27 +84,55 @@ class Debug : BaseManagementCommand() {
     private fun Duration.formatMs(): String =
         "%.2f ms".format(this.toDouble(DurationUnit.MILLISECONDS))
 
-    suspend fun measureDetailedDbLatency(): DbLatencyMetrics {
+    suspend fun measureDetailedDbLatency(dataSource: HikariDataSource): DetailedDbDiagnostics {
+        var dispatchDuration = Duration.ZERO
+        var acquireDuration = Duration.ZERO
         var queryDuration = Duration.ZERO
+        var postQueryDuration = Duration.ZERO
 
-        val totalDuration = measureTime {
-            suspendTransaction {
+        val startMark = TimeSource.Monotonic.markNow()
+
+        withContext(Dispatchers.IO) {
+            suspendTransaction(readOnly = true) {
+                dispatchDuration = startMark.elapsedNow()
+
+                acquireDuration = measureTime {
+                    connection.connection
+                }
+
                 queryDuration = measureTime {
                     exec("SELECT 1") { rs -> rs.next() }
                 }
+
+                val afterQueryMark = TimeSource.Monotonic.markNow()
+                postQueryDuration = afterQueryMark.elapsedNow()
             }
         }
 
-        return DbLatencyMetrics(
+        val totalDuration = startMark.elapsedNow()
+        val poolStats = dataSource.hikariPoolMXBean
+
+        return DetailedDbDiagnostics(
+            dispatchToIoDuration = dispatchDuration,
+            connectionAcquireDuration = acquireDuration,
+            queryExecDuration = queryDuration,
+            commitAndCloseDuration = totalDuration - (dispatchDuration + acquireDuration + queryDuration),
             totalDuration = totalDuration,
-            queryOnlyDuration = queryDuration,
-            poolWaitDuration = totalDuration - queryDuration
+            activeConnections = poolStats.activeConnections,
+            idleConnections = poolStats.idleConnections,
+            threadsAwaitingConnection = poolStats.threadsAwaitingConnection
         )
     }
+
 }
 
-data class DbLatencyMetrics(
+data class DetailedDbDiagnostics(
+    val dispatchToIoDuration: Duration,
+    val connectionAcquireDuration: Duration,
+    val queryExecDuration: Duration,
+    val commitAndCloseDuration: Duration,
     val totalDuration: Duration,
-    val queryOnlyDuration: Duration,
-    val poolWaitDuration: Duration
+    val activeConnections: Int,
+    val idleConnections: Int,
+    val threadsAwaitingConnection: Int
 )

@@ -8,6 +8,7 @@ import org.jetbrains.exposed.v1.jdbc.Database
 
 object DatabaseFactory {
     val log = logger()
+    lateinit var dataSource: HikariDataSource private set
     fun init(url: String, user: String, pass: String): Database {
         val config = HikariConfig().apply {
             jdbcUrl = "jdbc:postgresql://$url?reWriteBatchedInserts=true"
@@ -24,7 +25,7 @@ object DatabaseFactory {
             validate()
         }
 
-        val dataSource = HikariDataSource(config)
+        dataSource = HikariDataSource(config)
         val flyway = Flyway.configure()
             .dataSource(dataSource)
             .locations("classpath:db/migration")
