@@ -94,12 +94,6 @@ object DiscordCommandRegistrar {
             ArgumentType.Timestamp, ArgumentType.Integer -> builder.integer(arg.name, arg.type.description) {
                 required = !arg.optional
             }
-            ArgumentType.Clan -> builder.string(arg.name, arg.type.description) {
-                required = !arg.optional
-                JimbotStorage.clansList.forEach { (val name1 = name, val tag) ->
-                    choice(name1, tag)
-                }
-            }
             ArgumentType.TownHall -> builder.integer(arg.name, arg.type.description) {
                 required = !arg.optional
                 JimbotStorage.thRange.forEach {
@@ -130,7 +124,7 @@ object DiscordCommandRegistrar {
             ArgumentType.PlayerTag, ArgumentType.String, ArgumentType.ClanTag -> builder.string(arg.name, arg.type.description) {
                 required = !arg.optional
             }
-            ArgumentType.SubCommand, ArgumentType.Player -> builder.string(arg.name, arg.type.description) {
+            ArgumentType.SubCommand, ArgumentType.Player, ArgumentType.Clan -> builder.string(arg.name, arg.type.description) {
                 required = !arg.optional
                 autocomplete = true
             }

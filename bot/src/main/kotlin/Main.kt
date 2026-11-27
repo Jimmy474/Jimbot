@@ -74,7 +74,7 @@ fun main() = runBlocking {
 
     initializeJimBotEvents(jimBot)
 
-    DiscordCommandRegistrar.syncGuildCommands(jimBot, Snowflake(JimbotStorage.guildId))
+    DiscordCommandRegistrar.syncGuildCommands(jimBot, Snowflake(JimbotStorage.guildId), dotenv["FORCE_UPDATE_COMMANDS"].toBoolean())
 
     loadSpotsInfo(jimBot.getGuild(GUILD_ID))
 
