@@ -127,9 +127,8 @@ suspend fun AutoCompleteInteractionCreateEvent.handleAutoCompleteArguments() {
     val argument = focusedOptionName?.let { Enum.valueOfOrNull<ArgumentType>(it) }
 
     if (argument == ArgumentType.Clan) {
-        val cs by inject<ClanService>(ClanService::class.java)
         interaction.suggestString {
-            cs.getAllClans().forEach { (val name1 = name, val tag) ->
+            JimbotStorage.clansList.forEach { (val name1 = name, val tag) ->
                 choice(name1, tag)
             }
         }
