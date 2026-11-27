@@ -3,7 +3,7 @@ package com.jimmy.commands.management
 import com.jimmy.JimbotStorage
 import com.jimmy.annotations.SlashCommand
 import com.jimmy.commands.SlashCommandContext
-import dev.kord.core.behavior.interaction.respondEphemeral
+import dev.kord.core.behavior.interaction.respondPublic
 import dev.kord.core.behavior.interaction.response.createPublicFollowup
 import dev.kord.rest.builder.message.embed
 
@@ -15,7 +15,7 @@ class THUpgrades : BaseManagementCommand() {
     override suspend fun execute(context: SlashCommandContext) {
         with(context.event) {
             val chunks = JimbotStorage.data.thUpgradeFaqs.chunked(10)
-            val response = interaction.respondEphemeral {
+            val response = interaction.respondPublic {
                 chunks.first().forEach {
                     embed {
                         description = it

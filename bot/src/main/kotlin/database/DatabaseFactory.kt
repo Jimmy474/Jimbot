@@ -10,13 +10,17 @@ object DatabaseFactory {
     val log = logger()
     fun init(url: String, user: String, pass: String): Database {
         val config = HikariConfig().apply {
-            jdbcUrl = "jdbc:postgresql://$url"
+            jdbcUrl = "jdbc:postgresql://$url?reWriteBatchedInserts=true"
             driverClassName = "org.postgresql.Driver"
             username = user
             password = pass
             maximumPoolSize = 10
+            minimumIdle = 2
+            idleTimeout = 300_000
+            keepaliveTime = 60_000
+            maxLifetime = 1_800_000
             isAutoCommit = false
-            transactionIsolation = "TRANSACTION_REPEATABLE_READ"
+            transactionIsolation = "TRANSACTION_READ_COMMITTED"
             validate()
         }
 
