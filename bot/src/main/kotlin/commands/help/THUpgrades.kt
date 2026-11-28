@@ -1,4 +1,4 @@
-package com.jimmy.commands.management
+package com.jimmy.commands.help
 
 import com.jimmy.JimbotStorage
 import com.jimmy.annotations.SlashCommand
@@ -8,7 +8,7 @@ import dev.kord.core.behavior.interaction.response.createPublicFollowup
 import dev.kord.rest.builder.message.embed
 
 @SlashCommand
-class THUpgrades : BaseManagementCommand() {
+class THUpgrades : BaseHelpCommand() {
 
     override val description: String = "Sends A List Of Priority Upgrades For All Townhalls"
 

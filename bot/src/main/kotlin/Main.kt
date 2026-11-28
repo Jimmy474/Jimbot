@@ -181,9 +181,11 @@ suspend fun AutoCompleteInteractionCreateEvent.handleAutoCompleteArguments() {
         ArgumentType.Player -> {
             val ps by inject<PlayerService>(PlayerService::class.java)
             val tag = focusedOption.second.value as String
-            interaction.suggestString {
-                ps.getPlayersWithMatchingTag(tag).forEach { [id, name] ->
-                    choice("$name ~ $id", id)
+            ps.getPlayersWithMatchingTag(tag).takeIf { it.isNotEmpty() }?.let{
+                interaction.suggestString {
+                    it.forEach { [id, name] ->
+                        choice("$name ~ $id", id)
+                    }
                 }
             }
         }
