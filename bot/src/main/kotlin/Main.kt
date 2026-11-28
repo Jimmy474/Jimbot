@@ -6,10 +6,10 @@ import com.jimmy.classes.GUILD_ID
 import com.jimmy.classes.logger
 import com.jimmy.commands.CommandRouter
 import com.jimmy.commands.DiscordCommandRegistrar
-import com.jimmy.commands.help.SpecificCommand
 import com.jimmy.commands.player.WarWeight
 import com.jimmy.commands.recruitment.loadSpotsInfo
 import com.jimmy.database.*
+import com.jimmy.database.Players.name
 import com.jimmy.klash.api.KlashAPI
 import dev.kord.common.entity.Snowflake
 import dev.kord.core.Kord
@@ -123,18 +123,9 @@ suspend fun ButtonInteractionCreateEvent.processConfirmation(id: ButtonIds.Butto
 
 suspend fun AutoCompleteInteractionCreateEvent.handleAutoCompleteArguments() {
     val log = logger()
-    val focusedOptionName = (interaction.command as? SubCommand)?.options?.entries?.firstOrNull { it.value.focused }?.key
-        ?: interaction.command.options.entries.firstOrNull { it.value.focused }?.key
-    val argument = focusedOptionName?.let { Enum.valueOfOrNull<ArgumentType>(it) }
-
-    if (argument == ArgumentType.Clan) {
-        interaction.suggestString {
-            JimbotStorage.clansList.forEach { (val name1 = name, val tag) ->
-                choice(name1, tag)
-            }
-        }
-        return
-    }
+    val focusedOption = (interaction.command as? SubCommand)?.options?.entries?.firstOrNull { it.value.focused }?.toPair()
+        ?: interaction.command.options.entries.firstOrNull { it.value.focused }?.toPair()
+    val argument = focusedOption?.let { Enum.valueOfOrNull<ArgumentType>(it.first) }
 
     val sub = (interaction.command as SubCommand).name.lowercase()
     val key = "${interaction.command.rootName.lowercase()}:${sub.lowercase()}"
@@ -142,9 +133,15 @@ suspend fun AutoCompleteInteractionCreateEvent.handleAutoCompleteArguments() {
         log.error("No module found for $key")
         return
     }
-
-    when (module) {
-        is SpecificCommand -> {
+    when (argument) {
+        ArgumentType.Clan -> {
+            interaction.suggestString {
+                JimbotStorage.clansList.forEach { (val name1 = name, val tag) ->
+                    choice(name1, tag)
+                }
+            }
+        }
+        ArgumentType.SubCommand -> {
             val userInput = interaction.focusedOption.value
             val matches = CommandRouter.modules.values
                 .filter { it.name.startsWith(userInput, ignoreCase = true) }
@@ -163,10 +160,8 @@ suspend fun AutoCompleteInteractionCreateEvent.handleAutoCompleteArguments() {
                     choice(cmd.name, cmd.name)
                 }
             }
-            return
         }
-
-        is WarWeight -> {
+        ArgumentType.Player if module is WarWeight -> {
             val user = (interaction.command.options[ArgumentType.User.n] as? UserOptionValue)?.value ?: run {
                 interaction.suggestString { choice("Select User First", "-") }
                 return
@@ -183,7 +178,15 @@ suspend fun AutoCompleteInteractionCreateEvent.handleAutoCompleteArguments() {
                 }
             }
         }
-
+        ArgumentType.Player -> {
+            val ps by inject<PlayerService>(PlayerService::class.java)
+            val tag = focusedOption.second.value as String
+            interaction.suggestString {
+                ps.getPlayersWithMatchingTag(tag).forEach { [id, name] ->
+                    choice("$name ~ $id", id)
+                }
+            }
+        }
         else -> log.info("$key is not valid command for autocomplete")
     }
 }

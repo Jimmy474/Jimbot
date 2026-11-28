@@ -2,12 +2,14 @@ package com.jimmy.database
 
 import com.jimmy.classes.logger
 import com.jimmy.database.Players.clan
+import com.jimmy.klash.asTag
 import kotlinx.serialization.Serializable
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.core.dao.id.IdTable
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.core.like
 import org.jetbrains.exposed.v1.dao.Entity
 import org.jetbrains.exposed.v1.dao.EntityClass
 import org.jetbrains.exposed.v1.datetime.CurrentTimestamp
@@ -109,6 +111,12 @@ class PlayerService(val database: Database) {
         val players = Player.wrapRows(temp).toList()
         warmUpPlayerRelations(players)
         players.map { it.toDTO() }
+    }
+
+    suspend fun getPlayersWithMatchingTag(tag: String): List<Pair<String, String>> = query {
+        Players.select(Players.id, Players.name).where { Players.id like "%${tag.asTag()}%" }.map {
+            it[Players.id].value to it[Players.name]
+        }
     }
 
     suspend fun updatePlayer(tag: String, dto: PlayerDTO) = query { Player.findById(tag.uppercase())?.fromDTO(dto) }
