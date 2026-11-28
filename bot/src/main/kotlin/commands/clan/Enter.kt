@@ -32,7 +32,7 @@ import org.koin.java.KoinJavaComponent.inject
 import kotlin.time.Clock
 
 @SlashCommand
-@AutoDefer(true)
+@AutoDefer
 class Enter : BaseClanCommand() {
     override val description: String = "Assigns Appropriate Clan Roles To A User Based On All Linked Accounts."
     override val arguments: List<Argument> = listOf(Argument(ArgumentType.User, false))
@@ -54,8 +54,14 @@ class Enter : BaseClanCommand() {
             val sls by inject<ServerLogService>(ServerLogService::class.java)
             val ps by inject<PlayerService>(PlayerService::class.java)
 
-            val member = interaction.command.members[ArgumentType.User.n] ?: return
-            (val id, val players) = us.getUserById(member.id.value) ?: return
+            val member = interaction.command.members[ArgumentType.User.n] ?: run {
+                response.sendError("User not found in this server.")
+                return
+            }
+            val [id, players] = us.getUserById(member.id.value) ?: run {
+                response.sendError("User is not linked in the database.")
+                return
+            }
 
             if (players.isEmpty()) {
                 response.sendError("${JimbotStorage.emojiMap["bullet"]} Member Has No Linked Accounts.\n${JimbotStorage.emojiMap["bullet"]} Approve Member First To Link An Account.")

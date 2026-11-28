@@ -104,6 +104,7 @@ private fun initializeJimBotEvents(jimBot: Kord) {
 }
 
 suspend fun ButtonInteractionCreateEvent.processConfirmation(id: ButtonIds.ButtonId, confirmation: Confirmation): Boolean {
+    interaction.deferPublicMessageUpdate()
     interaction.message.removeActionRows()
     interaction.message.edit {
         embeds?.get(0)?.fields?.removeLast()

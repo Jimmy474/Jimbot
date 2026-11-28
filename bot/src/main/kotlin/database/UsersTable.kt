@@ -61,7 +61,10 @@ class UserService(val database: Database) {
     }
 
     suspend fun getUserById(userId: ULong): UserDTO? = query {
-        User.findById(userId)?.toDTO()
+        val user = User.findById(userId) ?: return@query null
+        val players = Player.warmUpReferences(listOf(user.id), Players.user)
+        warmUpPlayerRelations(players, knownUserIds = setOf(user.id))
+        user.toDTO()
     }
 
     suspend fun approveUser(userId: ULong) = query {
@@ -82,7 +85,15 @@ class UserService(val database: Database) {
         User.findById(userId)?.clans?.empty() == false
     }
 
-    private suspend fun <T> query(block: suspend JdbcTransaction.() -> T): T = suspendTransaction { block() }
+    private suspend fun <T> query(block: suspend JdbcTransaction.() -> T): T = suspendTransaction(db = database) { block() }
+}
+
+internal fun warmUpUserRelations(users: Collection<User>) {
+    if (users.isEmpty()) return
+
+    val userIds = users.map { it.id }.distinct()
+    val players = Player.warmUpReferences(userIds, Players.user)
+    warmUpPlayerRelations(players, knownUserIds = userIds.toSet())
 }
 
 enum class UserStatus {

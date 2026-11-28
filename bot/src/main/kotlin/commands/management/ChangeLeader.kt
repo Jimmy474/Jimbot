@@ -1,6 +1,7 @@
 package com.jimmy.commands.management
 
 import com.jimmy.JimbotStorage
+import com.jimmy.annotations.AutoDefer
 import com.jimmy.annotations.SlashCommand
 import com.jimmy.authorFooter
 import com.jimmy.classes.Argument
@@ -13,12 +14,13 @@ import dev.kord.common.Color
 import dev.kord.common.entity.Snowflake
 import dev.kord.core.behavior.channel.createEmbed
 import dev.kord.core.behavior.getChannelOfOrNull
-import dev.kord.core.behavior.interaction.respondPublic
+import dev.kord.core.behavior.interaction.response.respond
 import dev.kord.core.entity.channel.TextChannel
 import org.koin.java.KoinJavaComponent.inject
 import kotlin.time.Clock
 
 @SlashCommand
+@AutoDefer
 class ChangeLeader : BaseManagementCommand() {
 
     override val description: String = "Changes Leader Of The Selected Clan."
@@ -28,11 +30,18 @@ class ChangeLeader : BaseManagementCommand() {
     )
 
     override suspend fun execute(context: SlashCommandContext) {
+        val response = context.deferredPublic ?: return
         with(context.event) {
             val clanService by inject<ClanService>(ClanService::class.java)
 
-            val user = interaction.command.users["leader"] ?: return
-            val clanTag = interaction.command.strings[Clan.n] ?: return
+            val user = interaction.command.users["leader"] ?: run {
+                response.respond { content = "Leader is required." }
+                return
+            }
+            val clanTag = interaction.command.strings[Clan.n] ?: run {
+                response.respond { content = "Clan is required." }
+                return
+            }
 
             clanService.updateLeader(user.id.value, clanTag)?.let { [clan, oldUser] ->
                 val newLeader = interaction.guild.getMember(user.id)
@@ -43,7 +52,7 @@ class ChangeLeader : BaseManagementCommand() {
 
                 JimbotStorage.refreshClansList()
 
-                interaction.respondPublic {
+                response.respond {
                     content =
                         "Leader Changed Successfully.\nNew Leader : ${user.mention}\nOld Leader : <@${oldUser.id}>\nClan : **${clan.name}**"
                 }
@@ -59,7 +68,7 @@ class ChangeLeader : BaseManagementCommand() {
                     authorFooter()
                 }
             } ?: run {
-                interaction.respondPublic {
+                response.respond {
                     content = "Clan Or User Not Found"
                 }
             }

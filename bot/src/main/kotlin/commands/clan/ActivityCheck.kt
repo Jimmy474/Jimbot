@@ -37,7 +37,10 @@ class ActivityCheck : BaseClanCommand() {
 
     override suspend fun execute(context: SlashCommandContext) {
         val response = context.deferredPublic ?: return
-        val clanTag = context.event.interaction.command.strings[ArgumentType.Clan.n] ?: return
+        val clanTag = context.event.interaction.command.strings[ArgumentType.Clan.n] ?: run {
+            response.respond { content = "Clan is required." }
+            return
+        }
         val api by inject<KlashAPI>(KlashAPI::class.java)
         val playerService by inject<PlayerService>(PlayerService::class.java)
         val clans by inject<ClanService>(ClanService::class.java)
@@ -160,6 +163,7 @@ class ActivityCheck : BaseClanCommand() {
     @ButtonHandler("activity_check","win:✅")
     suspend fun ButtonInteractionCreateEvent.onWinWar(){
         val clanId = interaction.message.content.split(":").getOrNull(1)?.trim() ?: return
+        interaction.deferPublicMessageUpdate()
         userInput[clanId]?.complete(true)
         interaction.message.edit {
             content = "$content War Was Win"
@@ -170,6 +174,7 @@ class ActivityCheck : BaseClanCommand() {
     @ButtonHandler("activity_check","lose:❌")
     suspend fun ButtonInteractionCreateEvent.onLoseWar(){
         val clanId = interaction.message.content.split(":").getOrNull(1)?.trim() ?: return
+        interaction.deferPublicMessageUpdate()
         userInput[clanId]?.complete(false)
         interaction.message.edit {
             content = "$content War Was Lose"

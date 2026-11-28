@@ -1,6 +1,7 @@
 package com.jimmy.commands.player
 
 import com.jimmy.JimbotStorage
+import com.jimmy.annotations.AutoDefer
 import com.jimmy.annotations.SlashCommand
 import com.jimmy.classes.Argument
 import com.jimmy.classes.ArgumentType
@@ -11,7 +12,7 @@ import com.jimmy.database.PlayerDTO
 import com.jimmy.database.PlayerService
 import com.jimmy.database.PointService
 import dev.kord.common.Color
-import dev.kord.core.behavior.interaction.respondPublic
+import dev.kord.core.behavior.interaction.response.respond
 import dev.kord.core.behavior.interaction.response.PublicMessageInteractionResponseBehavior
 import dev.kord.core.behavior.interaction.response.createPublicFollowup
 import dev.kord.rest.builder.message.MessageBuilder
@@ -20,6 +21,7 @@ import org.koin.java.KoinJavaComponent.inject
 import kotlin.time.Clock
 
 @SlashCommand
+@AutoDefer
 class GivePoints: BasePlayerCommand(){
     override val description: String = "Give points to a player."
 
@@ -29,6 +31,7 @@ class GivePoints: BasePlayerCommand(){
     )
 
     override suspend fun execute(context: SlashCommandContext) {
+        val response = context.deferredPublic ?: return
         with(context.event){
             val playerTag = interaction.command.strings[ArgumentType.Player.n] ?: throw JimbotException.MissingArgument()
             val reason = PointReason.valueOf(interaction.command.strings[ArgumentType.Reason.n] ?: throw JimbotException.MissingArgument())
@@ -40,7 +43,7 @@ class GivePoints: BasePlayerCommand(){
             val amount = JimbotStorage.data.points[reason.name.lowercase()] ?: 0f
             val _ = points.addPoint(playerTag, amount, reason)
 
-            val response = interaction.respondPublic {
+            val response = response.respond {
                 content = "Successfully gave $amount points to ${player.name} for ${reason.name}"
             }
             activitySummary(points, response, player)

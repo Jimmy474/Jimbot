@@ -7,6 +7,7 @@ import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.core.dao.id.IdTable
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.dao.Entity
 import org.jetbrains.exposed.v1.dao.EntityClass
 import org.jetbrains.exposed.v1.datetime.CurrentTimestamp
@@ -90,14 +91,24 @@ class PlayerService(val database: Database) {
         }
     }
 
-    suspend fun getPlayer(tag: String): PlayerDTO? = query { Player.findById(tag.uppercase())?.toDTO() }
+    suspend fun getPlayer(tag: String): PlayerDTO? = query {
+        val player = Player.findById(tag.uppercase()) ?: return@query null
+        warmUpPlayerRelations(listOf(player))
+        player.toDTO()
+    }
 
-    suspend fun getPlayers(): List<PlayerDTO> = query { Player.all().map { it.toDTO() } }
+    suspend fun getPlayers(): List<PlayerDTO> = query {
+        val players = Player.all().toList()
+        warmUpPlayerRelations(players)
+        players.map { it.toDTO() }
+    }
 
     suspend fun getPlayersByClanId(clanId: ULong): List<PlayerDTO> = query {
         val temp = Players.innerJoin(Users).select(Players.columns)
             .where { (clan eq clanId) and (Users.status eq UserStatus.InClan) }
-        Player.wrapRows(temp).map { it.toDTO() }
+        val players = Player.wrapRows(temp).toList()
+        warmUpPlayerRelations(players)
+        players.map { it.toDTO() }
     }
 
     suspend fun updatePlayer(tag: String, dto: PlayerDTO) = query { Player.findById(tag.uppercase())?.fromDTO(dto) }
@@ -137,13 +148,32 @@ class PlayerService(val database: Database) {
     suspend fun exitClan(id: String): ClanDTO? = query {
         var clan: ClanDTO? = null
         Player.findByIdAndUpdate(id) {
-            clan = it.clan?.toDTO()
+            it.clan?.let { currentClan ->
+                warmUpClanRelations(listOf(currentClan))
+                clan = currentClan.toDTO()
+            }
             it.clan = null
         }
         clan
     }
 
 
-    private suspend fun <T> query(block: suspend JdbcTransaction.() -> T): T = suspendTransaction { block() }
+    private suspend fun <T> query(block: suspend JdbcTransaction.() -> T): T = suspendTransaction(db = database) { block() }
 
+}
+
+internal fun warmUpPlayerRelations(
+    players: Collection<Player>,
+    knownUserIds: Set<EntityID<ULong>> = emptySet(),
+    knownClanIds: Set<EntityID<ULong>> = emptySet()
+) {
+    if (players.isEmpty()) return
+
+    val userIds = players.map { it.readValues[Players.user] }.toSet() - knownUserIds
+    if (userIds.isNotEmpty()) User.find { Users.id inList userIds.toList() }.forEach { }
+
+    val clanIds = players.mapNotNull { it.readValues[clan] }.toSet() - knownClanIds
+    if (clanIds.isNotEmpty()) Clan.find { Clans.id inList clanIds.toList() }.forEach { }
+
+    Point.warmUpReferences(players.map { it.id }, Points.player)
 }

@@ -1,6 +1,7 @@
 package com.jimmy.commands.player
 
 import com.jimmy.JimbotStorage
+import com.jimmy.annotations.AutoDefer
 import com.jimmy.annotations.ButtonHandler
 import com.jimmy.annotations.SlashCommand
 import com.jimmy.authorFooter
@@ -13,7 +14,7 @@ import com.jimmy.database.PlayerService
 import dev.kord.common.entity.ButtonStyle
 import dev.kord.common.entity.DiscordPartialEmoji
 import dev.kord.core.behavior.edit
-import dev.kord.core.behavior.interaction.respondPublic
+import dev.kord.core.behavior.interaction.response.respond
 import dev.kord.core.entity.Member
 import dev.kord.core.event.interaction.ButtonInteractionCreateEvent
 import dev.kord.rest.builder.component.actionRow
@@ -24,16 +25,21 @@ import org.koin.java.KoinJavaComponent.inject
 import kotlin.time.Clock
 
 @SlashCommand
+@AutoDefer
 class WarWeightList : BasePlayerCommand() {
 
     override val description: String = "Sends A List Of All Users With War Weights"
     override val arguments: List<Argument> = listOf(Argument(Clan, false))
 
     override suspend fun execute(context: SlashCommandContext) {
+        val response = context.deferredPublic ?: return
         with(context.event) {
-            val clanTag = interaction.command.strings[Clan.n] ?: return
+            val clanTag = interaction.command.strings[Clan.n] ?: run {
+                response.respond { content = "Clan is required." }
+                return
+            }
 
-            interaction.respondPublic {
+            response.respond {
                 wwListMessage(0, clanTag, interaction.user.asMember())
             }
         }
@@ -102,10 +108,10 @@ class WarWeightList : BasePlayerCommand() {
             }
         val clanTag = interaction.message.content.split(" : ").last().trim()
 
+        interaction.deferPublicMessageUpdate()
         interaction.message.edit {
             wwListMessage(page + next - 1, clanTag, interaction.user.asMember(GUILD_ID))
         }
-        interaction.deferPublicMessageUpdate()
         return true
     }
 

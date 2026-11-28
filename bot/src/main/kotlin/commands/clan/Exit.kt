@@ -1,6 +1,7 @@
 package com.jimmy.commands.clan
 
 import com.jimmy.*
+import com.jimmy.annotations.AutoDefer
 import com.jimmy.annotations.ButtonHandler
 import com.jimmy.annotations.ModalHandler
 import com.jimmy.annotations.SlashCommand
@@ -24,6 +25,7 @@ import dev.kord.core.behavior.edit
 import dev.kord.core.behavior.getChannelOf
 import dev.kord.core.behavior.interaction.modal
 import dev.kord.core.behavior.interaction.respondEphemeral
+import dev.kord.core.behavior.interaction.response.respond
 import dev.kord.core.behavior.reply
 import dev.kord.core.entity.Message
 import dev.kord.core.entity.channel.TextChannel
@@ -31,23 +33,39 @@ import dev.kord.rest.builder.component.actionRow
 import dev.kord.rest.builder.component.option
 import dev.kord.rest.builder.message.embed
 import generated.*
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.koin.java.KoinJavaComponent.inject
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 @SlashCommand
+@AutoDefer(true)
 class Exit(private val store: ExitFlowStore = ExitFlowStore()) : BaseClanCommand() {
+    private val pendingModals = ConcurrentHashMap<Snowflake, ExitModalState>()
     override val description: String = "Exits The User From The Clan."
     override val arguments: List<Argument> = listOf(Argument(ArgumentType.User, false))
 
     override suspend fun execute(context: SlashCommandContext) {
+        val response = context.deferredEphemeral ?: return
         with(context.event) {
-            val user = interaction.command.users[ArgumentType.User.n] ?: return
+            val user = interaction.command.users[ArgumentType.User.n] ?: run {
+                response.respond { content = "User is required." }
+                return
+            }
             val us: UserService by inject(UserService::class.java)
-            val dbUser = us.getUserById(user.id.value) ?: return
+            val dbUser = us.getUserById(user.id.value) ?: run {
+                response.respond { content = "User not found." }
+                return
+            }
 
             if (dbUser.players.isEmpty()) {
-                interaction.respondEphemeral {
+                response.respond {
                     embed {
                         title = "No Player Found"
                         color = Color(0xFF3300)
@@ -57,14 +75,33 @@ class Exit(private val store: ExitFlowStore = ExitFlowStore()) : BaseClanCommand
                 return
             }
 
+            storePendingModal(interaction.user.id, dbUser.players.map { it.id to it.name })
+            response.respond {
+                content = "Continue to select the player accounts and exit reason."
+                actionRow {
+                    interactionButton(ButtonStyle.Primary, ButtonIds.ExitConfirmation.OPEN_MODAL.id) {
+                        label = "Continue"
+                    }
+                }
+            }
+        }
+    }
+
+    @ButtonHandler("exit_confirmation", "open_modal:📝")
+    suspend fun ButtonContext.onOpenExitModal() {
+        with(event) {
+            val pending = pendingModals.remove(interaction.user.id)
+            if (pending == null || pending.expiresAt <= Clock.System.now()) {
+                interaction.respondEphemeral { content = "This exit request expired. Please run the command again." }
+                return
+            }
+
             interaction.modal(ModalIds.ExitConfirmation.title, ModalIds.ExitConfirmation.id()) {
                 label("Player") {
                     description = "All Selected Players Associated With This User Will Be Exited."
                     stringSelect(ModalIds.ExitConfirmation.PLAYER) {
-                        dbUser.players.forEach { (val id, val name1 = name) ->
-                            option(name1, id)
-                        }
-                        allowedValues = 1..dbUser.players.size
+                        pending.players.forEach { [id, playerName] -> option(playerName, id) }
+                        allowedValues = 1..pending.players.size
                     }
                 }
                 label("Reason") {
@@ -77,19 +114,38 @@ class Exit(private val store: ExitFlowStore = ExitFlowStore()) : BaseClanCommand
         }
     }
 
+    private fun storePendingModal(userId: Snowflake, players: List<Pair<String, String>>) {
+        val state = ExitModalState(players, Clock.System.now().plus(5.minutes))
+        pendingModals[userId] = state
+        CoroutineScope(Dispatchers.Default).launch {
+            delay(5.minutes)
+            pendingModals.remove(userId, state)
+        }
+    }
+
     @ModalHandler("exit_confirmation", ["player", "reason"])
     suspend fun ModalContext.onExitConfirmation() {
         with(event) {
-            val playerTags = interaction.stringSelects[ModalIds.ExitConfirmation.PLAYER]!!.values
-            val reason = interaction.textInputs[ModalIds.ExitConfirmation.REASON]!!.value!!
+            val response = interaction.deferEphemeralResponse()
+            val playerTags = interaction.stringSelects[ModalIds.ExitConfirmation.PLAYER]?.values?.takeIf { it.isNotEmpty() } ?: run {
+                response.respond { content = "Select at least one player to exit." }
+                return
+            }
+            val reason = interaction.textInputs[ModalIds.ExitConfirmation.REASON]?.value ?: run {
+                response.respond { content = "An exit reason is required." }
+                return
+            }
 
             val jimBot: Kord by inject(Kord::class.java)
             val us: UserService by inject(UserService::class.java)
             val ps: PlayerService by inject(PlayerService::class.java)
-            val userId = ps.getPlayer(playerTags.first())?.userId ?: return
+            val userId = ps.getPlayer(playerTags.first())?.userId ?: run {
+                response.respond { content = "The selected player could not be found." }
+                return
+            }
 
             val user = jimBot.getUser(Snowflake(userId)) ?: run {
-                interaction.respondEphemeral {
+                response.respond {
                     embed {
                         title =
                             "${JimbotStorage.emojiMap["redcross"]} User Id Is Invalid ${JimbotStorage.emojiMap["redcross"]}"
@@ -97,7 +153,10 @@ class Exit(private val store: ExitFlowStore = ExitFlowStore()) : BaseClanCommand
                 }
                 return
             }
-            val dbUser = us.getUserById(user.id.value)!!
+            val dbUser = us.getUserById(user.id.value) ?: run {
+                response.respond { content = "User not found." }
+                return
+            }
             val playersToBeRemoved = dbUser.players.filter { it.id in playerTags }
 
             val guildId = interaction.data.guildId.value!!
@@ -146,7 +205,7 @@ class Exit(private val store: ExitFlowStore = ExitFlowStore()) : BaseClanCommand
                 }
             }
 
-            interaction.respondEphemeral {
+            response.respond {
                 content =
                     "Exiting User ${user.mention} Confirmation Required. Please React Appropriately To The Above Embed."
             }
@@ -306,6 +365,8 @@ suspend fun confirmExit(msg: Message, ec: ExitConfirmation) {
 
     procEmbed.delete()
 }
+
+private data class ExitModalState(val players: List<Pair<String, String>>, val expiresAt: Instant)
 
 class ExitFlowStore : FlowStateStore<ExitConfirmation> {
 

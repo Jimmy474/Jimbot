@@ -6,12 +6,15 @@ import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.core.dao.id.ULongIdTable
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.less
+import org.jetbrains.exposed.v1.core.sum
 import org.jetbrains.exposed.v1.dao.ULongEntity
 import org.jetbrains.exposed.v1.dao.ULongEntityClass
 import org.jetbrains.exposed.v1.datetime.CurrentTimestamp
 import org.jetbrains.exposed.v1.datetime.timestamp
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
+import org.jetbrains.exposed.v1.jdbc.deleteWhere
+import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.transactions.suspendTransaction
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
@@ -75,19 +78,21 @@ class PointService(val database: Database){
     }
 
     suspend fun getPoints(playerId: String): Float = query {
-        Point.find{ Points.player eq playerId }.sumOf { it.points.toDouble() }.toFloat()
+        val total = Points.points.sum()
+        Points.select(total).where { Points.player eq playerId }.single()[total] ?: 0f
     }
 
     suspend fun getSummary(playerId: String): Map<PointReason, Float> = query {
-        Point.find{ Points.player eq playerId }.groupBy { it.reason }.mapValues { entry -> entry.value.sumOf { it.points.toDouble() }.toFloat() }
+        val total = Points.points.sum()
+        Points.select(Points.reason, total)
+            .where { Points.player eq playerId }
+            .groupBy(Points.reason)
+            .associate { it[Points.reason] to (it[total] ?: 0f) }
     }
 
     suspend fun pruneOlderThan(days: Int) = query {
-        Point.find {
-            Points.createdAt less Clock.System.now().minus(days.days)
-        }.forEach {
-            it.delete()
-        }
+        Points.deleteWhere { Points.createdAt less Clock.System.now().minus(days.days) }
+        Unit
     }
 
     private suspend fun <T> query(block: suspend JdbcTransaction.() -> T): T = suspendTransaction(db = database) { block() }

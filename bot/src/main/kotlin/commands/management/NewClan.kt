@@ -1,6 +1,7 @@
 package com.jimmy.commands.management
 
 import com.jimmy.JimbotStorage
+import com.jimmy.annotations.AutoDefer
 import com.jimmy.annotations.SlashCommand
 import com.jimmy.classes.Argument
 import com.jimmy.classes.ArgumentType
@@ -35,6 +36,7 @@ import java.time.OffsetDateTime
 import com.jimmy.klash.api.KlashAPI
 
 @SlashCommand
+@AutoDefer(true)
 class NewClan : BaseManagementCommand() {
     override val description: String = "Creates A New Clan And Associated Channels With The Given Name."
     override val arguments: List<Argument> = listOf(
@@ -49,19 +51,27 @@ class NewClan : BaseManagementCommand() {
     )
 
     override suspend fun execute(context: SlashCommandContext) {
+        val response = context.deferredEphemeral ?: return
         with(context.event) {
-            val response = interaction.deferEphemeralResponse()
-
             val clanService by inject<ClanService>(ClanService::class.java)
             val userService by inject<UserService>(UserService::class.java)
             val cs by inject<KlashAPI>(KlashAPI::class.java)
 
             val guild = interaction.guild
 
-            val leader = interaction.command.users["leader"] ?: return
-            val leaderDTO = userService.getUserById(leader.id.value) ?: return
+            val leader = interaction.command.users["leader"] ?: run {
+                response.respond { content = "Leader is required." }
+                return
+            }
+            val leaderDTO = userService.getUserById(leader.id.value) ?: run {
+                response.respond { content = "Leader not found." }
+                return
+            }
 
-            val clanTag = interaction.command.strings["clan_tag"]?.withPrefix("#") ?: return
+            val clanTag = interaction.command.strings["clan_tag"]?.withPrefix("#") ?: run {
+                response.respond { content = "Clan tag is required." }
+                return
+            }
 
             try {
                 val clan = cs.getClan(clanTag)

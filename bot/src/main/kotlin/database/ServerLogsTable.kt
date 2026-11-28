@@ -2,6 +2,8 @@ package com.jimmy.database
 
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.core.dao.id.ULongIdTable
+import org.jetbrains.exposed.v1.core.SortOrder
+import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.dao.ULongEntity
 import org.jetbrains.exposed.v1.dao.ULongEntityClass
@@ -103,20 +105,28 @@ class ServerLogService(val database: Database) {
         ServerLog.find { ServerLogs.userId eq userId }.map { it.toDTO() }
     }
 
-    suspend fun getLatestServerLogByUserId(userId: ULong): ServerLogDTO? {
-        val logs = getServerLogsByUserId(userId)
-        return logs.maxByOrNull { it.timestamp }
+    suspend fun getLatestServerLogByUserId(userId: ULong): ServerLogDTO? = query {
+        ServerLog.find { ServerLogs.userId eq userId }
+            .orderBy(ServerLogs.timestamp to SortOrder.DESC)
+            .limit(1)
+            .firstOrNull()
+            ?.toDTO()
     }
 
-    suspend fun getLatestServerLogByUserIdAndType(userId: ULong, logType: ServerLogType): ServerLogDTO? {
-        val logs = getServerLogsByUserId(userId).filter { it.type == logType }
-        return logs.maxByOrNull { it.timestamp }
+    suspend fun getLatestServerLogByUserIdAndType(userId: ULong, logType: ServerLogType): ServerLogDTO? = query {
+        ServerLog.find { (ServerLogs.userId eq userId) and (ServerLogs.type eq logType) }
+            .orderBy(ServerLogs.timestamp to SortOrder.DESC)
+            .limit(1)
+            .firstOrNull()
+            ?.toDTO()
     }
 
     suspend fun getServerLogsByUserIdAndType(userId: ULong, logType: ServerLogType): List<ServerLogDTO> =
-        getServerLogsByUserId(userId).filter { it.type == logType }
+        query {
+            ServerLog.find { (ServerLogs.userId eq userId) and (ServerLogs.type eq logType) }.map { it.toDTO() }
+        }
 
-    private suspend fun <T> query(block: suspend JdbcTransaction.() -> T): T = suspendTransaction { block() }
+    private suspend fun <T> query(block: suspend JdbcTransaction.() -> T): T = suspendTransaction(db = database) { block() }
 
 }
 

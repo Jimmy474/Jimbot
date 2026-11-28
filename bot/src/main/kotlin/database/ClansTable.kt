@@ -12,6 +12,7 @@ import kotlinx.serialization.encoding.Encoder
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.core.dao.id.ULongIdTable
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.dao.ULongEntity
 import org.jetbrains.exposed.v1.dao.ULongEntityClass
 import org.jetbrains.exposed.v1.datetime.CurrentTimestampWithTimeZone
@@ -213,18 +214,35 @@ class ClanService(val database: Database) {
         val clan = Clan.find { Clans.tag eq formattedTag }.firstOrNull() ?: return@query null
         val oldLeader = clan.leader
         clan.leader = user
+        warmUpUserRelations(listOf(oldLeader))
+        warmUpClanRelations(listOf(clan))
         clan.toDTO() to oldLeader.toDTO()
     }
 
-    suspend fun getClanById(clanId: ULong): ClanDTO? = query { Clan.findById(clanId)?.toDTO() }
-    suspend fun getClanByTag(tag: String): ClanDTO? = query { Clan.find { Clans.tag eq tag }.firstOrNull()?.toDTO() }
-    suspend fun getAllClans(): List<ClanDTO> = query { Clan.all().map { it.toDTO() } }
+    suspend fun getClanById(clanId: ULong): ClanDTO? = query {
+        val clan = Clan.findById(clanId) ?: return@query null
+        warmUpClanRelations(listOf(clan))
+        clan.toDTO()
+    }
+
+    suspend fun getClanByTag(tag: String): ClanDTO? = query {
+        val clan = Clan.find { Clans.tag eq tag }.firstOrNull() ?: return@query null
+        warmUpClanRelations(listOf(clan))
+        clan.toDTO()
+    }
+
+    suspend fun getAllClans(): List<ClanDTO> = query {
+        val clans = Clan.all().toList()
+        warmUpClanRelations(clans)
+        clans.map { it.toDTO() }
+    }
 
     suspend fun updateInfo(clanId: ULong, isFWA: Boolean, thMin: Int, thMax: Int): ClanDTO? = query {
         Clan.findById(clanId)?.let { clan ->
             clan.isFWA = isFWA
             clan.thMin = thMin
             clan.thMax = thMax
+            warmUpClanRelations(listOf(clan))
             clan.toDTO()
         }
     }
@@ -232,6 +250,7 @@ class ClanService(val database: Database) {
     suspend fun updateLastWarLogUpdate(clanId: ULong, lastWarLogUpdate: OffsetDateTime): ClanDTO? = query {
         Clan.findById(clanId)?.let { clan ->
             clan.lastWarLogUpdate = lastWarLogUpdate
+            warmUpClanRelations(listOf(clan))
             clan.toDTO()
         }
     }
@@ -239,11 +258,28 @@ class ClanService(val database: Database) {
     suspend fun updateLastRaidSeasonUpdate(clanId: ULong, lastRaidSeasonUpdate: OffsetDateTime): ClanDTO? = query {
         Clan.findById(clanId)?.let { clan ->
             clan.lastRaidSeasonUpdate = lastRaidSeasonUpdate
+            warmUpClanRelations(listOf(clan))
             clan.toDTO()
         }
     }
 
     suspend fun removeClanById(clanId: ULong) = query { Clan.findById(clanId)?.delete() }
 
-    private suspend fun <T> query(block: suspend JdbcTransaction.() -> T): T = suspendTransaction { block() }
+    private suspend fun <T> query(block: suspend JdbcTransaction.() -> T): T = suspendTransaction(db = database) { block() }
+}
+
+internal fun warmUpClanRelations(clans: Collection<Clan>) {
+    if (clans.isEmpty()) return
+
+    val clanIds = clans.map { it.id }.distinct()
+    val leaderIds = clans.map { it.readValues[Clans.leader] }.distinct()
+    val clanPlayers = Player.warmUpOptReferences(clanIds, Players.clan)
+    val leaderPlayers = Player.warmUpReferences(leaderIds, Players.user)
+
+    User.find { Users.id inList leaderIds }.forEach { }
+    warmUpPlayerRelations(
+        (clanPlayers + leaderPlayers).distinctBy { it.id },
+        knownUserIds = leaderIds.toSet(),
+        knownClanIds = clanIds.toSet()
+    )
 }
