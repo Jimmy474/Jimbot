@@ -4,12 +4,9 @@ import com.jimmy.classes.logger
 import com.jimmy.database.Players.clan
 import com.jimmy.klash.asTag
 import kotlinx.serialization.Serializable
-import org.jetbrains.exposed.v1.core.and
+import org.jetbrains.exposed.v1.core.*
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.core.dao.id.IdTable
-import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.core.inList
-import org.jetbrains.exposed.v1.core.like
 import org.jetbrains.exposed.v1.dao.Entity
 import org.jetbrains.exposed.v1.dao.EntityClass
 import org.jetbrains.exposed.v1.datetime.CurrentTimestamp
@@ -101,6 +98,14 @@ class PlayerService(val database: Database) {
 
     suspend fun getPlayers(): List<PlayerDTO> = query {
         val players = Player.all().toList()
+        warmUpPlayerRelations(players)
+        players.map { it.toDTO() }
+    }
+
+    suspend fun getPlayersWithClan(): List<PlayerDTO> = query {
+        val temp = Players.innerJoin(Users).select(Players.columns)
+            .where { clan.isNotNull() }
+        val players = Player.wrapRows(temp).toList()
         warmUpPlayerRelations(players)
         players.map { it.toDTO() }
     }

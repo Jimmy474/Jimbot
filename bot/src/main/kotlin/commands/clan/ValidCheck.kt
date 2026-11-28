@@ -22,7 +22,7 @@ class ValidCheck: BaseClanCommand() {
         val cs by inject<ClanService>(ClanService::class.java)
         val ps by inject<PlayerService>(PlayerService::class.java)
         val cApi by inject<KlashAPI>(KlashAPI::class.java)
-        val allPlayers = ps.getPlayers().groupBy { it.userMention }
+        val allPlayers = ps.getPlayersWithClan().groupBy { it.userMention }
 
         val partialNotInFamilyClan = mutableListOf<PlayerDTO>()
         val notInFamilyClan = mutableListOf<PlayerDTO>()
