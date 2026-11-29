@@ -26,8 +26,7 @@ import dev.kord.core.behavior.getChannelOf
 import dev.kord.core.behavior.interaction.modal
 import dev.kord.core.behavior.interaction.respondEphemeral
 import dev.kord.core.behavior.interaction.response.respond
-import dev.kord.core.behavior.reply
-import dev.kord.core.entity.Message
+import dev.kord.core.entity.channel.Channel
 import dev.kord.core.entity.channel.TextChannel
 import dev.kord.rest.builder.component.actionRow
 import dev.kord.rest.builder.component.option
@@ -252,9 +251,10 @@ class Exit(private val store: ExitFlowStore = ExitFlowStore()) : BaseClanCommand
 
 }
 
-suspend fun confirmExit(msg: Message, ec: ExitConfirmation) {
+suspend fun confirmExit(chn: Channel, ec: ExitConfirmation) {
+    if(chn !is TextChannel) return
 
-    val procEmbed = msg.reply {
+    val procEmbed = chn.createMessage {
         embed {
             title = "${JimbotStorage.emojiMap["sloading"]} Processing Please Wait ..."
             color = Color(0xAAFF00)
@@ -309,7 +309,7 @@ suspend fun confirmExit(msg: Message, ec: ExitConfirmation) {
         reason = ec.reason,
     )
 
-    msg.channel.createEmbed {
+    chn.createEmbed {
         title =
             "${JimbotStorage.emojiMap["greentick"]} **Player $oldName Exited Successfully** ${JimbotStorage.emojiMap["greentick"]}"
         color = Color(0x88FF00)
@@ -324,7 +324,7 @@ suspend fun confirmExit(msg: Message, ec: ExitConfirmation) {
         authorFooter(ec.authorizer)
     }
 
-    val exitChannel = msg.getGuild().getChannelOf<TextChannel>(Snowflake(channelsList["exitLog"]!!))
+    val exitChannel = chn.getGuild().getChannelOf<TextChannel>(Snowflake(channelsList["exitLog"]!!))
     exitChannel.createEmbed {
         title = "$oldName Has Been Exited"
         color = getRandomColor()

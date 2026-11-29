@@ -74,14 +74,14 @@ class Profile : BasePlayerCommand() {
                 }
             }
             dbUser.players.forEachIndexed { i, it ->
-                (val tag, val name1 = name, val clan, val role, val expLevel, val townHallLevel, val warStars, val league, val attackWins, val defenseWins) = cApi.getPlayer(it.id)
+                (val tag, val name1 = name, val clan, val role, val expLevel, val townHallLevel, val warStars, val leagueTier, val attackWins, val defenseWins) = cApi.getPlayer(it.id)
                 resp.createPublicFollowup {
                     embed {
                         title =
                             "**${i + 1}.** ${JimbotStorage.emojiMap["th$townHallLevel"]} $name1 ~ $tag"
                         url = getCocPlayerLink(tag)
                         color = Color(0x470422)
-                        league?.iconUrls?.medium?.let { thumbnail { url = it } }
+                        thumbnail { url = leagueTier.iconUrls.large }
                         field {
                             inline = true
                             name = "${JimbotStorage.emojiMap["bullet"]} **Clan**"

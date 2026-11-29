@@ -13,7 +13,6 @@ import com.jimmy.database.Players.name
 import com.jimmy.klash.api.KlashAPI
 import dev.kord.common.entity.Snowflake
 import dev.kord.core.Kord
-import dev.kord.core.behavior.edit
 import dev.kord.core.behavior.interaction.suggestString
 import dev.kord.core.entity.interaction.SubCommand
 import dev.kord.core.entity.interaction.UserOptionValue
@@ -117,17 +116,14 @@ private fun initializeJimBotEvents(jimBot: Kord) {
 
 suspend fun ButtonInteractionCreateEvent.processConfirmation(id: ButtonIds.ButtonId, confirmation: Confirmation): Boolean {
     interaction.deferPublicMessageUpdate()
-    interaction.message.removeActionRows()
-    interaction.message.edit {
-        embeds?.get(0)?.fields?.removeLast()
-    }
+    interaction.message.delete()
     confirmation.getStorageMap().remove(interaction.message.id)
     confirmation.autoCancelJob.cancel()
 
     if (id.emoji == "✅") {
-        confirmation.onConfirm(interaction.message)
+        confirmation.onConfirm(interaction.channel.asChannel())
     } else if (id.emoji == "❌") {
-        confirmation.onDecline(interaction.message)
+        confirmation.onDecline(interaction.channel.asChannel())
     }
 
     return true

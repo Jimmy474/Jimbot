@@ -6,7 +6,7 @@ import com.jimmy.klash.model.Player
 import dev.kord.cache.api.ConcurrentHashMap
 import dev.kord.common.entity.Snowflake
 import dev.kord.core.entity.Member
-import dev.kord.core.entity.Message
+import dev.kord.core.entity.channel.Channel
 import dev.kord.core.entity.channel.thread.TextChannelThread
 import kotlinx.coroutines.Job
 
@@ -18,8 +18,8 @@ data class CheckPlayer(
     val entryPost: TextChannelThread,
 ) : Confirmation {
 
-    override suspend fun onConfirm(message: Message) {
-        approveCommandConfirmed(message, this)
+    override suspend fun onConfirm(channel: Channel) {
+        approveCommandConfirmed(channel, this)
     }
 
     override fun getStorageMap(): ConcurrentHashMap<Snowflake, out Confirmation> {

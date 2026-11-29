@@ -6,8 +6,8 @@ import com.jimmy.klash.model.Player
 import dev.kord.cache.api.ConcurrentHashMap
 import dev.kord.common.entity.Snowflake
 import dev.kord.core.entity.Member
-import dev.kord.core.entity.Message
 import dev.kord.core.entity.User
+import dev.kord.core.entity.channel.Channel
 import kotlinx.coroutines.Job
 
 data class ExitConfirmation(
@@ -21,8 +21,8 @@ data class ExitConfirmation(
     override val player: Player? = null,
 ) : Confirmation {
 
-    override suspend fun onConfirm(message: Message) {
-        confirmExit(message, this)
+    override suspend fun onConfirm(channel: Channel) {
+        confirmExit(channel, this)
     }
 
     override fun getStorageMap(): ConcurrentHashMap<Snowflake, out Confirmation> {

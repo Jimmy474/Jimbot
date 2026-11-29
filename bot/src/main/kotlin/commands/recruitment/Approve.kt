@@ -13,7 +13,6 @@ import com.jimmy.klash.api.KlashAPI
 import dev.kord.common.Color
 import dev.kord.common.entity.ButtonStyle
 import dev.kord.common.entity.Snowflake
-import dev.kord.core.behavior.channel.asChannelOf
 import dev.kord.core.behavior.channel.asChannelOfOrNull
 import dev.kord.core.behavior.channel.createEmbed
 import dev.kord.core.behavior.channel.createMessage
@@ -21,6 +20,7 @@ import dev.kord.core.behavior.channel.threads.edit
 import dev.kord.core.behavior.edit
 import dev.kord.core.behavior.interaction.response.respond
 import dev.kord.core.entity.Message
+import dev.kord.core.entity.channel.Channel
 import dev.kord.core.entity.channel.thread.TextChannelThread
 import dev.kord.core.event.interaction.ButtonInteractionCreateEvent
 import dev.kord.rest.builder.channel.thread.applyTag
@@ -33,7 +33,7 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 
 @SlashCommand
-@AutoDefer(true)
+@AutoDefer
 class Approve(private val store: ApproveFlowStore = ApproveFlowStore()) : BaseRecruitmentCommand() {
     override val description: String = "Approves Player After Verification. Use Only If All Details Are Verified."
     override val arguments: List<Argument> = listOf(Argument(ArgumentType.Bool, name = "force"))
@@ -42,7 +42,7 @@ class Approve(private val store: ApproveFlowStore = ApproveFlowStore()) : BaseRe
         with(context.event) {
             val validChannel = interaction.channel.asChannelOfOrNull<TextChannelThread>()
             val force = interaction.command.booleans["force"] ?: false
-            val response = context.deferredEphemeral ?: return
+            val response = context.deferredPublic ?: return
             when {
                 (validChannel == null || validChannel.parentId.value != channelsList["entry"]) -> "Not Allowed"
                 (validChannel.appliedTags.any { tag ->
@@ -111,7 +111,11 @@ class Approve(private val store: ApproveFlowStore = ApproveFlowStore()) : BaseRe
         }
     }
 
-    @ButtonHandler("approve","yes:✅") suspend fun ButtonInteractionCreateEvent.onYes() = store.get(interaction.message.id)?.let { processConfirmation(ButtonIds.Approve.YES, it) } ?: false
+    @ButtonHandler("approve","yes:✅") suspend fun ButtonInteractionCreateEvent.onYes(): Boolean {
+        return store.get(interaction.message.id)?.let {
+            processConfirmation(ButtonIds.Approve.YES, it)
+        } ?: false
+    }
     @ButtonHandler("approve","cancel:❌") suspend fun ButtonInteractionCreateEvent.onCancel() = store.get(interaction.message.id)?.let { processConfirmation(ButtonIds.Approve.CANCEL, it) } ?: false
 }
 
@@ -131,7 +135,8 @@ fun <T : Any> createCancellableConfirmation(newMsg: Message, store: FlowStateSto
         }
     }
 
-suspend fun approveCommandConfirmed(msg: Message, checkPlayer: CheckPlayer) {
+suspend fun approveCommandConfirmed(chn: Channel, checkPlayer: CheckPlayer) {
+    if (chn !is TextChannelThread) return
     val us: UserService by inject(UserService::class.java)
     val ps: PlayerService by inject(PlayerService::class.java)
 
@@ -142,19 +147,19 @@ suspend fun approveCommandConfirmed(msg: Message, checkPlayer: CheckPlayer) {
     val _ =
         ps.addPlayer(checkPlayer.player.tag.withPrefix("#"), checkPlayer.player.name, checkPlayer.targetMember.id.value)
 
-    msg.channel.asChannelOf<TextChannelThread>().edit {
+    chn.edit {
         tagList["th${checkPlayer.player.townHallLevel}"]?.let {
             applyTag(Snowflake(it))
         } ?: run {
-            msg.channel.createMessage {
+            chn.createMessage {
                 content = "{${roleAliasMap["gate"]!!.mention} Unknown Town Hall Detected"
             }
-            logger().warn("Unknown Town Hall Detected ${msg.channelId.value}")
+            logger().warn("Unknown Town Hall Detected ${chn.id.value}")
             applyTag(Snowflake(tagList["miss"]!!))
         }
     }
 
-    msg.channel.createEmbed {
+    chn.createEmbed {
         title = "Approval Successful"
         color = Color(0x00FF88)
         description =
