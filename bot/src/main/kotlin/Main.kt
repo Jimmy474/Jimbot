@@ -27,11 +27,13 @@ import dev.kord.gateway.PrivilegedIntent
 import generated.ButtonIds
 import io.github.cdimascio.dotenv.dotenv
 import kotlinx.coroutines.runBlocking
+import org.jetbrains.exposed.v1.core.ExperimentalDatabaseMigrationApi
 import org.jetbrains.exposed.v1.jdbc.transactions.TransactionManager
 import org.koin.core.context.startKoin
 import org.koin.dsl.module
 import org.koin.java.KoinJavaComponent.inject
 
+@OptIn(ExperimentalDatabaseMigrationApi::class)
 fun main() = runBlocking {
     val dotenv = dotenv()
     val token = dotenv["DISCORD_TOKEN"] ?: throw Exception("DISCORD_TOKEN not found in .env")
@@ -43,6 +45,10 @@ fun main() = runBlocking {
         dotenv["DB_PASS"] ?: throw Exception("DB_PASS not found in .env")
     )
     TransactionManager.defaultDatabase = db
+
+//    transaction {
+//        MigrationUtils.generateMigrationScript(Commands, Players, Users, Events, Clans, Points, ServerLogs, scriptDirectory = "bot/src/main/resources/db/migration", scriptName = "V4__fix_primary_keys.sql")
+//    }
 
     val us = UserService(db)
     val es = EventService(db)

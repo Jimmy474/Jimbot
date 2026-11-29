@@ -15,6 +15,7 @@ object Users : IdTable<ULong>("users") {
     override val id: Column<EntityID<ULong>> = ulong("id").uniqueIndex().entityId()
     val name = varchar("name", length = 25)
     val status = enumeration<UserStatus>("status").default(UserStatus.NewMember)
+    override val primaryKey = PrimaryKey(id)
 }
 
 class User(id: EntityID<ULong>) : Entity<ULong>(id) {

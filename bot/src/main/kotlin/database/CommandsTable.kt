@@ -13,6 +13,7 @@ import org.jetbrains.exposed.v1.jdbc.transactions.suspendTransaction
 object Commands: IdTable<String>("commands") {
     override val id: Column<EntityID<String>> = varchar("id", 255).uniqueIndex().entityId()
     val hash = binary("hash")
+    override val primaryKey = PrimaryKey(id)
 }
 
 class Command(id: EntityID<String>): Entity<String>(id) {

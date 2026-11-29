@@ -18,6 +18,7 @@ object Events : IdTable<ULong>("events") {
     val startTs = timestamp("start_ts").nullable()
     val endTs = timestamp("end_ts").nullable()
     val hasDuration = bool("has_duration").default(false)
+    override val primaryKey = PrimaryKey(id)
 }
 
 class Event(id: EntityID<ULong>) : Entity<ULong>(id) {

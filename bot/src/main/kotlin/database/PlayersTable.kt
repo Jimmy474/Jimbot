@@ -28,6 +28,8 @@ object Players : IdTable<String>("players") {
     val donationsReceived = integer("donations_received").default(0)
     val clanGamesPoints = long("clan_games_points").default(0)
     val lastUpdatedOn = timestamp("timestamp").defaultExpression(CurrentTimestamp)
+
+    override val primaryKey = PrimaryKey(id)
 }
 
 class Player(id: EntityID<String>) : Entity<String>(id) {

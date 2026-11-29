@@ -267,6 +267,15 @@ suspend fun confirmExit(msg: Message, ec: ExitConfirmation) {
     val serverLogService: ServerLogService by inject(ServerLogService::class.java)
     val oldName = ec.member?.nickname ?: ec.user.username
 
+    ec.playersToRemove.forEach { playerTag ->
+        ps.exitClan(playerTag)?.let { (val mainRole, val staffRole, val repRole) ->
+            ec.member?.let {
+                it.removeRole(Snowflake(mainRole))
+                it.removeRole(Snowflake(repRole))
+                it.removeRole(Snowflake(staffRole))
+            }
+        }
+    }
     val removingAll = ec.dbUser.players.size == ec.playersToRemove.size
     if (removingAll) {
         val _ = us.exitUser(ec.user.id.value)
@@ -285,15 +294,6 @@ suspend fun confirmExit(msg: Message, ec: ExitConfirmation) {
             }
         }
     } else {
-        ec.playersToRemove.forEach { playerTag ->
-            ps.exitClan(playerTag)?.let { (val mainRole, val staffRole, val repRole) ->
-                ec.member?.let {
-                    it.removeRole(Snowflake(mainRole))
-                    it.removeRole(Snowflake(repRole))
-                    it.removeRole(Snowflake(staffRole))
-                }
-            }
-        }
         ec.member?.let {
             manageRoleGroupSeparators(it, "Clan")
             manageRoleGroupSeparators(it, "Rep")
