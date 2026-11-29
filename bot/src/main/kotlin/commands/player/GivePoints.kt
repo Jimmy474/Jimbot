@@ -12,9 +12,9 @@ import com.jimmy.database.PlayerDTO
 import com.jimmy.database.PlayerService
 import com.jimmy.database.PointService
 import dev.kord.common.Color
-import dev.kord.core.behavior.interaction.response.respond
 import dev.kord.core.behavior.interaction.response.PublicMessageInteractionResponseBehavior
 import dev.kord.core.behavior.interaction.response.createPublicFollowup
+import dev.kord.core.behavior.interaction.response.respond
 import dev.kord.rest.builder.message.MessageBuilder
 import dev.kord.rest.builder.message.embed
 import org.koin.java.KoinJavaComponent.inject
@@ -27,56 +27,52 @@ class GivePoints: BasePlayerCommand(){
 
     override val arguments: List<Argument> = listOf(
         Argument(ArgumentType.Player, false),
-        Argument(ArgumentType.Reason, false)
+        Argument(ArgumentType.Float, false, "amount")
     )
 
     override suspend fun execute(context: SlashCommandContext) {
         val response = context.deferredPublic ?: return
         with(context.event){
-            val playerTag = interaction.command.strings[ArgumentType.Player.n] ?: throw JimbotException.MissingArgument()
-            val reason = PointReason.valueOf(interaction.command.strings[ArgumentType.Reason.n] ?: throw JimbotException.MissingArgument())
+            val playerTag = interaction.command.strings[ArgumentType.Player.n] ?: throw JimbotException.MissingArgument("Player Is Missing")
+            val amount = interaction.command.numbers["amount"]?.toFloat() ?: throw JimbotException.MissingArgument("Amount Is Missing")
 
             val ps by inject<PlayerService>(PlayerService::class.java)
             val points by inject<PointService>(PointService::class.java)
 
             val player = ps.getPlayer(playerTag) ?: throw JimbotException.PlayerNotFound()
-            val amount = JimbotStorage.data.points[reason.name.lowercase()] ?: 0f
-            val _ = points.addPoint(playerTag, amount, reason)
+            val _ = points.addPoint(playerTag, amount, PointReason.CUSTOM)
 
             val response = response.respond {
-                content = "Successfully gave $amount points to ${player.name} for ${reason.name}"
+                content = "Successfully gave $amount points to ${player.name}"
             }
             activitySummary(points, response, player)
         }
     }
 }
 
-suspend fun activitySummary(points: PointService, response: PublicMessageInteractionResponseBehavior, player: PlayerDTO, onlyWarning: Boolean = true){
+suspend fun activitySummary(points: PointService, response: PublicMessageInteractionResponseBehavior, player: PlayerDTO, onlyWarning: Boolean = true) {
+    val summary = points.getActivitySummary(player.id)
+
+    if (!summary.isInactive && onlyWarning) return
     response.createPublicFollowup {
-        activityEmbed(points, player, onlyWarning)
+        activityEmbed(summary, player)
     }
 }
 
-suspend fun MessageBuilder.activityEmbed(points: PointService, player: PlayerDTO, onlyWarning: Boolean = true) {
-    val newPoints = points.getSummary(player.id)
-    val total = newPoints.values.sum()
-    val penaltyLimit = JimbotStorage.data.points["penalty_limit"] ?: 0f
-    val isInactive = total <= penaltyLimit
-
-    if(!isInactive && onlyWarning) return
+fun MessageBuilder.activityEmbed(summary: PointService.ActivitySummary, player: PlayerDTO) {
     embed {
-        title = if (isInactive) {
+        title = if (summary.isInactive) {
             "${JimbotStorage.emojiMap["siren"]} Warning ${JimbotStorage.emojiMap["siren"]}"
         } else {
             "${JimbotStorage.emojiMap["greentick"]} Player Active ${JimbotStorage.emojiMap["greentick"]}"
         }
-        color = if (isInactive) Color(0xff8503) else Color(0x80cc03)
-        if (isInactive) description = "Player ${player.name} has exceeded the penalty limit of $penaltyLimit"
-        newPoints.forEach { [reason, points] ->
+        color = if (summary.isInactive) Color(0xff8503) else Color(0x80cc03)
+        if (summary.isInactive) description = "Player ${player.name} has exceeded the penalty limit of ${summary.penaltyLimit}"
+        summary.points.forEach { [reason, points] ->
             field { name = "${reason.name} : $points" }
         }
-        field { name = "Total : $total" }
+
+        field { name = "Total : ${summary.total}" }
         timestamp = Clock.System.now()
     }
-
 }

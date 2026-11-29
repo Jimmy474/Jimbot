@@ -4,7 +4,6 @@ import com.jimmy.annotations.ButtonHandler
 import com.jimmy.annotations.SlashCommand
 import com.jimmy.authorFooter
 import com.jimmy.commands.SlashCommandContext
-import com.jimmy.database.PlayerService
 import dev.kord.common.Color
 import dev.kord.common.entity.ButtonStyle
 import dev.kord.common.entity.DiscordPartialEmoji
@@ -15,7 +14,6 @@ import dev.kord.core.event.interaction.ButtonInteractionCreateEvent
 import dev.kord.rest.builder.component.actionRow
 import dev.kord.rest.builder.message.embed
 import generated.ButtonIds
-import org.koin.java.KoinJavaComponent.inject
 import kotlin.time.Clock
 
 @SlashCommand
@@ -61,7 +59,5 @@ class Temp : BaseManagementCommand() {
     }
 
     suspend fun tempRunner(msg: Message) {
-        val ps by inject<PlayerService>(PlayerService::class.java)
-        val _ = ps.exitClan("#229LVQVR")
     }
 }

@@ -94,6 +94,9 @@ object DiscordCommandRegistrar {
             ArgumentType.Timestamp, ArgumentType.Integer -> builder.integer(arg.name, arg.type.description) {
                 required = !arg.optional
             }
+            ArgumentType.Float -> builder.number(arg.name, arg.type.description) {
+                required = !arg.optional
+            }
             ArgumentType.TownHall -> builder.integer(arg.name, arg.type.description) {
                 required = !arg.optional
                 JimbotStorage.thRange.forEach {

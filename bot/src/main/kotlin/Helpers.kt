@@ -17,6 +17,8 @@ import dev.kord.rest.builder.message.MessageBuilder
 import dev.kord.rest.builder.message.addFile
 import dev.kord.rest.builder.message.embed
 import kotlinx.coroutines.flow.toList
+import org.jetbrains.exposed.v1.core.*
+import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 import org.jsoup.select.Elements
@@ -443,3 +445,12 @@ fun parseColor(hex: String): Color {
         else Color(it.toInt(16))
     }
 }
+
+class InsensitiveLikeOp(expr1: Expression<*>, expr2: Expression<*>) : ComparisonOp(expr1, expr2, "ILIKE")
+
+infix fun <T : String?> ExpressionWithColumnType<T>.iLike(pattern: String): Op<Boolean> =
+    InsensitiveLikeOp(this, stringParam(pattern))
+
+@JvmName("entityIdILike")
+infix fun <T : EntityID<String>?> ExpressionWithColumnType<T>.iLike(pattern: String): Op<Boolean> =
+    InsensitiveLikeOp(this, stringParam(pattern))

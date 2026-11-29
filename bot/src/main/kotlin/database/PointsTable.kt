@@ -1,7 +1,9 @@
 package com.jimmy.database
 
+import com.jimmy.JimbotStorage
 import com.jimmy.classes.PointReason
 import kotlinx.serialization.Serializable
+import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.core.dao.id.ULongIdTable
 import org.jetbrains.exposed.v1.core.eq
@@ -90,10 +92,46 @@ class PointService(val database: Database){
             .associate { it[Points.reason] to (it[total] ?: 0f) }
     }
 
+    suspend fun getActivitySummary(playerId: String): ActivitySummary {
+        val newPoints = getSummary(playerId)
+        val total = newPoints.values.sum()
+        val penaltyLimit = JimbotStorage.data.points["penalty_limit"] ?: 0f
+
+        return ActivitySummary(
+            points = newPoints,
+            total = total,
+            penaltyLimit = penaltyLimit,
+            isInactive = total <= penaltyLimit
+        )
+    }
+
     suspend fun pruneOlderThan(days: Int) = query {
         Points.deleteWhere { Points.createdAt less Clock.System.now().minus(days.days) }
         Unit
     }
 
+    suspend fun getPointsForClan(clanTag: String, limit: Int = 10): Pair<String, List<PointRank>> = query {
+        val totalPoints = Points.points.sum()
+
+        val rows = (Points innerJoin Players innerJoin Clans)
+            .select(Clans.name, totalPoints, Players.name, Players.user)
+            .where { Clans.tag eq clanTag }
+            .groupBy(Players.id, Clans.name)
+            .orderBy(totalPoints to SortOrder.DESC)
+            .limit(limit)
+            .toList()
+
+        if(rows.isEmpty()) "" to emptyList()
+        else rows.first()[Clans.name] to rows.map { PointRank(it[Players.name], it[totalPoints] ?: 0f, it[Players.user].value) }
+    }
+
     private suspend fun <T> query(block: suspend JdbcTransaction.() -> T): T = suspendTransaction(db = database) { block() }
+
+    data class ActivitySummary(
+        val points: Map<PointReason, Float>,
+        val total: Float,
+        val penaltyLimit: Float,
+        val isInactive: Boolean
+    )
+    data class PointRank(val playerName: String, val points: Float, val userId: ULong)
 }

@@ -37,8 +37,7 @@
     </root>
 
     <!-- Set specific log levels for different packages -->
-    <logger name="com.lycoon.clashapi.core.ClashAPIClient" level="DEBUG"/>
-    <logger name="com.jimmy" level="DEBUG"/>
+    <logger name="com.jimmy.klash" level="WARN"/>
     <logger name="Exposed" level="INFO"/>
     <logger name="dev.kord" level="INFO"/>
 

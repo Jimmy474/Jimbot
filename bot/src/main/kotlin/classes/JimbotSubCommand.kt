@@ -35,6 +35,7 @@ enum class ArgumentType(val description: String, val exs: () -> List<String>) {
     String("String Parameter That Accepts Any String.", { listOf("Hello", "World") }),
     Color("Color Parameter That Accepts Hex Color Codes.", { listOf("#ffffff", "#000000") }),
     Integer("Integer Parameter That Accepts Only Numbers.", { listOf("1", "2", "3") }),
+    Float("Float Parameter That Accepts Only Numbers.", { listOf("1", "2.0", "3.00") }),
     Channel("Channel Parameter That Accepts Channel.", { listOf("1234567890", "#general") }),
     Category("Category Parameter That Accepts Category.", { listOf("1234567890", "#general_category") }),
     Reason("Point Reason Parameter That Accepts Valid Reason To Give Points.", { PointReason.entries.map { it.title } })
@@ -73,6 +74,8 @@ sealed class JimbotException(val description: String): Exception(description) {
     data class MemberNotFound(override val message: String? = null): JimbotException("Member Not Found")
     data class RoleNotFound(override val message: String? = null): JimbotException("Role Not Found")
     data class ChannelNotFound(override val message: String? = null): JimbotException("Channel Not Found")
+    data class ClanNotFound(override val message: String? = null): JimbotException("Clan Not Found")
+    data class NotFound(override val message: String? = null): JimbotException("Not Found")
     data class PlayerNotFound(override val message: String? = null): JimbotException("Player Not Found")
     data class GuildNotFound(override val message: String? = null): JimbotException("Guild Not Found")
     data class EmojiNotFound(override val message: String? = null): JimbotException("Emoji Not Found")

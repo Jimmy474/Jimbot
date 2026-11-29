@@ -110,7 +110,8 @@ class Profile : BasePlayerCommand() {
                         timestamp = Clock.System.now()
                         authorFooter()
                     }
-                    activityEmbed(pointsService,it,false)
+                    val summary = pointsService.getActivitySummary(it.id)
+                    activityEmbed(summary, it)
                 }
             }
         }

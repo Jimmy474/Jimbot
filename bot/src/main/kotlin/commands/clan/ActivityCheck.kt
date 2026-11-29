@@ -6,6 +6,7 @@ import com.jimmy.annotations.ButtonHandler
 import com.jimmy.annotations.SlashCommand
 import com.jimmy.classes.Argument
 import com.jimmy.classes.ArgumentType
+import com.jimmy.classes.JimbotException
 import com.jimmy.classes.PointReason
 import com.jimmy.commands.SlashCommandContext
 import com.jimmy.commands.player.activitySummary
@@ -37,19 +38,12 @@ class ActivityCheck : BaseClanCommand() {
 
     override suspend fun execute(context: SlashCommandContext) {
         val response = context.deferredPublic ?: return
-        val clanTag = context.event.interaction.command.strings[ArgumentType.Clan.n] ?: run {
-            response.respond { content = "Clan is required." }
-            return
-        }
+        val clanTag = context.event.interaction.command.strings[ArgumentType.Clan.n] ?: throw JimbotException.MissingArgument("Missing Clan Tag Argument")
         val api by inject<KlashAPI>(KlashAPI::class.java)
         val playerService by inject<PlayerService>(PlayerService::class.java)
         val clans by inject<ClanService>(ClanService::class.java)
         val points by inject<PointService>(PointService::class.java)
-        val clan = clans.getClanByTag(clanTag)
-        if (clan == null) {
-            response.respond { content = "Clan not found." }
-            return
-        }
+        val clan = clans.getClanByTag(clanTag) ?: throw JimbotException.ClanNotFound()
         val config = JimbotStorage.data.points
         points.pruneOlderThan(config["points_expiry"]?.toInt() ?: 30)
         val tracked = clan.players.associateBy { it.id.uppercase() }

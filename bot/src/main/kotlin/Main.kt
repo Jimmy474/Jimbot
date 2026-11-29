@@ -32,6 +32,7 @@ import org.jetbrains.exposed.v1.jdbc.transactions.TransactionManager
 import org.koin.core.context.startKoin
 import org.koin.dsl.module
 import org.koin.java.KoinJavaComponent.inject
+import org.slf4j.LoggerFactory
 
 @OptIn(ExperimentalDatabaseMigrationApi::class)
 fun main() = runBlocking {
@@ -60,7 +61,12 @@ fun main() = runBlocking {
 
     val modules = module {
         single { jimBot }
-        single { KlashAPI(dotenv["CLASH_API_TOKEN"] ?: throw Exception("CLASH_API_TOKEN not found in .env")) }
+        single {
+            KlashAPI(
+                token = dotenv["CLASH_API_TOKEN"] ?: throw Exception("CLASH_API_TOKEN not found in .env"),
+                logger = LoggerFactory.getLogger("com.jimmy.klash"),
+            )
+        }
         single { db }
         single { us }
         single { es }
@@ -186,8 +192,8 @@ suspend fun AutoCompleteInteractionCreateEvent.handleAutoCompleteArguments() {
         }
         ArgumentType.Player -> {
             val ps by inject<PlayerService>(PlayerService::class.java)
-            val tag = focusedOption.second.value as String
-            ps.getPlayersWithMatchingTag(tag).takeIf { it.isNotEmpty() }?.let{
+            val value = focusedOption.second.value as String
+            ps.getPlayersWithMatching(value).takeIf { it.isNotEmpty() }?.let{
                 interaction.suggestString {
                     it.take(25).forEach { [id, name] ->
                         choice("$name ~ $id", id)

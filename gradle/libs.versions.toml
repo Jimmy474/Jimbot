@@ -1,5 +1,5 @@
 [versions]
-klash-api = "0.1.0-alpha.1"
+klash-api = "0.1.0-alpha.2"
 dotenv = "6.5.1"
 exposed = "1.6.1"
 flyway = "13.12.2"

@@ -14,7 +14,8 @@ enum class PointReason {
     DONATIONS,
     DONATIONS_RECEIVED,
     CLAN_GAMES,
-    CLAN_RUSH;
+    CLAN_RUSH,
+    CUSTOM;
 
     val n = name.lowercase()
     val title = n.toCapitalCase()

@@ -2,7 +2,7 @@ package com.jimmy.database
 
 import com.jimmy.classes.logger
 import com.jimmy.database.Players.clan
-import com.jimmy.klash.asTag
+import com.jimmy.iLike
 import kotlinx.serialization.Serializable
 import org.jetbrains.exposed.v1.core.*
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
@@ -120,10 +120,20 @@ class PlayerService(val database: Database) {
         players.map { it.toDTO() }
     }
 
-    suspend fun getPlayersWithMatchingTag(tag: String): List<Pair<String, String>> = query {
-        Players.select(Players.id, Players.name).where { Players.id like "%${tag.asTag()}%" }.map {
-            it[Players.id].value to it[Players.name]
-        }
+    suspend fun getPlayersWithMatching(
+        value: String
+    ): List<Pair<String, String>> = query {
+        Players
+            .select(Players.id, Players.name)
+            .where {
+                if (value.startsWith("#")) {
+                    Players.id iLike "$value%"
+                } else {
+                    Players.name.lowerCase() iLike "%${value.lowercase()}%"
+                }
+            }.map {
+                it[Players.id].value to it[Players.name]
+            }
     }
 
     suspend fun updatePlayer(tag: String, dto: PlayerDTO) = query { Player.findById(tag.uppercase())?.fromDTO(dto) }
