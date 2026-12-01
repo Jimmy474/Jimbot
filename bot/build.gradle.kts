@@ -26,6 +26,7 @@ repositories {
 }
 
 dependencies {
+    implementation("io.ktor:ktor-client-okhttp-jvm:3.6.1")
     implementation(libs.kord.core)
 
     implementation(libs.kotlinx.coroutines.core)
@@ -35,6 +36,7 @@ dependencies {
     implementation(platform(libs.koin.bom))
     implementation(libs.koin.core)
     implementation(libs.okhttp3)
+    implementation(libs.kotlin.csv)
 
     implementation(libs.postgresql)
     implementation(libs.hikaricp)

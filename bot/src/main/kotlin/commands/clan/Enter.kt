@@ -100,7 +100,7 @@ class Enter : BaseClanCommand() {
                 "[${p.name} ~ ${p.tag}](${getCocPlayerLink(p.tag)}) In [${c.name} ~ ${c.tag}](${getCocClanLink(c.tag)})"
             }
 
-            p2c.mapNotNull { interaction.guild.getChannelOfOrNull<TextChannel>(Snowflake(it.second.chatChannel)) }.forEach {
+            p2c.mapNotNull { interaction.guild.getChannelOfOrNull<TextChannel>(Snowflake(it.second.trackedIds.chatChannel)) }.forEach {
                 it.createEmbed {
                     clanJoinedEmbed(member, p2cString)
                 }

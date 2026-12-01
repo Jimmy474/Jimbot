@@ -15,6 +15,10 @@ enum class PointReason {
     DONATIONS_RECEIVED,
     CLAN_GAMES,
     CLAN_RUSH,
+    ARMY_LEVEL,
+    MULTIPLAYER,
+    LEGENDS,
+    EXP,
     CUSTOM;
 
     val n = name.lowercase()

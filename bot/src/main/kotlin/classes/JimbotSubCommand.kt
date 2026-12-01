@@ -10,6 +10,7 @@ data class Argument(
     val type: ArgumentType,
     val optional: Boolean = true,
     val name: String = type.n,
+    val options: List<Pair<String,String>>? = null
 ) {
     val syntax = if (optional) "[${name}]" else name
 }
@@ -38,7 +39,7 @@ enum class ArgumentType(val description: String, val exs: () -> List<String>) {
     Float("Float Parameter That Accepts Only Numbers.", { listOf("1", "2.0", "3.00") }),
     Channel("Channel Parameter That Accepts Channel.", { listOf("1234567890", "#general") }),
     Category("Category Parameter That Accepts Category.", { listOf("1234567890", "#general_category") }),
-    Reason("Point Reason Parameter That Accepts Valid Reason To Give Points.", { PointReason.entries.map { it.title } })
+    Enum("Enum Parameter That Accepts Valid Enum Values.", { listOf("Value1", "Value2", "Value3") }),
     ;
 
     val n = name.lowercase()

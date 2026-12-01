@@ -268,11 +268,11 @@ suspend fun confirmExit(chn: Channel, ec: ExitConfirmation) {
     val oldName = ec.member?.nickname ?: ec.user.username
 
     ec.playersToRemove.forEach { playerTag ->
-        ps.exitClan(playerTag)?.let { (val mainRole, val staffRole, val repRole) ->
+        ps.exitClan(playerTag)?.let { (val trackedIds) ->
             ec.member?.let {
-                it.removeRole(Snowflake(mainRole))
-                it.removeRole(Snowflake(repRole))
-                it.removeRole(Snowflake(staffRole))
+                it.removeRole(Snowflake(trackedIds.mainRole))
+                it.removeRole(Snowflake(trackedIds.repRole))
+                it.removeRole(Snowflake(trackedIds.staffRole))
             }
         }
     }

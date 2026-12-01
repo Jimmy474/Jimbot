@@ -21,6 +21,7 @@ shadowJar = "9.6.1"
 toml4j = "0.7.3"
 vcu = "1.1.2"
 okhttp = "5.5.1"
+csv = "2.1.0"
 
 [libraries]
 klash-api = { module = "io.github.jimmy474:klashapi", version.ref = "klash-api" }
@@ -31,7 +32,7 @@ exposed-kotlin-datetime = { module = "org.jetbrains.exposed:exposed-kotlin-datet
 exposed-jdbc = { module = "org.jetbrains.exposed:exposed-jdbc", version.ref = "exposed" }
 exposed-migration-core = { module = "org.jetbrains.exposed:exposed-migration-core", version.ref = "exposed" }
 exposed-migration-jdbc = { module = "org.jetbrains.exposed:exposed-migration-jdbc", version.ref = "exposed" }
-exposed-r2dbc = { module = "org.jetbrains.exposed:exposed-r2dbc", version.ref = "exposed" }
+exposed-json = { module = "org.jetbrains.exposed:exposed-json", version.ref = "exposed" }
 flyway = { module = "org.flywaydb:flyway-core", version.ref = "flyway" }
 flyway-database-postgresql = { module = "org.flywaydb:flyway-database-postgresql", version.ref = "flyway" }
 h2 = { module = "com.h2database:h2", version.ref = "h2" }
@@ -53,6 +54,7 @@ logback-classic = { module = "ch.qos.logback:logback-classic", version.ref = "lo
 mockk = { module = "io.mockk:mockk", version.ref = "mockk" }
 postgresql = { module = "org.postgresql:postgresql", version.ref = "postgresql" }
 toml4j = { module = "io.hotmoka:toml4j", version.ref = "toml4j" }
+kotlin-csv = { module = "com.jsoizo:kotlin-csv", version.ref = "csv" }
 
 [bundles]
 exposed = [
@@ -60,9 +62,9 @@ exposed = [
     "exposed-dao",
     "exposed-kotlin-datetime",
     "exposed-jdbc",
+    "exposed-json",
     "exposed-migration-core",
     "exposed-migration-jdbc",
-    "exposed-r2dbc",
 ]
 ktor-client = [
     "ktor-client-okhttp",

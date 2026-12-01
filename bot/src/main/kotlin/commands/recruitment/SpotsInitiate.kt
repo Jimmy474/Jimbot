@@ -43,7 +43,7 @@ class SpotsInitiate : BaseRecruitmentCommand() {
 
         val response = interaction.deferEphemeralResponse()
 
-        val clanRoles = JimbotStorage.clansList.map { it.mainRole }
+        val clanRoles = JimbotStorage.clansList.map { it.trackedIds.mainRole }
 
         val msg = interaction.message
         val th = msg.embeds[0].title?.replaceBefore("TH", "")?.removePrefix("TH")?.trim()?.toIntOrNull()

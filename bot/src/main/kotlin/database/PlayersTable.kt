@@ -1,9 +1,11 @@
 package com.jimmy.database
 
 import com.jimmy.classes.logger
+import com.jimmy.commands.clan.ValidCheck
 import com.jimmy.database.Players.clan
 import com.jimmy.iLike
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import org.jetbrains.exposed.v1.core.*
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.core.dao.id.IdTable
@@ -15,6 +17,7 @@ import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.transactions.suspendTransaction
+import org.jetbrains.exposed.v1.json.jsonb
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -24,9 +27,7 @@ object Players : IdTable<String>("players") {
     val user = reference("user_id", Users)
     val clan = reference("clan_id", Clans).nullable()
     val warWeight = integer("war_weight").default(0)
-    val donations = integer("donations").default(0)
-    val donationsReceived = integer("donations_received").default(0)
-    val clanGamesPoints = long("clan_games_points").default(0)
+    val trackedData = jsonb<Map<String, Long>>("tracked_data", Json.Default)
     val lastUpdatedOn = timestamp("timestamp").defaultExpression(CurrentTimestamp)
 
     override val primaryKey = PrimaryKey(id)
@@ -39,21 +40,17 @@ class Player(id: EntityID<String>) : Entity<String>(id) {
     var user by User referencedOn Players.user
     var clan by Clan optionalReferencedOn Players.clan
     var warWeight by Players.warWeight
-    var donations by Players.donations
-    var donationsReceived by Players.donationsReceived
-    var clanGamesPoints by Players.clanGamesPoints
+    var trackedData by Players.trackedData
     val points by Point referrersOn Points.player
     var lastUpdatedOn by Players.lastUpdatedOn
 
-    fun toDTO() = PlayerDTO(id.value, name, user.id.value, clan?.id?.value, warWeight, donations, donationsReceived, clanGamesPoints, points.map { it.toDTO() }, lastUpdatedOn)
+    fun toDTO() = PlayerDTO(id.value, name, user.id.value, clan?.id?.value, warWeight, trackedData, points.map { it.toDTO() }, lastUpdatedOn)
     fun fromDTO(dto: PlayerDTO) {
         name = dto.name
         user = User.findById(dto.userId)!!
         clan = dto.clanId?.let { Clan.findById(it)!! }
         warWeight = dto.warWeight
-        donations = dto.donations
-        donationsReceived = dto.donationsReceived
-        clanGamesPoints = dto.clanGamesPoints
+        trackedData = dto.trackedData
         lastUpdatedOn = dto.lastUpdatedOn
     }
 
@@ -69,9 +66,7 @@ data class PlayerDTO(
     val userId: ULong,
     val clanId: ULong?,
     val warWeight: Int = 0,
-    val donations: Int = 0,
-    val donationsReceived: Int = 0,
-    val clanGamesPoints: Long = 0,
+    val trackedData: Map<String, Long> = emptyMap(),
     val points: List<PointDTO> = emptyList(),
     val lastUpdatedOn: Instant = Clock.System.now(),
 ) {
@@ -112,6 +107,21 @@ class PlayerService(val database: Database) {
         players.map { it.toDTO() }
     }
 
+    suspend fun filterNotByTag(list: List<String>) = query {
+        val existing = Players.select(Players.id).where { Players.id inList list }.map { it[Players.id].value }
+        list.filterNot { it in existing }
+    }
+
+    suspend fun fixNames(list: List<ValidCheck.NameNotMatching>) = query {
+        if (list.isEmpty()) return@query
+
+        list.forEach { (val playerTag, val playerName) ->
+            Player.findByIdAndUpdate(playerTag){
+                it.name = playerName
+            }
+        }
+    }
+
     suspend fun getPlayersByClanId(clanId: ULong): List<PlayerDTO> = query {
         val temp = Players.innerJoin(Users).select(Players.columns)
             .where { (clan eq clanId) and (Users.status eq UserStatus.InClan) }
@@ -138,16 +148,9 @@ class PlayerService(val database: Database) {
 
     suspend fun updatePlayer(tag: String, dto: PlayerDTO) = query { Player.findById(tag.uppercase())?.fromDTO(dto) }
 
-    suspend fun updateDnR(tag: String, donations: Int, received: Int) = query {
+    suspend fun updateTrackedData(tag: String, pair: Pair<String, Long>) = query {
         Player.findByIdAndUpdate(tag.uppercase()) {
-            it.donations = if(it.donations > donations) donations else donations - it.donations
-            it.donationsReceived = if(it.donationsReceived > received) received else received - it.donationsReceived
-        }
-    }
-
-    suspend fun updateClanGamePoints(tag: String, points: Long) = query {
-        Player.findByIdAndUpdate(tag.uppercase()) {
-            it.clanGamesPoints = points
+            it.trackedData += pair
         }
     }
 
@@ -162,6 +165,13 @@ class PlayerService(val database: Database) {
             return@query true
         }
         false
+    }
+
+    suspend fun updateWarWeightByName(name: String, weight: Int): Boolean = query {
+        Player.findSingleByAndUpdate(Players.name eq name){
+            it.warWeight = weight
+            it.lastUpdatedOn = Clock.System.now()
+        } != null
     }
 
     suspend fun joinClan(id: String, clanId: ULong): Boolean = query {

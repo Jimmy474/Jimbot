@@ -3,16 +3,14 @@ package com.jimmy.commands.management
 import com.jimmy.JimbotStorage
 import com.jimmy.annotations.AutoDefer
 import com.jimmy.annotations.SlashCommand
-import com.jimmy.classes.Argument
-import com.jimmy.classes.ArgumentType
+import com.jimmy.classes.*
 import com.jimmy.classes.ArgumentType.*
-import com.jimmy.classes.SyncHelper
-import com.jimmy.classes.roleAliasMap
 import com.jimmy.commands.SlashCommandContext
 import com.jimmy.database.ClanDTO
 import com.jimmy.database.ClanService
 import com.jimmy.database.UserService
 import com.jimmy.getRandomColor
+import com.jimmy.klash.api.KlashAPI
 import com.jimmy.parseColor
 import com.jimmy.withPrefix
 import dev.kord.common.entity.OverwriteType
@@ -33,7 +31,6 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.toList
 import org.koin.java.KoinJavaComponent.inject
 import java.time.OffsetDateTime
-import com.jimmy.klash.api.KlashAPI
 
 @SlashCommand
 @AutoDefer(true)
@@ -237,24 +234,26 @@ class NewClan : BaseManagementCommand() {
                     thMin = JimbotStorage.thRange.first,
                     thMax = JimbotStorage.thRange.last,
                     leader = leaderDTO,
-                    mainRole = mainRole.id.value,
-                    staffRole = staffRole.id.value,
-                    repRole = repRole.id.value,
-                    category = category.id.value,
-                    announcementChannel = announcementChannel.id.value,
-                    staffChannel = staffChannel.id.value,
-                    chatChannel = chatChannel.id.value,
-                    clanCapitalChatChannel = clanCapitalChatChannel.id.value,
-                    botSpamChannel = botSpamChannel.id.value,
-                    donationsLogChannel = donationsLogChannel.id.value,
-                    donationSummaryChannel = donationSummaryChannel.id.value,
-                    warLogChannel = warLogChannel.id.value,
-                    clanLogChannel = clanLogChannel.id.value,
-                    feedChannel = feedChannel.id.value,
-                    capitalGoldTrackerChannel = capitalGoldTrackerChannel.id.value,
-                    clanGamesChannel = clanGamesChannel.id.value,
-                    voiceChannel = voiceChannel.id.value,
-                    repTalkChannel = repTalkChannel.id.value,
+                    trackedIds = ClanTrackedIds(
+                        mainRole = mainRole.id.value,
+                        staffRole = staffRole.id.value,
+                        repRole = repRole.id.value,
+                        category = category.id.value,
+                        announcementChannel = announcementChannel.id.value,
+                        staffChannel = staffChannel.id.value,
+                        chatChannel = chatChannel.id.value,
+                        clanCapitalChatChannel = clanCapitalChatChannel.id.value,
+                        botSpamChannel = botSpamChannel.id.value,
+                        donationsLogChannel = donationsLogChannel.id.value,
+                        donationSummaryChannel = donationSummaryChannel.id.value,
+                        warLogChannel = warLogChannel.id.value,
+                        clanLogChannel = clanLogChannel.id.value,
+                        feedChannel = feedChannel.id.value,
+                        capitalGoldTrackerChannel = capitalGoldTrackerChannel.id.value,
+                        clanGamesChannel = clanGamesChannel.id.value,
+                        voiceChannel = voiceChannel.id.value,
+                        repTalkChannel = repTalkChannel.id.value
+                    ),
                     lastWarLogUpdate = OffsetDateTime.now().minusDays(1),
                     lastRaidSeasonUpdate = OffsetDateTime.now().minusDays(1),
                 )

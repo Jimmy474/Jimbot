@@ -41,7 +41,7 @@ class Staff : BaseLeadershipCommand() {
             val clanTag = interaction.command.strings[ArgumentType.Clan.n] ?: return
             val clanInfo = JimbotStorage.clansMap[clanTag] ?: return
             if (remove) {
-                user.roleIds.find { it.value == clanInfo.staffRole }?.let {
+                user.roleIds.find { it.value == clanInfo.trackedIds.staffRole }?.let {
                     user.removeRole(it)
                     manageRoleGroupSeparators(user.asMember(), "Staff")
                 }
@@ -63,7 +63,7 @@ class Staff : BaseLeadershipCommand() {
                 }
             } else {
                 user.addRole(Snowflake(roleAliasMap["stfLns"]!!.id))
-                user.addRole(Snowflake(clanInfo.staffRole))
+                user.addRole(Snowflake(clanInfo.trackedIds.staffRole))
                 interaction.guild.getChannelOfOrNull<Category>(Snowflake(channelsList["staffCat"]!!))?.let {
                     val channel = it.createTextChannel(user.username) {
                         reason = "Staff Channel Creation"

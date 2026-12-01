@@ -82,7 +82,7 @@ class SyncPost : BaseSyncCommand() {
             }
 
             JimbotStorage.syncMessageResponses[syncMessage.id] = JimbotStorage.clansList.map {
-                interaction.guild.getChannelOf<TextChannel>(Snowflake(it.repTalkChannel)).createEmbed {
+                interaction.guild.getChannelOf<TextChannel>(Snowflake(it.trackedIds.repTalkChannel)).createEmbed {
                     title =
                         "${JimbotStorage.emojiMap["ticking"]} ${it.name} Sync Participation ${JimbotStorage.emojiMap["ticking"]}"
                     description = "This Is Sync Participation Of ${it.repsMention} For Sync Post ${

@@ -1,6 +1,7 @@
 package com.jimmy.database
 
 import com.jimmy.JimbotStorage
+import com.jimmy.classes.ClanTrackedIds
 import com.jimmy.classes.logger
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
@@ -9,6 +10,7 @@ import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.core.dao.id.ULongIdTable
 import org.jetbrains.exposed.v1.core.eq
@@ -19,8 +21,15 @@ import org.jetbrains.exposed.v1.datetime.CurrentTimestampWithTimeZone
 import org.jetbrains.exposed.v1.datetime.timestampWithTimeZone
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
+import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.transactions.suspendTransaction
+import org.jetbrains.exposed.v1.json.jsonb
 import java.time.OffsetDateTime
+
+val IdsJson = Json{
+    ignoreUnknownKeys = true
+    encodeDefaults = true
+}
 
 object Clans : ULongIdTable("clans") {
     val name = varchar("name", 25)
@@ -30,24 +39,7 @@ object Clans : ULongIdTable("clans") {
     val thMin = integer("th_min").default(JimbotStorage.thRange.first)
     val thMax = integer("th_max").default(JimbotStorage.thRange.last)
     val leader = reference("leader_id", Users)
-    val mainRole = ulong("main_role")
-    val staffRole = ulong("staff_role")
-    val repRole = ulong("rep_role")
-    val category = ulong("category")
-    val announcementChannel = ulong("announcement_channel")
-    val staffChannel = ulong("staff_channel")
-    val chatChannel = ulong("chat_channel")
-    val clanCapitalChatChannel = ulong("clan_capital_chat_channel")
-    val botSpamChannel = ulong("bot_spam_channel")
-    val donationsLogChannel = ulong("donations_log_channel")
-    val donationSummaryChannel = ulong("donation_summary_channel")
-    val warLogChannel = ulong("war_log_channel")
-    val clanLogChannel = ulong("clan_log_channel")
-    val feedChannel = ulong("feed_channel")
-    val capitalGoldTrackerChannel = ulong("capital_gold_tracker_channel")
-    val clanGamesChannel = ulong("clan_games_channel")
-    val voiceChannel = ulong("voice_channel")
-    val repTalkChannel = ulong("rep_talk_channel")
+    val trackedIds = jsonb<ClanTrackedIds>("tracked_ids", IdsJson)
     val lastWarLogUpdate = timestampWithTimeZone("last_war_log_update").defaultExpression(CurrentTimestampWithTimeZone)
     val lastRaidSeasonUpdate = timestampWithTimeZone("last_raid_season_update").defaultExpression(CurrentTimestampWithTimeZone)
 }
@@ -62,24 +54,7 @@ class Clan(id: EntityID<ULong>) : ULongEntity(id) {
     var thMin by Clans.thMin
     var thMax by Clans.thMax
     var leader by User referencedOn Clans.leader
-    var mainRole by Clans.mainRole
-    var staffRole by Clans.staffRole
-    var repRole by Clans.repRole
-    var category by Clans.category
-    var announcementChannel by Clans.announcementChannel
-    var staffChannel by Clans.staffChannel
-    var chatChannel by Clans.chatChannel
-    var clanCapitalChatChannel by Clans.clanCapitalChatChannel
-    var botSpamChannel by Clans.botSpamChannel
-    var donationsLogChannel by Clans.donationsLogChannel
-    var donationSummaryChannel by Clans.donationSummaryChannel
-    var warLogChannel by Clans.warLogChannel
-    var clanLogChannel by Clans.clanLogChannel
-    var feedChannel by Clans.feedChannel
-    var capitalGoldTrackerChannel by Clans.capitalGoldTrackerChannel
-    var clanGamesChannel by Clans.clanGamesChannel
-    var voiceChannel by Clans.voiceChannel
-    var repTalkChannel by Clans.repTalkChannel
+    var trackedIds by Clans.trackedIds
     var lastWarLogUpdate by Clans.lastWarLogUpdate
     var lastRaidSeasonUpdate by Clans.lastRaidSeasonUpdate
 
@@ -95,24 +70,7 @@ class Clan(id: EntityID<ULong>) : ULongEntity(id) {
         thMin,
         thMax,
         leader.toDTO(),
-        mainRole,
-        staffRole,
-        repRole,
-        category,
-        announcementChannel,
-        staffChannel,
-        chatChannel,
-        clanCapitalChatChannel,
-        botSpamChannel,
-        donationsLogChannel,
-        donationSummaryChannel,
-        warLogChannel,
-        clanLogChannel,
-        feedChannel,
-        capitalGoldTrackerChannel,
-        clanGamesChannel,
-        voiceChannel,
-        repTalkChannel,
+        trackedIds,
         players.map { it.toDTO() },
         lastWarLogUpdate,
         lastRaidSeasonUpdate
@@ -126,24 +84,7 @@ class Clan(id: EntityID<ULong>) : ULongEntity(id) {
         thMin = dto.thMin
         thMax = dto.thMax
         leader = User.findById(dto.leader.id)!!
-        mainRole = dto.mainRole
-        staffRole = dto.staffRole
-        repRole = dto.repRole
-        category = dto.category
-        announcementChannel = dto.announcementChannel
-        staffChannel = dto.staffChannel
-        chatChannel = dto.chatChannel
-        clanCapitalChatChannel = dto.clanCapitalChatChannel
-        botSpamChannel = dto.botSpamChannel
-        donationsLogChannel = dto.donationsLogChannel
-        donationSummaryChannel = dto.donationSummaryChannel
-        warLogChannel = dto.warLogChannel
-        clanLogChannel = dto.clanLogChannel
-        feedChannel = dto.feedChannel
-        capitalGoldTrackerChannel = dto.capitalGoldTrackerChannel
-        clanGamesChannel = dto.clanGamesChannel
-        voiceChannel = dto.voiceChannel
-        repTalkChannel = dto.repTalkChannel
+        trackedIds = dto.trackedIds
         lastWarLogUpdate = dto.lastWarLogUpdate
         lastRaidSeasonUpdate = dto.lastRaidSeasonUpdate
     }
@@ -163,32 +104,15 @@ data class ClanDTO(
     val thMin: Int = 13,
     val thMax: Int = 18,
     val leader: UserDTO,
-    val mainRole: ULong,
-    val staffRole: ULong,
-    val repRole: ULong,
-    val category: ULong,
-    val announcementChannel: ULong,
-    val staffChannel: ULong,
-    val chatChannel: ULong,
-    val clanCapitalChatChannel: ULong,
-    val botSpamChannel: ULong,
-    val donationsLogChannel: ULong,
-    val donationSummaryChannel: ULong,
-    val warLogChannel: ULong,
-    val clanLogChannel: ULong,
-    val feedChannel: ULong,
-    val capitalGoldTrackerChannel: ULong,
-    val clanGamesChannel: ULong,
-    val voiceChannel: ULong,
-    val repTalkChannel: ULong,
+    val trackedIds: ClanTrackedIds,
     val players: List<PlayerDTO> = emptyList(),
     @Serializable(with = OffsetDateTimeSerializer::class)
     val lastWarLogUpdate: OffsetDateTime,
     @Serializable(with = OffsetDateTimeSerializer::class)
     val lastRaidSeasonUpdate: OffsetDateTime,
 ) {
-    val mention = "<@&$mainRole>"
-    val repsMention = "<@&$repRole>"
+    val mention = "<@&${trackedIds.mainRole}>"
+    val repsMention = "<@&${trackedIds.repRole}>"
 
     class OffsetDateTimeSerializer: KSerializer<OffsetDateTime>{
         override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("OffsetDateTime", PrimitiveKind.STRING)
@@ -231,10 +155,18 @@ class ClanService(val database: Database) {
         clan.toDTO()
     }
 
+    suspend fun doesClanExist(clanTag: String): Boolean = query {
+        Clans.select(Clans.tag).where { Clans.tag eq clanTag }.singleOrNull() != null
+    }
+
     suspend fun getAllClans(): List<ClanDTO> = query {
         val clans = Clan.all().toList()
         warmUpClanRelations(clans)
         clans.map { it.toDTO() }
+    }
+
+    suspend fun getAllTags(): List<String> = query {
+        Clans.select(Clans.tag).map { it[Clans.tag] }
     }
 
     suspend fun updateInfo(clanId: ULong, isFWA: Boolean, thMin: Int, thMax: Int): ClanDTO? = query {
@@ -276,7 +208,7 @@ internal fun warmUpClanRelations(clans: Collection<Clan>) {
     val clanPlayers = Player.warmUpOptReferences(clanIds, Players.clan)
     val leaderPlayers = Player.warmUpReferences(leaderIds, Players.user)
 
-    User.find { Users.id inList leaderIds }.forEach { }
+    User.find { Users.id inList leaderIds }.forEach { _ -> }
     warmUpPlayerRelations(
         (clanPlayers + leaderPlayers).distinctBy { it.id },
         knownUserIds = leaderIds.toSet(),

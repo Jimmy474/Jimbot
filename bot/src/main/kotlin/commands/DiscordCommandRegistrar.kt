@@ -4,7 +4,6 @@ import com.jimmy.JimbotStorage
 import com.jimmy.classes.Argument
 import com.jimmy.classes.ArgumentType
 import com.jimmy.classes.CommandType
-import com.jimmy.classes.PointReason
 import com.jimmy.database.CommandService
 import dev.kord.common.entity.ChannelType
 import dev.kord.common.entity.Snowflake
@@ -144,10 +143,10 @@ object DiscordCommandRegistrar {
                 required = !arg.optional
                 channelTypes = listOf(ChannelType.GuildCategory)
             }
-            ArgumentType.Reason -> builder.string(arg.name, arg.type.description) {
+            ArgumentType.Enum -> builder.string(arg.name, arg.type.description) {
                 required = !arg.optional
-                PointReason.entries.forEach {
-                    choice(it.title, it.name)
+                arg.options?.forEach { [name, value] ->
+                    choice(name, value)
                 }
             }
         }

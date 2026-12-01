@@ -57,7 +57,7 @@ class ChangeLeader : BaseManagementCommand() {
                         "Leader Changed Successfully.\nNew Leader : ${user.mention}\nOld Leader : <@${oldUser.id}>\nClan : **${clan.name}**"
                 }
 
-                val stfChan = interaction.guild.getChannelOfOrNull<TextChannel>(Snowflake(clan.staffChannel))
+                val stfChan = interaction.guild.getChannelOfOrNull<TextChannel>(Snowflake(clan.trackedIds.staffChannel))
                 stfChan?.createEmbed {
                     title =
                         "${JimbotStorage.emojiMap["crown"]} Leadership Handover : **${clan.name}** ${JimbotStorage.emojiMap["crown"]}"

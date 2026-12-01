@@ -33,7 +33,7 @@ class Rep : BaseSyncCommand() {
             val clanInfo = JimbotStorage.clansMap[clanTag] ?: return
 
             if (remove) {
-                user.roleIds.find { it.value == clanInfo.repRole }?.let {
+                user.roleIds.find { it.value == clanInfo.trackedIds.repRole }?.let {
                     user.removeRole(it)
                     manageRoleGroupSeparators(user.asMember(), "Rep")
                 }
@@ -48,7 +48,7 @@ class Rep : BaseSyncCommand() {
                 }
             } else {
                 user.addRole(Snowflake(roleAliasMap["repLns"]!!.id))
-                user.addRole(Snowflake(clanInfo.repRole))
+                user.addRole(Snowflake(clanInfo.trackedIds.repRole))
 
                 response.respond {
                     embed {

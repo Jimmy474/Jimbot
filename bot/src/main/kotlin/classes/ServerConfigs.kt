@@ -51,5 +51,5 @@ object SyncHelper {
     val details: Snowflake get() = Snowflake(channelsList["syncDet"] ?: JimbotStorage.syncDetailsId)
     val category: Snowflake get() = Snowflake(JimbotStorage.syncCategoryId)
 
-    val rolesToChannel get() = JimbotStorage.clansList.associate { Snowflake(it.repRole) to Snowflake(it.repTalkChannel) }
+    val rolesToChannel get() = JimbotStorage.clansList.associate { Snowflake(it.trackedIds.repRole) to Snowflake(it.trackedIds.repTalkChannel) }
 }

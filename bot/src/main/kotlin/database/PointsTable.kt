@@ -64,13 +64,6 @@ class PointService(val database: Database){
         }
     }
 
-    suspend fun recordDonations(playerId: String, donations: Int, received: Int, donationDivisor: Float, receivedDivisor: Float) = query {
-        saveAwards(buildList {
-            if (donationDivisor > 0) add(Award(playerId, donations / donationDivisor, PointReason.DONATIONS))
-            if (receivedDivisor > 0) add(Award(playerId, received / receivedDivisor, PointReason.DONATIONS_RECEIVED))
-        })
-    }
-
     suspend fun addPoint(playerId: String, points: Float, reason: PointReason) = query {
         Point.new {
             this.player = Player.findById(playerId)!!

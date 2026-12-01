@@ -167,7 +167,7 @@ suspend fun approveCommandConfirmed(chn: Channel, checkPlayer: CheckPlayer) {
     }
 
     val peak = JimbotStorage.spots.firstOrNull { it.th == checkPlayer.player.townHallLevel }?.queue?.firstOrNull()
-    val clan = JimbotStorage.clansList.firstOrNull { it.mainRole == peak?.value }
+    val clan = JimbotStorage.clansList.firstOrNull { it.trackedIds.mainRole == peak?.value }
 
     checkPlayer.entryPost.createMessage {
         content = "Welcome To The Community ${checkPlayer.targetMember.mention}"

@@ -59,9 +59,9 @@ object JimbotStorage {
                 roleGroupConfigs.mapNotNull { config ->
                     val separator = roleAliasMap[config.separator] ?: return@mapNotNull null
                     val roles: List<RoleInfo> = when (config.dynamicType?.lowercase()) {
-                        "rep" -> clansList.map { RoleInfo(it.repRole, it.name, null, listOf("${it.abbreviation}Rep")) }
-                        "staff" -> clansList.map { RoleInfo(it.staffRole, it.name, null, listOf("${it.abbreviation}s")) }
-                        "clan" -> clansList.map { RoleInfo(it.mainRole, it.name, it.abbreviation.uppercase(), listOf(it.abbreviation)) }
+                        "rep" -> clansList.map { RoleInfo(it.trackedIds.repRole, it.name, null, listOf("${it.abbreviation}Rep")) }
+                        "staff" -> clansList.map { RoleInfo(it.trackedIds.staffRole, it.name, null, listOf("${it.abbreviation}s")) }
+                        "clan" -> clansList.map { RoleInfo(it.trackedIds.mainRole, it.name, it.abbreviation.uppercase(), listOf(it.abbreviation)) }
                         "th" -> thRangeFull.mapNotNull { roleAliasMap["th$it"] }
                         else -> config.roles.mapNotNull { roleAliasMap[it] }
                     }
@@ -79,13 +79,13 @@ object JimbotStorage {
                     RoleGroup(
                         "Rep",
                         roleAliasMap["repLns"] ?: return,
-                        clansList.map { RoleInfo(it.repRole, it.name, null, listOf("${it.abbreviation}Rep")) },
+                        clansList.map { RoleInfo(it.trackedIds.repRole, it.name, null, listOf("${it.abbreviation}Rep")) },
                         true
                     ),
                     RoleGroup(
                         "Staff",
                         roleAliasMap["stfLns"] ?: return,
-                        clansList.map { RoleInfo(it.staffRole, it.name, null, listOf("${it.abbreviation}s")) },
+                        clansList.map { RoleInfo(it.trackedIds.staffRole, it.name, null, listOf("${it.abbreviation}s")) },
                         true
                     ),
                     RoleGroup(
@@ -99,7 +99,7 @@ object JimbotStorage {
                         roleAliasMap["clanLns"] ?: return,
                         clansList.map {
                             RoleInfo(
-                                it.mainRole,
+                                it.trackedIds.mainRole,
                                 it.name,
                                 it.abbreviation.uppercase(),
                                 listOf(it.abbreviation)

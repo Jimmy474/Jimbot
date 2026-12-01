@@ -328,8 +328,7 @@ suspend fun manageClanNicknames(member: Member, p2c: List<Pair<Player, ClanDTO>>
     val clanPrefix = p2c.map { it.second }.distinct()
     val clanBit = clanPrefix.fold(0) { acc, dTO -> acc or (1 shl dTO.id.toInt()) }
     member.edit {
-        this.nickname =
-            "${second.abbreviation} ~ ${first.name}" + if (clanPrefix.size == 1) "" else " [$clanBit]"
+        this.nickname = "${second.abbreviation} ~ ${first.name}" + if (clanPrefix.size == 1) "" else " [$clanBit]"
     }
 }
 
@@ -405,11 +404,11 @@ suspend fun GuildChatInputCommandInteractionCreateEvent.hierarchyUpdate(
 
             val cRoles = JimbotStorage.clansList
             val clanRole = member.roleIds.mapNotNull { id ->
-                cRoles.firstOrNull { it.mainRole == id.value }
+                cRoles.firstOrNull { it.trackedIds.mainRole == id.value }
             }.singleOrNull()
 
             val stfLns = roleAliasMap["stfLns"]!!
-            val staffRole = clanRole?.staffRole
+            val staffRole = clanRole?.trackedIds?.staffRole
 
             if (clanRole != null && staffRole != null) {
                 val isTopLeadership = nextRoleIndex <= group.roles.size - 2

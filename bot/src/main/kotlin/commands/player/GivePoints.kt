@@ -27,7 +27,8 @@ class GivePoints: BasePlayerCommand(){
 
     override val arguments: List<Argument> = listOf(
         Argument(ArgumentType.Player, false),
-        Argument(ArgumentType.Float, false, "amount")
+        Argument(ArgumentType.Float, false, "amount"),
+        Argument(ArgumentType.Enum, true, "reason", PointReason.entries.map { it.n to it.name })
     )
 
     override suspend fun execute(context: SlashCommandContext) {
@@ -35,12 +36,13 @@ class GivePoints: BasePlayerCommand(){
         with(context.event){
             val playerTag = interaction.command.strings[ArgumentType.Player.n] ?: throw JimbotException.MissingArgument("Player Is Missing")
             val amount = interaction.command.numbers["amount"]?.toFloat() ?: throw JimbotException.MissingArgument("Amount Is Missing")
+            val reason = interaction.command.strings["reason"]?.let { r -> PointReason.entries.find { it.n == r } } ?: PointReason.CUSTOM
 
             val ps by inject<PlayerService>(PlayerService::class.java)
             val points by inject<PointService>(PointService::class.java)
 
             val player = ps.getPlayer(playerTag) ?: throw JimbotException.PlayerNotFound()
-            val _ = points.addPoint(playerTag, amount, PointReason.CUSTOM)
+            val _ = points.addPoint(playerTag, amount, reason)
 
             val response = response.respond {
                 content = "Successfully gave $amount points to ${player.name}"
