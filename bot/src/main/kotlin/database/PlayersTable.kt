@@ -27,7 +27,7 @@ object Players : IdTable<String>("players") {
     val user = reference("user_id", Users)
     val clan = reference("clan_id", Clans).nullable()
     val warWeight = integer("war_weight").default(0)
-    val trackedData = jsonb<Map<String, Long>>("tracked_data", Json.Default)
+    val trackedData = jsonb<Map<String, Long>>("tracked_data", Json.Default).default(emptyMap())
     val lastUpdatedOn = timestamp("timestamp").defaultExpression(CurrentTimestamp)
 
     override val primaryKey = PrimaryKey(id)

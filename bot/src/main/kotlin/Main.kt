@@ -47,7 +47,17 @@ fun main() = runBlocking {
     TransactionManager.defaultDatabase = db
 
 //    transaction {
-//        MigrationUtils.generateMigrationScript(Commands, Players, Users, Events, Clans, Points, ServerLogs, scriptDirectory = "bot/src/main/resources/db/migration", scriptName = "V4__fix_primary_keys.sql")
+//        MigrationUtils.generateMigrationScript(
+//            Commands,
+//            Players,
+//            Users,
+//            Events,
+//            Clans,
+//            Points,
+//            ServerLogs,
+//            scriptDirectory = "bot/src/main/resources/db/migration",
+//            scriptName = "V6__"
+//        )
 //    }
 
     val us = UserService(db)

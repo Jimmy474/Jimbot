@@ -154,7 +154,6 @@ class ValidCheck: BaseClanCommand() {
                 NameNotMatching(parts[0].trim(), parts[1].trim(), parts[2].trim())
             }.orEmpty()
 
-        println("Parsed Rows: $parsedRows")
         ps.fixNames(parsedRows)
         def.respond { content = "Names Fixed" }
     }
