@@ -28,8 +28,9 @@ abstract class CommandModule {
 
     open val arguments: List<Argument> get() = emptyList()
 
-    val command: String get() = "/$name"
+    val command: String get() = "/${root.n} $name"
     val syntax: String get() = "$command " + arguments.joinToString(" ") { it.syntax }
+    val key: String get() = "${root.n}:$name"
 
     abstract val description: String
 

@@ -76,6 +76,7 @@ class ActivityCheck : BaseClanCommand() {
                 val attackWins,
                 val defenseWins,
                 val legendStatistics,
+                val leagueTier
             ) = api.getPlayer(id)
             val cgPoints = achievements.firstOrNull{ (val name1 = name, val village) -> village == Village.Home && name1 == "Games Champion" }?.value ?: 0
             val armyLevel = troops.sumOf { it.level } + spells.sumOf { it.level } + heroes.sumOf { it.level } + heroEquipment.sumOf { it.level }
@@ -86,7 +87,10 @@ class ActivityCheck : BaseClanCommand() {
             updateTrackedData(id, trackedData, "donations", donations.toLong(), 1f / donationDivisor, PointReason.DONATIONS, true)?.let{distributed += it}
             updateTrackedData(id, trackedData, "multiplayer", (attackWins + defenseWins).toLong(), armyMultiplier, PointReason.MULTIPLAYER, true)?.let{distributed += it}
             updateTrackedData(id, trackedData, "donations_received", donationsReceived.toLong(), 1f / receivedDivisor, PointReason.DONATIONS_RECEIVED, true)?.let{distributed += it}
-            updateTrackedData(id, trackedData, "legends", 5000L - (legendStatistics?.currentSeason?.trophies ?: 0), 1f / legendDivisor, PointReason.LEGENDS, true)?.let{distributed += it}
+            val trp = legendStatistics?.currentSeason?.trophies?.toLong()?.let{
+                if(leagueTier.id == 105000036) 5000 - it else it
+            } ?: 0L
+            updateTrackedData(id, trackedData, "legends", trp, 1f / legendDivisor, PointReason.LEGENDS, true)?.let{distributed += it}
         }
 
         val resp = response.respond {
@@ -199,22 +203,26 @@ class ActivityCheck : BaseClanCommand() {
 
     @ButtonHandler("activity_check","win:✅")
     suspend fun ButtonInteractionCreateEvent.onWinWar(){
-        val clanId = interaction.message.content.split(":").getOrNull(1)?.trim() ?: return
+        val split = interaction.message.content.split(":")
+        val name = split.getOrNull(0)?.trim() ?: return
+        val clanId = split.getOrNull(1)?.trim() ?: return
         interaction.deferPublicMessageUpdate()
         userInput[clanId]?.complete(true)
         interaction.message.edit {
-            content = "$content War Was Win"
+            content = "$name : $clanId War Was Win"
             components = mutableListOf()
         }
     }
 
     @ButtonHandler("activity_check","lose:❌")
     suspend fun ButtonInteractionCreateEvent.onLoseWar(){
-        val clanId = interaction.message.content.split(":").getOrNull(1)?.trim() ?: return
+        val split = interaction.message.content.split(":")
+        val name = split.getOrNull(0)?.trim() ?: return
+        val clanId = split.getOrNull(1)?.trim() ?: return
         interaction.deferPublicMessageUpdate()
         userInput[clanId]?.complete(false)
         interaction.message.edit {
-            content = "$content War Was Lose"
+            content = "$name : $clanId War Was Lose"
             components = mutableListOf()
         }
     }

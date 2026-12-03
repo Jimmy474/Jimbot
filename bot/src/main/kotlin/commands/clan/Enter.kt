@@ -141,8 +141,10 @@ suspend fun getPlayerToClanList(userId: ULong): List<Pair<Player, ClanDTO>> {
     val cApi by inject<KlashAPI>(KlashAPI::class.java)
 
     val dbUser = us.getUserById(userId) ?: return emptyList()
-    val players = dbUser.players.map { cApi.getPlayer(it.id) }
-    return players.mapNotNull { p ->
-        JimbotStorage.clansList.firstOrNull { it.tag.equals(p.clan?.tag, ignoreCase = true) }?.let { p to it }
+    val activePlayers = dbUser.players.filter { it.clanId != null }
+    val players = activePlayers.map { cApi.getPlayer(it.id) }
+    val pClans = activePlayers.mapNotNull{ it.clanId }
+    return players.map { p ->
+        p to JimbotStorage.clansList.first { it.id in pClans }
     }
 }

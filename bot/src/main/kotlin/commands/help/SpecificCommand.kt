@@ -5,12 +5,15 @@ import com.jimmy.annotations.SlashCommand
 import com.jimmy.authorFooter
 import com.jimmy.classes.Argument
 import com.jimmy.classes.ArgumentType
+import com.jimmy.classes.JimbotException
 import com.jimmy.commands.CommandRouter
 import com.jimmy.commands.SlashCommandContext
+import com.jimmy.database.CommandService
 import dev.kord.common.Color
 import dev.kord.core.behavior.interaction.respondPublic
 import dev.kord.rest.builder.message.embed
 import generated.GeneratedCommands
+import org.koin.java.KoinJavaComponent.inject
 import kotlin.time.Clock
 
 @SlashCommand
@@ -20,21 +23,19 @@ class SpecificCommand : BaseHelpCommand() {
 
     override suspend fun execute(context: SlashCommandContext) {
         with(context.event) {
-
             val selected = interaction.command.strings[ArgumentType.SubCommand.n] ?: return
 
-            val sCmd = CommandRouter.modules.values.firstOrNull { it.name.equals(selected, ignoreCase = true) } ?: run {
-                interaction.respondPublic { content = "Command Not Found" }
-                return
-            }
+            val sCmd = CommandRouter.modules.values.firstOrNull { it.name.equals(selected, ignoreCase = true) } ?: throw JimbotException.CommandNotFound()
 
             val descriptor = GeneratedCommands.descriptorsByKey.values.firstOrNull { (val key, val sub) ->
                 sub.equals(selected, ignoreCase = true) || key.equals(selected, ignoreCase = true)
             }
+            val cs by inject<CommandService>(CommandService::class.java)
+            val cmd = cs.getCommand(sCmd.key) ?: throw JimbotException.CommandNotFound("Command Not Found In DB")
 
             interaction.respondPublic {
                 embed {
-                    title = "📘 Help: `${sCmd.command}`"
+                    title = "📘 Help: <${sCmd.command}:${cmd.commandId}>"
                     color = Color(0x478500)
                     description = sCmd.description
 

@@ -56,7 +56,7 @@ fun main() = runBlocking {
 //            Points,
 //            ServerLogs,
 //            scriptDirectory = "bot/src/main/resources/db/migration",
-//            scriptName = "V6__"
+//            scriptName = "V7__"
 //        )
 //    }
 

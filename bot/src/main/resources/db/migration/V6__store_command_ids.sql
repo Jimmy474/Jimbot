@@ -1,0 +1,1 @@
+ALTER TABLE commands ADD command_id BIGINT DEFAULT 0 NOT NULL;

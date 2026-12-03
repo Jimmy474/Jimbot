@@ -4,10 +4,12 @@ import com.jimmy.JimbotStorage
 import com.jimmy.classes.Argument
 import com.jimmy.classes.ArgumentType
 import com.jimmy.classes.CommandType
+import com.jimmy.database.CommandDTO
 import com.jimmy.database.CommandService
 import dev.kord.common.entity.ChannelType
 import dev.kord.common.entity.Snowflake
 import dev.kord.core.Kord
+import dev.kord.core.entity.application.GuildChatInputCommand
 import dev.kord.rest.builder.interaction.*
 import generated.GeneratedCommands
 import kotlinx.coroutines.CancellationException
@@ -23,16 +25,18 @@ object DiscordCommandRegistrar {
     private val logger: Logger = LoggerFactory.getLogger(DiscordCommandRegistrar::class.java)
 
     suspend fun syncGuildCommands(jimBot: Kord, guildId: Snowflake, force: Boolean = false) {
+        val cs by inject<CommandService>(CommandService::class.java)
+        val _ = cs.removeOldCommands(GeneratedCommands.bySlashName.keys.toList())
         val grouped = GeneratedCommands.bySlashName.values.groupBy { it.root }
-        val hashCheck = computeCommandsHash()
+        val updatedCommands = computeCommandsHash()
 
-        if (!force && hashCheck) {
+        if (!force && updatedCommands.isEmpty()) {
             logger.info("Guild commands unchanged; skipping Discord API sync.")
             return
         }
 
         try {
-            val _ = jimBot.createGuildApplicationCommands(guildId) {
+            val commands = jimBot.createGuildApplicationCommands(guildId) {
                 grouped.forEach { [rootCmd, subCommands] ->
                     input(name = rootCmd.n, description = rootCmd.description) {
                         subCommands.forEach { sub ->
@@ -46,6 +50,13 @@ object DiscordCommandRegistrar {
                     logger.info("Prepared command group: {} ({} subcommands)", rootCmd.n, subCommands.size)
                 }
             }
+            commands.collect { command ->
+                if(command is GuildChatInputCommand){
+                    command.subCommands.keys.map { s -> "${command.name}:$s" }.forEach {
+                        key -> cs.updateCommand(CommandDTO(key, updatedCommands[key]!!, command.id.value))
+                    }
+                }
+            }
 
             logger.info("All guild commands synchronized successfully")
         } catch (e: Exception) {
@@ -56,9 +67,9 @@ object DiscordCommandRegistrar {
         }
     }
 
-    private suspend fun computeCommandsHash(): Boolean {
+    private suspend fun computeCommandsHash(): Map<String, ByteArray> {
         val cs by inject<CommandService>(CommandService::class.java)
-        var hashCheck = true
+        val updatedCommands: MutableMap<String, ByteArray> = mutableMapOf()
 
         GeneratedCommands.bySlashName.forEach { [key,value] ->
             val signature = buildString {
@@ -68,10 +79,12 @@ object DiscordCommandRegistrar {
                 }
             }
             val hash: ByteArray = MessageDigest.getInstance("SHA-256").digest(signature.toByteArray(Charsets.UTF_8))
-            if(!cs.validateHash(key, hash)) hashCheck = false
+            if(!cs.validateHash(key, hash)) {
+                updatedCommands[key] = hash
+            }
         }
 
-        return hashCheck
+        return updatedCommands
     }
 
     private fun getChoicesSignature(type: ArgumentType): String = when (type) {

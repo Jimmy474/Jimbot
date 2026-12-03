@@ -251,7 +251,9 @@ suspend fun manageNickname(member: Member) {
 
     val highestRole = relevantRoles.firstOrNull()
     if (highestRole == null || JimbotStorage.roleGroupMap["Clan"]!!.isRoleInGroup(highestRole.first)) {
-        manageClanNicknames(member, getPlayerToClanList(member.id.value))
+        getPlayerToClanList(member.id.value).takeIf { it.isNotEmpty() }?.let{
+            manageClanNicknames(member, it)
+        }
     } else {
         member.edit {
             nickname = "${highestRole.second} ~ $nick"
@@ -331,7 +333,6 @@ suspend fun manageClanNicknames(member: Member, p2c: List<Pair<Player, ClanDTO>>
         this.nickname = "${second.abbreviation} ~ ${first.name}" + if (clanPrefix.size == 1) "" else " [$clanBit]"
     }
 }
-
 
 suspend fun GuildChatInputCommandInteractionCreateEvent.hierarchyUpdate(
     member: Member,
