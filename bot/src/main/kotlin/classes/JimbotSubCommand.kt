@@ -22,6 +22,7 @@ enum class ArgumentType(val description: String, val exs: () -> List<String>) {
     Player("Player Parameter That Accepts Tag Of Users In Game Account.", { listOf("#abc123efg", "#hj47hj85") }),
     Role("Role Parameter That Accepts Tag Or Id Of Any Role.", { listOf("@role", "1234567890") }),
     Timestamp("Timestamp Parameter That Accepts Epoch Seconds", { listOf("1234567890") }),
+    Date("Date Parameter That Accepts Date in Format yyyy-MM-dd", { listOf("2026-12-03") }),
     Clan(
         "Clan Parameter That Accepts Clan Abbreviation Of A Family Clan.",
         { JimbotStorage.clansMap.map { it.key.uppercase() } }),

@@ -3,12 +3,9 @@ package com.jimmy.database
 import com.jimmy.JimbotStorage
 import com.jimmy.classes.PointReason
 import kotlinx.serialization.Serializable
-import org.jetbrains.exposed.v1.core.SortOrder
+import org.jetbrains.exposed.v1.core.*
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.core.dao.id.ULongIdTable
-import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.core.less
-import org.jetbrains.exposed.v1.core.sum
 import org.jetbrains.exposed.v1.dao.ULongEntity
 import org.jetbrains.exposed.v1.dao.ULongEntityClass
 import org.jetbrains.exposed.v1.datetime.CurrentTimestamp
@@ -103,12 +100,18 @@ class PointService(val database: Database){
         Unit
     }
 
-    suspend fun getPointsForClan(clanTag: String, limit: Int = 10): Pair<String, List<PointRank>> = query {
+    suspend fun getPointsForClan(clanTag: String, limit: Int = 10, before: Instant?, after: Instant?): Pair<String, List<PointRank>> = query {
         val totalPoints = Points.points.sum()
 
         val rows = (Points innerJoin Players innerJoin Clans)
             .select(Clans.name, totalPoints, Players.name, Players.user)
-            .where { Clans.tag eq clanTag }
+            .where {
+                (Clans.tag eq clanTag).and {
+                    if(before != null) Points.createdAt less before else Op.TRUE
+                }.and {
+                    if(after != null) Points.createdAt greater after else Op.TRUE
+                }
+            }
             .groupBy(Players.id, Clans.name)
             .orderBy(totalPoints to SortOrder.DESC)
             .limit(limit)

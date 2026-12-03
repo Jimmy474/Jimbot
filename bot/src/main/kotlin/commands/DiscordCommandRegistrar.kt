@@ -28,9 +28,9 @@ object DiscordCommandRegistrar {
         val cs by inject<CommandService>(CommandService::class.java)
         val _ = cs.removeOldCommands(GeneratedCommands.bySlashName.keys.toList())
         val grouped = GeneratedCommands.bySlashName.values.groupBy { it.root }
-        val updatedCommands = computeCommandsHash()
+        [val hashCheck, val updatedCommands] = computeCommandsHash()
 
-        if (!force && updatedCommands.isEmpty()) {
+        if (!force && hashCheck) {
             logger.info("Guild commands unchanged; skipping Discord API sync.")
             return
         }
@@ -67,8 +67,9 @@ object DiscordCommandRegistrar {
         }
     }
 
-    private suspend fun computeCommandsHash(): Map<String, ByteArray> {
+    private suspend fun computeCommandsHash(): Pair<Boolean, MutableMap<String, ByteArray>> {
         val cs by inject<CommandService>(CommandService::class.java)
+        var hashCheck = true
         val updatedCommands: MutableMap<String, ByteArray> = mutableMapOf()
 
         GeneratedCommands.bySlashName.forEach { [key,value] ->
@@ -79,12 +80,11 @@ object DiscordCommandRegistrar {
                 }
             }
             val hash: ByteArray = MessageDigest.getInstance("SHA-256").digest(signature.toByteArray(Charsets.UTF_8))
-            if(!cs.validateHash(key, hash)) {
-                updatedCommands[key] = hash
-            }
+            if(!cs.validateHash(key, hash)) hashCheck = false
+            updatedCommands[key] = hash
         }
 
-        return updatedCommands
+        return hashCheck to updatedCommands
     }
 
     private fun getChoicesSignature(type: ArgumentType): String = when (type) {
@@ -104,6 +104,9 @@ object DiscordCommandRegistrar {
                 required = !arg.optional
             }
             ArgumentType.Timestamp, ArgumentType.Integer -> builder.integer(arg.name, arg.type.description) {
+                required = !arg.optional
+            }
+            ArgumentType.Date -> builder.string(arg.name, arg.type.description) {
                 required = !arg.optional
             }
             ArgumentType.Float -> builder.number(arg.name, arg.type.description) {
