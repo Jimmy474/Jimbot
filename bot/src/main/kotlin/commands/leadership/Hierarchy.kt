@@ -5,7 +5,6 @@ import com.jimmy.classes.Argument
 import com.jimmy.classes.ArgumentType
 import com.jimmy.commands.SlashCommandContext
 import com.jimmy.hierarchyUpdate
-import dev.kord.core.behavior.interaction.response.respond
 
 @SlashCommand
 class Hierarchy : BaseLeadershipCommand() {
@@ -19,8 +18,7 @@ class Hierarchy : BaseLeadershipCommand() {
             val mem = interaction.command.members[ArgumentType.User.n] ?: return
             val demote = interaction.command.booleans["demote"] ?: false
 
-            hierarchyUpdate(mem, "Leadership", !demote)
-            response.respond { content = "Hierarchy Updated" }
+            hierarchyUpdate(mem, "Leadership", !demote, response)
         }
     }
 }

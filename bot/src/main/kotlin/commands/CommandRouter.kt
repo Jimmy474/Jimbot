@@ -12,7 +12,9 @@ import dev.kord.core.event.interaction.GuildChatInputCommandInteractionCreateEve
 import dev.kord.core.event.interaction.ModalSubmitInteractionCreateEvent
 import dev.kord.core.event.message.ReactionAddEvent
 import dev.kord.core.on
+import generated.ButtonIds
 import generated.GeneratedCommands
+import generated.ModalIds
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlin.system.measureTimeMillis
@@ -20,6 +22,19 @@ import kotlin.system.measureTimeMillis
 object CommandRouter {
     val modules: Map<String,CommandModule> = GeneratedCommands.bySlashName
     private val commandLogger = JimLogger.commandLogger
+    private val buttonIdsById = GeneratedCommands.byButtonId.keys.associateBy { it.id }
+    private val modalIdsById = GeneratedCommands.byModalId.keys.associateBy { it.id }
+
+    internal fun resolveButtonId(id: String): ButtonIds.ButtonId = buttonIdsById[id]
+        ?: ButtonIds.ButtonId(id, null, "Unknown", "Unknown")
+
+    internal fun resolveModalId(id: String): ModalIds? = modalIdsById[id]
+
+    internal fun parseModalId(modalId: String): Pair<String, String?> {
+        val id = modalId.replace("\\[.*]".toRegex(), "")
+        val extraData = ".*\\[(?<extraData>.*)]".toRegex().find(modalId)?.groups?.get("extraData")?.value
+        return id to extraData
+    }
 
     suspend fun routeSlash(event: GuildChatInputCommandInteractionCreateEvent): ValidationResult {
         val sub = (event.interaction.command as? SubCommand)?.name?.lowercase()
@@ -68,8 +83,9 @@ object CommandRouter {
     suspend fun routeButton(event: ButtonInteractionCreateEvent): Boolean {
         if (!JimbotStorage.env.isProduction && !event.interaction.user.asMember(GUILD_ID).roleIds.contains(roleAliasMap["tLead"]!!.sf)) return false
         if (event.interaction.user.isBot) return false
-        val context = ButtonContext(event)
-        val handler = GeneratedCommands.byButtonId[event.interaction.componentId]
+        val buttonId = resolveButtonId(event.interaction.componentId)
+        val context = ButtonContext(event, buttonId)
+        val handler = GeneratedCommands.byButtonId[buttonId]
         if (handler != null) {
             return handler(context)
         }
@@ -79,10 +95,10 @@ object CommandRouter {
     suspend fun routeModal(event: ModalSubmitInteractionCreateEvent): Boolean {
         if (!JimbotStorage.env.isProduction && !event.interaction.user.asMember(GUILD_ID).roleIds.contains(roleAliasMap["tLead"]!!.sf)) return false
         if (event.interaction.user.isBot) return false
-        val id = event.interaction.modalId.replace("\\[.*]".toRegex(),"")
-        val extraData = ".*\\[(?<extraData>.*)]".toRegex().find(event.interaction.modalId)?.groups?.get("extraData")?.value
-        val context = ModalContext(event, id, extraData)
-        val handler = GeneratedCommands.byModalId[id]
+        val [id, extraData] = parseModalId(event.interaction.modalId)
+        val modalId = resolveModalId(id)
+        val context = ModalContext(event, id, extraData, modalId)
+        val handler = modalId?.let { GeneratedCommands.byModalId[it] }
         if (handler != null) {
             return handler(context)
         }

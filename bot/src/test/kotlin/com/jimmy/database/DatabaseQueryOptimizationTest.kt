@@ -1,5 +1,6 @@
 package com.jimmy.database
 
+import com.jimmy.classes.ClanTrackedIds
 import com.jimmy.classes.PointReason
 import kotlinx.coroutines.test.runTest
 import org.jetbrains.exposed.v1.core.DatabaseConfig
@@ -29,7 +30,7 @@ class DatabaseQueryOptimizationTest {
             assertTrue(queryCounter.count() <= 4, "Expected a bounded set of player relation queries, got ${queryCounter.count()}")
 
             queryCounter.reset()
-            val inClanPlayers = PlayerService(database).getPlayersByClanId(clanId)
+            val inClanPlayers = PlayerService(database).getPlayersByClanId(clanId,1,100)
             assertEquals(setOf("#P1", "#P2", "#P3"), inClanPlayers.map { it.id }.toSet())
             assertTrue(queryCounter.count() <= 4, "Expected a bounded set of filtered player relation queries, got ${queryCounter.count()}")
 
@@ -145,7 +146,7 @@ class DatabaseQueryOptimizationTest {
     private suspend fun seedPlayers(database: Database): ULong {
         var clanId = 0UL
         suspendTransaction(db = database) {
-            SchemaUtils.create(Users, Clans, Players, Points, ServerLogs)
+            SchemaUtils.create(Users, Clans, Players, Points, ServerLogs, Commands)
             val leader = User.new(100UL) {
                 name = "leader"
                 status = UserStatus.InClan
@@ -209,24 +210,7 @@ class DatabaseQueryOptimizationTest {
         abbreviation = "TEST"
         tag = "#CLAN"
         this.leader = leader
-        mainRole = 1UL
-        staffRole = 2UL
-        repRole = 3UL
-        category = 4UL
-        announcementChannel = 5UL
-        staffChannel = 6UL
-        chatChannel = 7UL
-        clanCapitalChatChannel = 8UL
-        botSpamChannel = 9UL
-        donationsLogChannel = 10UL
-        donationSummaryChannel = 11UL
-        warLogChannel = 12UL
-        clanLogChannel = 13UL
-        feedChannel = 14UL
-        capitalGoldTrackerChannel = 15UL
-        clanGamesChannel = 16UL
-        voiceChannel = 17UL
-        repTalkChannel = 18UL
+        trackedIds = ClanTrackedIds(1UL, 2UL, 3UL, 4UL, 5UL, 6UL, 7UL, 8UL, 9UL, 10UL, 11UL, 12UL, 13UL, 14UL, 15UL, 16UL, 17UL, 18UL)
     }
 
     private fun newDatabase(): Pair<Database, QueryCounter> {

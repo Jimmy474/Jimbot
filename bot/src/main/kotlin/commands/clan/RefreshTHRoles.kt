@@ -58,7 +58,7 @@ class RefreshTHRoles : BaseClanCommand() {
     private suspend fun refreshClan(clanId: ULong, guild: GuildBehavior): Int {
         val playerService by inject<PlayerService>(PlayerService::class.java)
         val clashApi by inject<KlashAPI>(KlashAPI::class.java)
-        val players = playerService.getPlayersByClanId(clanId)
+        val players = playerService.getPlayersByClanId(clanId,1,100)
         val members = players.groupBy { it.userId }.mapNotNull { [userId, userPlayers] ->
             val player = userPlayers.map { it to clashApi.getPlayer(it.id) }
                 .maxByOrNull { it.second.townHallLevel } ?: return@mapNotNull null

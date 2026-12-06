@@ -37,6 +37,8 @@ dependencies {
     implementation(libs.koin.core)
     implementation(libs.okhttp3)
     implementation(libs.kotlin.csv)
+    implementation(libs.text.case)
+    implementation(libs.text.case.ktx)
 
     implementation(libs.postgresql)
     implementation(libs.hikaricp)
@@ -82,12 +84,12 @@ tasks.shadowJar {
 }
 
 kotlin {
-    jvmToolchain(21)
+    jvmToolchain(25)
 }
 
 java {
     toolchain {
-        languageVersion.set(JavaLanguageVersion.of(21))
+        languageVersion.set(JavaLanguageVersion.of(25))
     }
 }
 

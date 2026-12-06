@@ -11,6 +11,8 @@ import dev.kord.core.event.interaction.ButtonInteractionCreateEvent
 import dev.kord.core.event.interaction.GuildChatInputCommandInteractionCreateEvent
 import dev.kord.core.event.interaction.ModalSubmitInteractionCreateEvent
 import dev.kord.core.event.message.ReactionAddEvent
+import generated.ButtonIds
+import generated.ModalIds
 
 abstract class CommandModule {
 
@@ -58,12 +60,14 @@ data class SlashCommandContext(
 
 data class ButtonContext(
     val event: ButtonInteractionCreateEvent,
+    val buttonId: ButtonIds.ButtonId
 )
 
 data class ModalContext(
     val event: ModalSubmitInteractionCreateEvent,
     val id: String,
     val extraData: String?,
+    val modalId: ModalIds? = null,
 )
 
 data class ReactionContext(

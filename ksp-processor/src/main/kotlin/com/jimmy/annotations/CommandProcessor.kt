@@ -8,6 +8,9 @@ import com.google.devtools.ksp.symbol.KSAnnotation
 import com.google.devtools.ksp.symbol.KSClassDeclaration
 import com.google.devtools.ksp.symbol.KSFunctionDeclaration
 import com.google.devtools.ksp.validate
+import dev.turingcomplete.textcaseconverter.StandardTextCases
+import dev.turingcomplete.textcaseconverter.StandardWordsSplitters
+import dev.turingcomplete.textcaseconverter.toTextCase
 
 class CommandProcessor(
     private val codeGenerator: CodeGenerator,
@@ -258,9 +261,9 @@ class CommandProcessor(
 
             val usedButtonKeys = mutableSetOf<String>()
             if (buttonSymbols.isEmpty()) {
-                writer.appendLine("    val byButtonId: Map<String, suspend (ButtonContext) -> Boolean> = emptyMap()")
+                writer.appendLine("    val byButtonId: Map<ButtonIds.ButtonId, suspend (ButtonContext) -> Boolean> = emptyMap()")
             } else {
-                writer.appendLine("    val byButtonId: Map<String, suspend (ButtonContext) -> Boolean> = mapOf(")
+                writer.appendLine("    val byButtonId: Map<ButtonIds.ButtonId, suspend (ButtonContext) -> Boolean> = mapOf(")
                 for (fn in buttonSymbols) {
                     val annotation = fn.findAnnotation(ButtonHandler::class.simpleName!!)
                     val groupId = annotation?.getArgumentValue<String>("id")
@@ -273,12 +276,14 @@ class CommandProcessor(
                         val id = rawId.split(":").first()
                         val actualId = "${groupId}_$id"
                         if (!usedButtonKeys.add(actualId)) logger.error("Duplicate button handler id Detected : [$id]",fn)
+                        val objectName = groupId.toPascalCase()
+                        val fieldName = rawId.split(":").first().toConstantName()
 
                         val parent = fn.parentDeclaration as? KSClassDeclaration
                         val instanceVar = parent?.qualifiedName?.asString()?.let { classToVarName[it] }
 
                         val callExpr = generateHandlerCall(fn, instanceVar, "buttonContext")
-                        writer.appendLine("        \"$actualId\" to { buttonContext: ButtonContext ->")
+                        writer.appendLine("        ButtonIds.$objectName.$fieldName to { buttonContext: ButtonContext ->")
                         writer.appendLine("            $callExpr")
                         writer.appendLine("        },")
                     }
@@ -289,9 +294,9 @@ class CommandProcessor(
 
             val usedModalKeys = mutableSetOf<String>()
             if (modalSymbols.isEmpty()) {
-                writer.appendLine("    val byModalId: Map<String, suspend (ModalContext) -> Boolean> = emptyMap()")
+                writer.appendLine("    val byModalId: Map<ModalIds, suspend (ModalContext) -> Boolean> = emptyMap()")
             } else {
-                writer.appendLine("    val byModalId: Map<String, suspend (ModalContext) -> Boolean> = mapOf(")
+                writer.appendLine("    val byModalId: Map<ModalIds, suspend (ModalContext) -> Boolean> = mapOf(")
                 for (fn in modalSymbols) {
                     val annotation = fn.findAnnotation(ModalHandler::class.simpleName!!)
                     val id = annotation?.getArgumentValue<String>("id")
@@ -306,7 +311,7 @@ class CommandProcessor(
                     val instanceVar = parent?.qualifiedName?.asString()?.let { classToVarName[it] }
 
                     val callExpr = generateHandlerCall(fn, instanceVar, "modalContext")
-                    writer.appendLine("        \"$id\" to { modalContext: ModalContext ->")
+                    writer.appendLine("        ModalIds.${id.toPascalCase()} to { modalContext: ModalContext ->")
                     writer.appendLine("            $callExpr")
                     writer.appendLine("        },")
                 }
@@ -427,8 +432,6 @@ class CommandProcessor(
 
 
     private fun generateModalIds(modalSymbols: List<KSFunctionDeclaration>) {
-        if (modalSymbols.isEmpty()) return
-
         val sources = modalSymbols
             .mapNotNull { it.containingFile }
             .distinct()
@@ -500,8 +503,6 @@ class CommandProcessor(
     }
 
     private fun generateButtonIds(buttonSymbols: List<KSFunctionDeclaration>) {
-        if (buttonSymbols.isEmpty()) return
-
         val sources = buttonSymbols
             .mapNotNull { it.containingFile }
             .distinct()
@@ -558,35 +559,10 @@ class CommandProcessor(
             writer.appendLine("}")
         }
     }
+    private fun String.toPascalCase(): String = this.toTextCase(StandardTextCases.PASCAL_CASE, StandardWordsSplitters.UNDERSCORE)
 
-    private fun String.toPascalCase(): String {
-        val result = split(Regex("[^a-zA-Z0-9]+"))
-            .filter { it.isNotEmpty() }
-            .joinToString("") {
-                it.replaceFirstChar { char -> char.uppercase() }
-            }
+    private fun String.toCapitalCase(): String = this.toTextCase(StandardTextCases.PASCAL_SNAKE_CASE).replace("_", " ")
 
-        return result.ifEmpty { "_" }
-    }
-
-    private fun String.toCapitalCase(): String {
-        val result = split(Regex("[^a-zA-Z0-9]+"))
-            .joinToString(" ") {
-                it.replaceFirstChar { char -> char.uppercase() }
-            }
-
-        return result.ifEmpty { "_" }
-    }
-
-    private fun String.toConstantName(): String {
-        var result = uppercase()
-            .replace(Regex("[^A-Z0-9_]"), "_")
-
-        if (result.firstOrNull()?.isDigit() == true) {
-            result = "_$result"
-        }
-
-        return result.ifEmpty { "_" }
-    }
+    private fun String.toConstantName(): String = this.toTextCase(StandardTextCases.SCREAMING_SNAKE_CASE)
 
 }

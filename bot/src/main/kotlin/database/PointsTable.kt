@@ -2,6 +2,7 @@ package com.jimmy.database
 
 import com.jimmy.JimbotStorage
 import com.jimmy.classes.PointReason
+import com.jimmy.roundTo
 import kotlinx.serialization.Serializable
 import org.jetbrains.exposed.v1.core.*
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
@@ -15,6 +16,7 @@ import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.transactions.suspendTransaction
+import kotlin.math.ceil
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
@@ -55,7 +57,7 @@ class PointService(val database: Database){
         awards.filter { it.points != 0f }.forEach { award ->
             Point.new {
                 player = Player.findById(award.playerId)!!
-                points = award.points
+                points = award.points.roundTo(2)
                 reason = award.reason
             }
         }
@@ -64,7 +66,7 @@ class PointService(val database: Database){
     suspend fun addPoint(playerId: String, points: Float, reason: PointReason) = query {
         Point.new {
             this.player = Player.findById(playerId)!!
-            this.points = points
+            this.points = points.roundTo(2)
             this.reason = reason
         }
     }
@@ -100,25 +102,46 @@ class PointService(val database: Database){
         Unit
     }
 
-    suspend fun getPointsForClan(clanTag: String, limit: Int = 10, before: Instant?, after: Instant?): Pair<String, List<PointRank>> = query {
+    suspend fun getPointsForClan(clanTag: String, page: Int = 1, limit: Int = 10, before: Instant?, after: Instant?): List<PointRank> = query {
         val totalPoints = Points.points.sum()
+        val safePage = page.coerceAtLeast(1)
+        val offset = ((safePage - 1) * limit).toLong()
 
         val rows = (Points innerJoin Players innerJoin Clans)
-            .select(Clans.name, totalPoints, Players.name, Players.user)
+            .select(totalPoints, Players.name, Players.user)
             .where {
                 (Clans.tag eq clanTag).and {
-                    if(before != null) Points.createdAt less before else Op.TRUE
+                    if (before != null) Points.createdAt less before else Op.TRUE
                 }.and {
-                    if(after != null) Points.createdAt greater after else Op.TRUE
+                    if (after != null) Points.createdAt greater after else Op.TRUE
                 }
             }
-            .groupBy(Players.id, Clans.name)
-            .orderBy(totalPoints to SortOrder.DESC)
+            .groupBy(Players.id)
+            .orderBy(totalPoints to SortOrder.DESC, Players.id to SortOrder.ASC)
             .limit(limit)
+            .offset(offset)
             .toList()
 
-        if(rows.isEmpty()) "" to emptyList()
-        else rows.first()[Clans.name] to rows.map { PointRank(it[Players.name], it[totalPoints] ?: 0f, it[Players.user].value) }
+        rows.map {
+            PointRank(it[Players.name], it[totalPoints] ?: 0f, it[Players.user].value)
+        }
+    }
+
+
+    suspend fun getPointsPageCountForClan(clanTag: String, pageSize: Int = 10, before: Instant?, after: Instant?): Int = query {
+        val playerCount = (Points innerJoin Players innerJoin Clans)
+            .select(Players.id)
+            .withDistinct()
+            .where {
+                (Clans.tag eq clanTag).and {
+                    if (before != null) Points.createdAt less before else Op.TRUE
+                }.and {
+                    if (after != null) Points.createdAt greater after else Op.TRUE
+                }
+            }
+            .count()
+
+        if (playerCount == 0L) 0 else ceil(playerCount.toDouble() / pageSize).toInt()
     }
 
     private suspend fun <T> query(block: suspend JdbcTransaction.() -> T): T = suspendTransaction(db = database) { block() }

@@ -18,8 +18,10 @@ import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.transactions.suspendTransaction
 import org.jetbrains.exposed.v1.json.jsonb
+import kotlin.math.ceil
 import kotlin.time.Clock
 import kotlin.time.Instant
+import kotlin.time.times
 
 object Players : IdTable<String>("players") {
     override val id = varchar("id", 12).uniqueIndex().entityId()
@@ -122,13 +124,28 @@ class PlayerService(val database: Database) {
         }
     }
 
-    suspend fun getPlayersByClanId(clanId: ULong): List<PlayerDTO> = query {
+    suspend fun getPlayersByClanId(clanId: ULong, page: Int = 1, limit: Int = 10): List<PlayerDTO> = query {
+        val safePage = page.coerceAtLeast(1)
+        val offset = ((safePage - 1) * limit).toLong()
         val temp = Players.innerJoin(Users).select(Players.columns)
             .where { (clan eq clanId) and (Users.status eq UserStatus.InClan) }
+            .orderBy(Players.user to SortOrder.ASC, Players.name to SortOrder.ASC)
+            .limit(limit)
+            .offset(offset)
         val players = Player.wrapRows(temp).toList()
         warmUpPlayerRelations(players)
         players.map { it.toDTO() }
     }
+
+    suspend fun getPlayersPageCountByClanId(clanId: ULong, limit: Int = 10): Int = query {
+        val totalCount = Players.innerJoin(Users)
+            .select(Players.id)
+            .where { (clan eq clanId) and (Users.status eq UserStatus.InClan) }
+            .count()
+
+        ceil(totalCount.toDouble() / limit).toInt()
+    }
+
 
     suspend fun getPlayersWithMatching(
         value: String

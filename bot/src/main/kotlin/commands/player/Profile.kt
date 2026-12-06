@@ -102,10 +102,17 @@ class Profile : BasePlayerCommand() {
                         field {
                             name = "${JimbotStorage.emojiMap["bullet"]} **Stats**"
                             value =
-                                "${JimbotStorage.emojiMap["arrowb"]} ${JimbotStorage.emojiMap["fullstar"]} : $warStars, " +
-                                        "${JimbotStorage.emojiMap["xp"]} : $expLevel, " +
-                                        "${JimbotStorage.emojiMap["cocfight"]} : $attackWins, " +
-                                        "${JimbotStorage.emojiMap["cocshield"]} : $defenseWins"
+                                """${JimbotStorage.emojiMap["fullstar"]} : $warStars
+                                   ${JimbotStorage.emojiMap["xp"]} : $expLevel
+                                   ${JimbotStorage.emojiMap["cocfight"]} : $attackWins
+                                   ${JimbotStorage.emojiMap["cocshield"]} : $defenseWins
+                                """.trimIndent()
+                            inline = true
+                        }
+                        field {
+                            name = "${JimbotStorage.emojiMap["bullet"]} **War Weight**"
+                            value = "${JimbotStorage.emojiMap["arrowb"]} ${it.warWeight}"
+                            inline = true
                         }
                         timestamp = Clock.System.now()
                         authorFooter()

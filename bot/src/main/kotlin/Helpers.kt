@@ -8,7 +8,8 @@ import com.jimmy.klash.model.Player
 import dev.kord.common.Color
 import dev.kord.common.entity.Snowflake
 import dev.kord.core.behavior.edit
-import dev.kord.core.behavior.interaction.respondPublic
+import dev.kord.core.behavior.interaction.response.DeferredEphemeralMessageInteractionResponseBehavior
+import dev.kord.core.behavior.interaction.response.respond
 import dev.kord.core.entity.Member
 import dev.kord.core.entity.Message
 import dev.kord.core.event.interaction.GuildChatInputCommandInteractionCreateEvent
@@ -27,6 +28,8 @@ import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import kotlin.io.path.exists
+import kotlin.math.pow
+import kotlin.math.round
 import kotlin.random.Random
 import kotlin.time.Clock
 import kotlin.time.Duration
@@ -41,15 +44,6 @@ fun String.withPrefix(prefix: String) = if (startsWith(prefix)) this else "$pref
 
 inline fun <reified E : Enum<E>> Enum.Companion.valueOfOrNull(name: String): E? =
     enumValues<E>().find { it.name.equals(name, ignoreCase = true) }
-
-fun String.toCapitalCase(): String {
-    val result = split(Regex("[^a-zA-Z0-9]+"))
-        .joinToString(" ") {
-            it.replaceFirstChar { char -> char.uppercase() }
-        }
-
-    return result.ifEmpty { "_" }
-}
 
 @Suppress("D")
 fun parseChocolatePage(clanName: String?, html: String): ChocolateClashResult {
@@ -337,14 +331,15 @@ suspend fun manageClanNicknames(member: Member, p2c: List<Pair<Player, ClanDTO>>
 suspend fun GuildChatInputCommandInteractionCreateEvent.hierarchyUpdate(
     member: Member,
     group: String,
-    promote: Boolean
+    promote: Boolean,
+    response: DeferredEphemeralMessageInteractionResponseBehavior
 ) {
     JimbotStorage.roleGroupMap[group]?.let { group ->
         val roleIds = member.roleIds.toMutableList()
         val currentRole = roleIds.firstOrNull { roleId -> group.roles.any { it.id == roleId.value } }
 
         if (currentRole == null && !promote) {
-            interaction.respondPublic {
+            response.respond {
                 embed {
                     title = "Unable To Demote"
                     description = "${member.mention} Does Not Have A Role From ${group.name} Group"
@@ -361,7 +356,7 @@ suspend fun GuildChatInputCommandInteractionCreateEvent.hierarchyUpdate(
         } ?: (group.roles.size - 1)
 
         if (promote && nextRoleIndex < 0) {
-            interaction.respondPublic {
+            response.respond {
                 embed {
                     title = "Unable To Promote"
                     description = "${member.mention} Is Already At The Highest Rank In ${group.name}"
@@ -373,7 +368,7 @@ suspend fun GuildChatInputCommandInteractionCreateEvent.hierarchyUpdate(
         } else if (!promote && nextRoleIndex > group.roles.size - 1) {
             member.removeRole(currentRole!!)
             manageNickname(member)
-            interaction.respondPublic {
+            response.respond {
                 embed {
                     title = "Demoted Out Of Leadership"
                     description = "${member.mention} Is No Longer In The ${group.name} Group"
@@ -392,7 +387,7 @@ suspend fun GuildChatInputCommandInteractionCreateEvent.hierarchyUpdate(
             member.addRole(Snowflake(nextRole.id))
             manageNickname(member)
 
-            interaction.respondPublic {
+            response.respond {
                 embed {
                     title = "Role ${if (promote) "Promotion" else "Demotion"}"
                     description =
@@ -427,7 +422,7 @@ suspend fun GuildChatInputCommandInteractionCreateEvent.hierarchyUpdate(
         return
     }
 
-    interaction.respondPublic {
+    response.respond {
         embed {
             title = "Programming Error: Group Not Found"
             description =
@@ -454,3 +449,8 @@ infix fun <T : String?> ExpressionWithColumnType<T>.iLike(pattern: String): Op<B
 @JvmName("entityIdILike")
 infix fun <T : EntityID<String>?> ExpressionWithColumnType<T>.iLike(pattern: String): Op<Boolean> =
     InsensitiveLikeOp(this, stringParam(pattern))
+
+fun Float.roundTo(decimals: Int): Float {
+    val factor = 10f.pow(decimals)
+    return round(this * factor) / factor
+}

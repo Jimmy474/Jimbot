@@ -1,6 +1,8 @@
 package com.jimmy.classes
 
-import com.jimmy.toCapitalCase
+import dev.turingcomplete.textcaseconverter.StandardTextCases
+import dev.turingcomplete.textcaseconverter.StandardWordsSplitters
+import dev.turingcomplete.textcaseconverter.toTextCase
 
 enum class PointReason {
     MISSED_WAR_ATTACK,
@@ -22,5 +24,5 @@ enum class PointReason {
     CUSTOM;
 
     val n = name.lowercase()
-    val title = n.toCapitalCase()
+    val title = n.toTextCase(StandardTextCases.PASCAL_SNAKE_CASE, StandardWordsSplitters.UNDERSCORE).replace("_", " ")
 }

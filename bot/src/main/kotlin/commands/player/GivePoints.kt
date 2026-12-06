@@ -17,6 +17,9 @@ import dev.kord.core.behavior.interaction.response.createPublicFollowup
 import dev.kord.core.behavior.interaction.response.respond
 import dev.kord.rest.builder.message.MessageBuilder
 import dev.kord.rest.builder.message.embed
+import dev.turingcomplete.textcaseconverter.StandardTextCases
+import dev.turingcomplete.textcaseconverter.StandardWordsSplitters
+import dev.turingcomplete.textcaseconverter.toTextCase
 import org.koin.java.KoinJavaComponent.inject
 import kotlin.time.Clock
 
@@ -69,12 +72,16 @@ fun MessageBuilder.activityEmbed(summary: PointService.ActivitySummary, player: 
             "${JimbotStorage.emojiMap["greentick"]} Player Active ${JimbotStorage.emojiMap["greentick"]}"
         }
         color = if (summary.isInactive) Color(0xff8503) else Color(0x80cc03)
-        if (summary.isInactive) description = "Player ${player.name} has exceeded the penalty limit of ${summary.penaltyLimit}"
-        summary.points.forEach { [reason, points] ->
-            field { name = "${reason.name} : $points" }
-        }
+        description =
+            if (summary.isInactive) "Player ${player.name} has exceeded the penalty limit of ${summary.penaltyLimit}"
+            else summary.points.entries.joinToString("\n") { [reason, points] ->
+                "`%8.2f` : %s".format(points, reason.name.toTextCase(StandardTextCases.PASCAL_SNAKE_CASE, StandardWordsSplitters.UNDERSCORE).replace("_", " "))
+            }
 
-        field { name = "Total : ${summary.total}" }
+        field {
+            name = "Total"
+            value = "${summary.total}"
+        }
         timestamp = Clock.System.now()
     }
 }

@@ -1,10 +1,9 @@
 package com.jimmy.commands
 
+import generated.ButtonIds
 import generated.GeneratedCommands
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
+import generated.ModalIds
+import kotlin.test.*
 
 class CommandRoutingTest {
 
@@ -20,14 +19,38 @@ class CommandRoutingTest {
     @Test
     fun testGeneratedCommandsButtonMap() {
         val buttonMap = GeneratedCommands.byButtonId
-        assertTrue(buttonMap.containsKey("temp_run"), "Should contain TempRun button handler")
-        assertTrue(buttonMap.containsKey("temp_delete"), "Should contain TempDelete button handler")
+        assertTrue(buttonMap.containsKey(ButtonIds.Temp.RUN), "Should contain TempRun button handler")
+        assertTrue(buttonMap.containsKey(ButtonIds.Temp.DELETE), "Should contain TempDelete button handler")
+    }
+
+    @Test
+    fun buttonIdsResolveToGeneratedValuesAndUnknownIdsRemainUsable() {
+        assertEquals(ButtonIds.Temp.RUN, CommandRouter.resolveButtonId("temp_run"))
+
+        val unknownButtonId = CommandRouter.resolveButtonId("unregistered_button")
+        assertEquals("unregistered_button", unknownButtonId.id)
+        assertNull(GeneratedCommands.byButtonId[unknownButtonId])
     }
 
     @Test
     fun testGeneratedCommandsModalAndReactionMaps() {
         assertNotNull(GeneratedCommands.byModalId, "byModalId map should be initialized")
         assertNotNull(GeneratedCommands.byReactionEmoji, "byReactionEmoji map should be initialized")
+        assertTrue(GeneratedCommands.byModalId.containsKey(ModalIds.ExitConfirmation))
+    }
+
+    @Test
+    fun modalIdsResolveAndExtraDataIsPreserved() {
+        assertEquals(ModalIds.ExitConfirmation, CommandRouter.resolveModalId("exit_confirmation"))
+        assertNull(CommandRouter.resolveModalId("unregistered_modal"))
+        assertEquals(
+            "exit_confirmation" to "player:123",
+            CommandRouter.parseModalId("exit_confirmation[player:123]")
+        )
+        assertEquals(
+            "exit_confirmation" to null,
+            CommandRouter.parseModalId("exit_confirmation")
+        )
     }
 
     @Test
@@ -47,7 +70,7 @@ class CommandRoutingTest {
             "player:profile" to false,
             "player:warweight" to true,
             "player:warweightlist" to false,
-            "recruitment:approve" to true,
+            "recruitment:approve" to false,
         )
 
         val descriptors = expectedVisibility.mapValues { [key, _] ->
@@ -62,8 +85,8 @@ class CommandRoutingTest {
     @Test
     fun databaseModalCommandsRegisterContinuationButtons() {
         val buttonMap = GeneratedCommands.byButtonId
-        assertTrue(buttonMap.containsKey("exit_confirmation_open_modal"))
-        assertTrue(buttonMap.containsKey("clan_modify_open_modal"))
+        assertTrue(buttonMap.containsKey(ButtonIds.ExitConfirmation.OPEN_MODAL))
+        assertTrue(buttonMap.containsKey(ButtonIds.ClanModify.OPEN_MODAL))
     }
 
     @Test
