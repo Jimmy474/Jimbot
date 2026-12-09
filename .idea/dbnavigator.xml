@@ -62,6 +62,9 @@
   <component name="DBNavigator.Project.ExecutionManager">
     <retain-sticky-names value="false" />
   </component>
+  <component name="DBNavigator.Project.FileConnectionMappingManager">
+    <mapping file-url="file://$APPLICATION_CONFIG_DIR$/consoles/db/3509808c-2d1c-430d-b09d-f64369e4f8f6/console.sql" connection-id="3c45193d-6d96-4c4e-896b-0016df69858f" session-id="MAIN" current-schema="jimbotdatabase" />
+  </component>
   <component name="DBNavigator.Project.ObjectQuickFilterManager">
     <last-used-operator value="EQUAL" />
     <filters />
@@ -88,8 +91,8 @@
           <driver-library value="" />
           <driver value="" />
           <url-type value="DATABASE" />
-          <host value="db-de-1.glacierhosting.org" />
-          <port value="4005" />
+          <host value="us39.glacierhosting.org" />
+          <port value="3001" />
           <database value="jimbotdatabase" />
           <tns-folder value="" />
           <tns-profile value="" />

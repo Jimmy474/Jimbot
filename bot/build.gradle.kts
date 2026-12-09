@@ -106,3 +106,10 @@ tasks.named<KotlinCompile>("compileKotlin") {
         freeCompilerArgs.add("-Xcompanion-blocks-and-extensions")
     }
 }
+
+tasks.named<KotlinCompile>("compileTestKotlin") {
+    compilerOptions {
+        freeCompilerArgs.add("-Xreturn-value-checker=full")
+        freeCompilerArgs.add("-Xcompanion-blocks-and-extensions")
+    }
+}

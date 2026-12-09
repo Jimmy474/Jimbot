@@ -98,7 +98,7 @@ class ActivityCheck : BaseClanCommand() {
             embed{
                 title = "Activity Check Results"
                 description = if(distributed.isEmpty()) "No Results to Display" else distributed.groupBy { it.reason }.toList().joinToString("\n"){ [reason, awards] ->
-                    awards.joinToString("\n","$reason\n") { "> %s: %.2f".format(idToName[it.playerId], it.points) }
+                    awards.joinToString("\n","${reason.title}\n") { "> %8.2f : %s".format(it.points, idToName[it.playerId]) }
                 }
             }
         }

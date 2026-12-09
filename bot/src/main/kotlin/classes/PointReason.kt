@@ -24,5 +24,5 @@ enum class PointReason {
     CUSTOM;
 
     val n = name.lowercase()
-    val title = n.toTextCase(StandardTextCases.PASCAL_SNAKE_CASE, StandardWordsSplitters.UNDERSCORE).replace("_", " ")
+    val title = name.toTextCase(StandardTextCases.PASCAL_SNAKE_CASE, StandardWordsSplitters.UNDERSCORE).replace("_", " ")
 }

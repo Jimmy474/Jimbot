@@ -11,6 +11,7 @@ data class ClanTrackedIds(
     val announcementChannel: ULong,
     val staffChannel: ULong,
     val chatChannel: ULong,
+    val leaderboardChannel: ULong,
     val clanCapitalChatChannel: ULong,
     val botSpamChannel: ULong,
     val donationsLogChannel: ULong,

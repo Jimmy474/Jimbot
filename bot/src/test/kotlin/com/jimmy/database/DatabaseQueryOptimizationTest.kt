@@ -210,7 +210,7 @@ class DatabaseQueryOptimizationTest {
         abbreviation = "TEST"
         tag = "#CLAN"
         this.leader = leader
-        trackedIds = ClanTrackedIds(1UL, 2UL, 3UL, 4UL, 5UL, 6UL, 7UL, 8UL, 9UL, 10UL, 11UL, 12UL, 13UL, 14UL, 15UL, 16UL, 17UL, 18UL)
+        trackedIds = ClanTrackedIds(1UL, 2UL, 3UL, 4UL, 5UL, 6UL, 7UL, 8UL, 9UL, 10UL, 11UL, 12UL, 13UL, 14UL, 15UL, 16UL, 17UL, 18UL, 19UL)
     }
 
     private fun newDatabase(): Pair<Database, QueryCounter> {

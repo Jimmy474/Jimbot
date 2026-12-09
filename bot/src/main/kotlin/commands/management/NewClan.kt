@@ -104,28 +104,32 @@ class NewClan : BaseManagementCommand() {
                     basicSetup(creationReason, category.id, clan.name, "Announcements For", guild.id)
                     viewOnly(mainRole.id)
                     viewOnly(roleAliasMap["co"]!!.sf)
-                    fullAccess(roleAliasMap["lead"]!!.sf)
                 }
                 val staffChannel =
                     channels.firstOrNull { it.name == "\uD83D\uDD74-$clanAbbr-staff" }?.asChannelOf<TextChannel>()
                         ?: guild.createTextChannel("\uD83D\uDD74-$clanAbbr-staff") {
                             basicSetup(creationReason, category.id, clan.name, "Staff Channel For", guild.id)
                             fullAccess(staffRole.id)
-                            fullAccess(roleAliasMap["lead"]!!.sf)
                         }
                 val chatChannel =
                     channels.firstOrNull { it.name == "\uD83D\uDCAC-$clanAbbr-chat" }?.asChannelOf<TextChannel>()
                         ?: guild.createTextChannel("\uD83D\uDCAC-$clanAbbr-chat") {
                             basicSetup(creationReason, category.id, clan.name, "Chat Channel For", guild.id)
                             fullAccess(mainRole.id)
-                            fullAccess(roleAliasMap["lead"]!!.sf)
+                        }
+                val leaderboardChannel =
+                    channels.firstOrNull { it.name == "🗿-$clanAbbr-leaderboard" }?.asChannelOf<TextChannel>()
+                        ?: guild.createTextChannel("🗿-$clanAbbr-leaderboard") {
+                            basicSetup(creationReason, category.id, clan.name, "Leaderboard Channel For", guild.id)
+                            fullAccess(roleAliasMap["co"]!!.sf)
+                            fullAccess(staffRole.id)
+                            viewOnly(mainRole.id)
                         }
                 val clanCapitalChatChannel =
                     channels.firstOrNull { it.name == "⛰-$clanAbbr-clan-capital-chat" }?.asChannelOf<TextChannel>()
                         ?: guild.createTextChannel("⛰-$clanAbbr-clan-capital-chat") {
                             basicSetup(creationReason, category.id, clan.name, "Capital Chat Channel For", guild.id)
                             fullAccess(mainRole.id)
-                            fullAccess(roleAliasMap["carl"]!!.sf)
                         }
                 val botSpamChannel =
                     channels.firstOrNull { it.name == "\uD83E\uDD16-$clanAbbr-bot-spam" }?.asChannelOf<TextChannel>()
@@ -242,6 +246,7 @@ class NewClan : BaseManagementCommand() {
                         announcementChannel = announcementChannel.id.value,
                         staffChannel = staffChannel.id.value,
                         chatChannel = chatChannel.id.value,
+                        leaderboardChannel = leaderboardChannel.id.value,
                         clanCapitalChatChannel = clanCapitalChatChannel.id.value,
                         botSpamChannel = botSpamChannel.id.value,
                         donationsLogChannel = donationsLogChannel.id.value,
