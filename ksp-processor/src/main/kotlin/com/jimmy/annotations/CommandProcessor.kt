@@ -356,14 +356,7 @@ class CommandProcessor(
         return emptyList()
     }
 
-    private fun KSClassDeclaration.findAnnotation(name: String): KSAnnotation? {
-        return annotations.firstOrNull {
-            it.shortName.asString() == name ||
-                    it.annotationType.resolve().declaration.qualifiedName?.asString()?.endsWith(name) == true
-        }
-    }
-
-    private fun KSFunctionDeclaration.findAnnotation(name: String): KSAnnotation? {
+    private fun KSAnnotated.findAnnotation(name: String): KSAnnotation? {
         return annotations.firstOrNull {
             it.shortName.asString() == name ||
                     it.annotationType.resolve().declaration.qualifiedName?.asString()?.endsWith(name) == true
@@ -530,11 +523,11 @@ class CommandProcessor(
                 writer.appendLine("    data object $objectName : ButtonIds {")
                 writer.appendLine("        override val id: String = \"$groupId\"")
                 writer.appendLine("        override val title: String = \"${groupId.toCapitalCase()}\"")
+                val usedFieldNames = mutableSetOf<String>()
 
                 fns.forEach { fn ->
                     val annotation = fn.findAnnotation(ButtonHandler::class.simpleName!!) ?: return@forEach
                     val buttonIds = annotation.getStringListArgument("buttonIds")
-                    val usedFieldNames = mutableSetOf<String>()
 
                     for (id in buttonIds) {
                         val fieldId = id.split(":").first()
@@ -542,7 +535,7 @@ class CommandProcessor(
                         val fieldName = fieldId.toConstantName()
 
                         if (!usedFieldNames.add(fieldName)) {
-                            logger.error("Duplicate modal field constant: $fieldName in $id", fn)
+                            logger.error("Duplicate button field constant: $fieldName in $id", fn)
                             continue
                         }
 

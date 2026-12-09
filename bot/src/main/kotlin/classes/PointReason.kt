@@ -19,7 +19,7 @@ enum class PointReason {
     CLAN_RUSH,
     ARMY_LEVEL,
     MULTIPLAYER,
-    LEGENDS,
+    TROPHIES,
     EXP,
     CUSTOM;
 

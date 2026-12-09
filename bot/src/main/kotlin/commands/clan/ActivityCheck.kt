@@ -60,7 +60,7 @@ class ActivityCheck : BaseClanCommand() {
         val donationDivisor = amount(PointReason.DONATIONS).coerceAtLeast(1f)
         val receivedDivisor = amount(PointReason.DONATIONS_RECEIVED).coerceAtLeast(1f)
         val cgDivisor = amount(PointReason.CLAN_GAMES).coerceAtLeast(1f)
-        val legendDivisor = amount(PointReason.LEGENDS).coerceAtLeast(1f)
+        val legendDivisor = amount(PointReason.TROPHIES).coerceAtLeast(1f)
         val armyMultiplier = amount(PointReason.ARMY_LEVEL).coerceAtLeast(1f)
         val expMultiplier = amount(PointReason.EXP).coerceAtLeast(1f)
         for ((val id, val trackedData) in clan.players) {
@@ -90,7 +90,7 @@ class ActivityCheck : BaseClanCommand() {
             val trp = legendStatistics?.currentSeason?.trophies?.toLong()?.let{
                 if(leagueTier.id == 105000036) 5000 - it else it
             } ?: 0L
-            updateTrackedData(id, trackedData, "legends", trp, 1f / legendDivisor, PointReason.LEGENDS, true)?.let{distributed += it}
+            updateTrackedData(id, trackedData, "legends", trp, 1f / legendDivisor, PointReason.TROPHIES, true)?.let{distributed += it}
         }
 
         val resp = response.respond {

@@ -1,3 +1,5 @@
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
+
 plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.ksp)
@@ -19,6 +21,12 @@ dependencies {
 
 kotlin {
     jvmToolchain(25)
+}
+
+tasks.named<KotlinCompile>("compileKotlin") {
+    compilerOptions {
+        freeCompilerArgs.add("-Xcompanion-blocks-and-extensions")
+    }
 }
 
 java {

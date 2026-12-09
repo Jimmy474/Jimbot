@@ -103,5 +103,6 @@ flyway {
 tasks.named<KotlinCompile>("compileKotlin") {
     compilerOptions {
         freeCompilerArgs.add("-Xreturn-value-checker=full")
+        freeCompilerArgs.add("-Xcompanion-blocks-and-extensions")
     }
 }

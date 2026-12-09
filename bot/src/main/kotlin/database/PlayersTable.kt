@@ -21,7 +21,6 @@ import org.jetbrains.exposed.v1.json.jsonb
 import kotlin.math.ceil
 import kotlin.time.Clock
 import kotlin.time.Instant
-import kotlin.time.times
 
 object Players : IdTable<String>("players") {
     override val id = varchar("id", 12).uniqueIndex().entityId()

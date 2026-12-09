@@ -79,7 +79,7 @@ data class ValidationResult(
     val reason: String? = null,
     val module: CommandModule? = null,
 ) {
-    companion object {
+    companion {
         fun ok(module: CommandModule) = ValidationResult(true, module = module)
         fun deny(reason: String) = ValidationResult(false, reason)
     }
