@@ -8,6 +8,7 @@ import com.jimmy.classes.Argument
 import com.jimmy.classes.ArgumentType
 import com.jimmy.classes.JimbotException
 import com.jimmy.classes.PointReason
+import com.jimmy.commands.ButtonContext
 import com.jimmy.commands.SlashCommandContext
 import com.jimmy.commands.player.activitySummary
 import com.jimmy.database.*
@@ -22,7 +23,6 @@ import dev.kord.core.behavior.channel.GuildMessageChannelBehavior
 import dev.kord.core.behavior.channel.createMessage
 import dev.kord.core.behavior.edit
 import dev.kord.core.behavior.interaction.response.respond
-import dev.kord.core.event.interaction.ButtonInteractionCreateEvent
 import dev.kord.rest.builder.component.actionRow
 import dev.kord.rest.builder.message.embed
 import generated.ButtonIds
@@ -34,7 +34,7 @@ import org.koin.java.KoinJavaComponent.inject
 class ActivityCheck : BaseClanCommand() {
     override val description = "Checks player activity and awards penalty and reward points"
     override val arguments = listOf(Argument(ArgumentType.Clan,false))
-    val userInput = mutableMapOf<String, CompletableDeferred<Boolean>>()
+    val userInput = mutableMapOf<String, CompletableDeferred<Boolean?>>()
 
     override suspend fun execute(context: SlashCommandContext) {
         val response = context.deferredPublic ?: return
@@ -170,6 +170,14 @@ class ActivityCheck : BaseClanCommand() {
                     label = ButtonIds.ActivityCheck.LOSE.title
                     emoji = DiscordPartialEmoji(name = ButtonIds.ActivityCheck.LOSE.emoji)
                 }
+                interactionButton(ButtonStyle.Secondary, ButtonIds.ActivityCheck.MISMATCH.id){
+                    label = ButtonIds.ActivityCheck.MISMATCH.title
+                    emoji = DiscordPartialEmoji(name = ButtonIds.ActivityCheck.MISMATCH.emoji)
+                }
+                interactionButton(ButtonStyle.Danger, ButtonIds.ActivityCheck.BLACKLISTED.id){
+                    label = ButtonIds.ActivityCheck.BLACKLISTED.title
+                    emoji = DiscordPartialEmoji(name = ButtonIds.ActivityCheck.BLACKLISTED.emoji)
+                }
             }
         }
 
@@ -187,7 +195,7 @@ class ActivityCheck : BaseClanCommand() {
             val size = attacks?.size ?: 0
             add(PointReason.MISSED_WAR_ATTACK, ((war.attacksPerMember ?: 1) - size).coerceAtLeast(0) * amount(PointReason.MISSED_WAR_ATTACK))
             add(PointReason.WAR_ATTACK, size * amount(PointReason.WAR_ATTACK))
-            if (loseWar && bestOpponentAttack?.stars == 3) add(PointReason.LOSE_WAR_3_STAR, amount(PointReason.LOSE_WAR_3_STAR))
+            if (loseWar == true && bestOpponentAttack?.stars == 3) add(PointReason.LOSE_WAR_3_STAR, amount(PointReason.LOSE_WAR_3_STAR))
 
             val mirror = members.find { it.mapPosition == mapPosition }?.tag
             if (mirror != null && !attacks.isNullOrEmpty() && attacks.none { it.defenderTag.equals(mirror, true) }){
@@ -201,28 +209,23 @@ class ActivityCheck : BaseClanCommand() {
         return awards
     }
 
-    @ButtonHandler("activity_check","win:✅")
-    suspend fun ButtonInteractionCreateEvent.onWinWar(){
-        val split = interaction.message.content.split(":")
+    @ButtonHandler("activity_check","win:✅","lose:❌","mismatch:🎲","blacklisted:☠️")
+    suspend fun ButtonContext.onWinWar(){
+        val split = event.interaction.message.content.split(":")
         val name = split.getOrNull(0)?.trim() ?: return
         val clanId = split.getOrNull(1)?.trim() ?: return
-        interaction.deferPublicMessageUpdate()
-        userInput[clanId]?.complete(true)
-        interaction.message.edit {
-            content = "$name : $clanId War Was Win"
-            components = mutableListOf()
-        }
-    }
-
-    @ButtonHandler("activity_check","lose:❌")
-    suspend fun ButtonInteractionCreateEvent.onLoseWar(){
-        val split = interaction.message.content.split(":")
-        val name = split.getOrNull(0)?.trim() ?: return
-        val clanId = split.getOrNull(1)?.trim() ?: return
-        interaction.deferPublicMessageUpdate()
-        userInput[clanId]?.complete(false)
-        interaction.message.edit {
-            content = "$name : $clanId War Was Lose"
+        event.interaction.deferPublicMessageUpdate()
+        userInput[clanId]?.complete(when(buttonId){
+            ButtonIds.ActivityCheck.WIN -> true
+            ButtonIds.ActivityCheck.LOSE -> false
+            else -> null
+        })
+        event.interaction.message.edit {
+            content = "$name : $clanId War Was ${when(buttonId){
+                ButtonIds.ActivityCheck.WIN -> "Win"
+                ButtonIds.ActivityCheck.LOSE -> "Lose"
+                else -> "Not FWA"
+            }}"
             components = mutableListOf()
         }
     }
