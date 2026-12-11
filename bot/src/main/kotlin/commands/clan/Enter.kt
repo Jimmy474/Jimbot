@@ -143,8 +143,7 @@ suspend fun getPlayerToClanList(userId: ULong, activeOnly: Boolean): List<Pair<P
     val dbUser = us.getUserById(userId) ?: return emptyList()
     val activePlayers = if (activeOnly) dbUser.players.filter { it.clanId != null } else dbUser.players
     val players = activePlayers.map { cApi.getPlayer(it.id) }
-    val pClans = activePlayers.mapNotNull{ it.clanId }
-    return players.map { p ->
-        p to JimbotStorage.clansList.first { it.id in pClans }
+    return players.mapNotNull { p ->
+        JimbotStorage.clansList.firstOrNull { it.tag.equals(p.clan?.tag, ignoreCase = true) }?.let { p to it }
     }
 }
