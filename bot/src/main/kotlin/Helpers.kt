@@ -245,7 +245,7 @@ suspend fun manageNickname(member: Member) {
 
     val highestRole = relevantRoles.firstOrNull()
     if (highestRole == null || JimbotStorage.roleGroupMap["Clan"]!!.isRoleInGroup(highestRole.first)) {
-        getPlayerToClanList(member.id.value).takeIf { it.isNotEmpty() }?.let{
+        getPlayerToClanList(member.id.value, true).takeIf { it.isNotEmpty() }?.let{
             manageClanNicknames(member, it)
         }
     } else {

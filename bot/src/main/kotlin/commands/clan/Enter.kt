@@ -68,7 +68,7 @@ class Enter : BaseClanCommand() {
                 return
             }
 
-            val p2c = getPlayerToClanList(member.id.value)
+            val p2c = getPlayerToClanList(member.id.value, false)
 
             if (p2c.isEmpty()) {
                 response.sendError("${JimbotStorage.emojiMap["bullet"]} No Linked Account Of Player Is In Any Family Clan.")
@@ -136,12 +136,12 @@ class Enter : BaseClanCommand() {
     }
 }
 
-suspend fun getPlayerToClanList(userId: ULong): List<Pair<Player, ClanDTO>> {
+suspend fun getPlayerToClanList(userId: ULong, activeOnly: Boolean): List<Pair<Player, ClanDTO>> {
     val us by inject<UserService>(UserService::class.java)
     val cApi by inject<KlashAPI>(KlashAPI::class.java)
 
     val dbUser = us.getUserById(userId) ?: return emptyList()
-    val activePlayers = dbUser.players.filter { it.clanId != null }
+    val activePlayers = if (activeOnly) dbUser.players.filter { it.clanId != null } else dbUser.players
     val players = activePlayers.map { cApi.getPlayer(it.id) }
     val pClans = activePlayers.mapNotNull{ it.clanId }
     return players.map { p ->
