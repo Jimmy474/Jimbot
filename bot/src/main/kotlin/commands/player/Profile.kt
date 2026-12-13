@@ -60,25 +60,24 @@ class Profile : BasePlayerCommand() {
                         inline = true
                         name = "${JimbotStorage.emojiMap["bullet"]} **Joined Server**"
                         value =
-                            JimbotStorage.emojiMap["arrowb"].toString() + (member.memberData.joinedAt?.epochSeconds?.let { "<t:$it:f>" }
-                                ?: "Unknown")
+                            "${JimbotStorage.emojiMap["arrowb"]}${member.memberData.joinedAt?.epochSeconds?.let { "<t:$it:f>" } ?: "Unknown"}"
                     }
                     field {
                         inline = true
                         name = "${JimbotStorage.emojiMap["bullet"]} **Joined Discord**"
-                        value =
-                            "${JimbotStorage.emojiMap["arrowb"]} <t:${getAccountCreationTimestamp(member.id)}:f>"
+                        value = "${JimbotStorage.emojiMap["arrowb"]} <t:${getAccountCreationTimestamp(member.id)}:f>"
                     }
                     timestamp = Clock.System.now()
                     authorFooter()
                 }
             }
             dbUser.players.forEachIndexed { i, it ->
-                (val tag, val name1 = name, val clan, val role, val expLevel, val townHallLevel, val warStars, val leagueTier, val attackWins, val defenseWins) = cApi.getPlayer(it.id)
+                (val tag, val name1 = name, val clan, val role, val expLevel, val townHallLevel, val warStars, val leagueTier, val attackWins, val defenseWins) = cApi.getPlayer(
+                    it.id
+                )
                 resp.createPublicFollowup {
                     embed {
-                        title =
-                            "**${i + 1}.** ${JimbotStorage.emojiMap["th$townHallLevel"]} $name1 ~ $tag"
+                        title = "**${i + 1}.** ${JimbotStorage.emojiMap["th$townHallLevel"]} $name1 ~ $tag"
                         url = getCocPlayerLink(tag)
                         color = Color(0x470422)
                         thumbnail { url = leagueTier.iconUrls.large }
@@ -90,19 +89,17 @@ class Profile : BasePlayerCommand() {
                         field {
                             inline = true
                             name = "${JimbotStorage.emojiMap["bullet"]} **Role**"
-                            value =
-                                JimbotStorage.emojiMap["arrowb"].toString() + (role?.name ?: "Not In Clan")
+                            value = "${JimbotStorage.emojiMap["arrowb"]}${role?.name ?: "Not In Clan"}"
                         }
                         field {
                             inline = true
                             name = "${JimbotStorage.emojiMap["bullet"]} **CC**"
-                            value =
-                                "${JimbotStorage.emojiMap["arrowb"]} ${getChocolateTagWithLink(tag, "Link")}"
+                            value = "${JimbotStorage.emojiMap["arrowb"]} ${getChocolateTagWithLink(tag, "Link")}"
                         }
                         field {
                             name = "${JimbotStorage.emojiMap["bullet"]} **Stats**"
-                            value =
-                                """${JimbotStorage.emojiMap["fullstar"]} : $warStars
+                            value = """
+                                   ${JimbotStorage.emojiMap["fullstar"]} : $warStars
                                    ${JimbotStorage.emojiMap["xp"]} : $expLevel
                                    ${JimbotStorage.emojiMap["cocfight"]} : $attackWins
                                    ${JimbotStorage.emojiMap["cocshield"]} : $defenseWins

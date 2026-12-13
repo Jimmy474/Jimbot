@@ -221,10 +221,10 @@ internal fun warmUpPlayerRelations(
     if (players.isEmpty()) return
 
     val userIds = players.map { it.readValues[Players.user] }.toSet() - knownUserIds
-    if (userIds.isNotEmpty()) User.find { Users.id inList userIds.toList() }.forEach { }
+    if (userIds.isNotEmpty()) User.find { Users.id inList userIds.toList() }.forEach { _ -> }
 
     val clanIds = players.mapNotNull { it.readValues[clan] }.toSet() - knownClanIds
-    if (clanIds.isNotEmpty()) Clan.find { Clans.id inList clanIds.toList() }.forEach { }
+    if (clanIds.isNotEmpty()) Clan.find { Clans.id inList clanIds.toList() }.forEach { _ -> }
 
     Point.warmUpReferences(players.map { it.id }, Points.player)
 }

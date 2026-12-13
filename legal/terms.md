@@ -5,7 +5,8 @@ permalink: /legal/terms/
 
 # Terms of Service
 
-**Effective Date:** December 8, 2026  
+**Effective Date:** December 8, 2026
+
 **Last Updated:** December 8, 2026
 
 ## 1. Introduction

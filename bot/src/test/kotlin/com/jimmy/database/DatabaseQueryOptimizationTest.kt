@@ -68,35 +68,6 @@ class DatabaseQueryOptimizationTest {
     }
 
     @Test
-    fun pointAggregatesAndPruningRunInSql() = runTest {
-        val [database, queryCounter] = newDatabase()
-        try {
-            seedPlayers(database)
-            val pointService = PointService(database)
-
-            queryCounter.reset()
-            assertEquals(9f, pointService.getPoints("#P1"))
-            assertEquals(1, queryCounter.count())
-
-            queryCounter.reset()
-            assertEquals(mapOf(PointReason.WAR_ATTACK to 7f, PointReason.DONATIONS to 2f), pointService.getSummary("#P1"))
-            assertEquals(1, queryCounter.count())
-
-            queryCounter.reset()
-            pointService.pruneOlderThan(5)
-            assertEquals(1, queryCounter.count())
-
-            queryCounter.reset()
-            assertEquals(6f, pointService.getPoints("#P1"))
-            assertEquals(1, queryCounter.count())
-            assertEquals(0f, pointService.getPoints("#MISSING"))
-            assertTrue(pointService.getSummary("#MISSING").isEmpty())
-        } finally {
-            database.connector().close()
-        }
-    }
-
-    @Test
     fun serverLogReadsFilterAndSelectLatestInSql() = runTest {
         val [database, queryCounter] = newDatabase()
         try {

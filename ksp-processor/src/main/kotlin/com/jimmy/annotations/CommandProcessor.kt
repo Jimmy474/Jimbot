@@ -147,7 +147,7 @@ class CommandProcessor(
                 val deferAnnotation = clazz.findAnnotation(AutoDefer::class.simpleName!!)
                 if (deferAnnotation != null) {
                     autoDeferArg = true
-                    autoDeferEphemeralArg = deferAnnotation.getArgumentValue<Boolean>("ephemeral") ?: true
+                    autoDeferEphemeralArg = deferAnnotation.getArgumentValue<Boolean>("ephemeral") ?: false
                 }
 
                 val cooldownAnnotation = clazz.findAnnotation(Cooldown::class.simpleName!!)

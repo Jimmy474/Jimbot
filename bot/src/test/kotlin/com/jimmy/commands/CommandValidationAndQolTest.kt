@@ -64,7 +64,7 @@ class CommandValidationAndQolTest {
 
         val result = CommandValidator.validateArguments(command, mockEvent)
         assertFalse(result.allowed, "Validation should fail for invalid hex color format")
-        assertEquals(result.reason?.contains("Invalid hex color format"), true)
+        assertEquals(true, result.reason?.contains("Invalid hex color format"))
     }
 
     @Test

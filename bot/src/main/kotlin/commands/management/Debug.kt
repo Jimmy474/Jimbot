@@ -30,7 +30,7 @@ class Debug : BaseManagementCommand() {
         val def = context.deferredPublic ?: return
         val kord: Kord = context.event.kord
 
-        (val dispatchToIoDuration, val connectionAcquireDuration, val queryExecDuration, val commitAndCloseDuration, val totalDuration, val activeConnections, val idleConnections, val threadsAwaitingConnection) = measureDetailedDbLatency(DatabaseFactory.dataSource)
+        (val dispatchToIoDuration, val postQueryDuration, val connectionAcquireDuration, val queryExecDuration, val commitAndCloseDuration, val totalDuration, val activeConnections, val idleConnections, val threadsAwaitingConnection) = measureDetailedDbLatency(DatabaseFactory.dataSource)
 
         val gatewayPing = kord.gateway.averagePing?.toDouble(DurationUnit.MILLISECONDS)?.let { "%.2f ms".format(it) } ?: "N/A"
 
@@ -61,6 +61,7 @@ class Debug : BaseManagementCommand() {
                     **Active Connections:** $activeConnections
                     **Idle Connections:** $idleConnections
                     **Threads Awaiting Connection:** $threadsAwaitingConnection
+					**Post Query Duration:** ${postQueryDuration.formatMs()}
                     """.trimIndent()
                 }
                 field("Discord Latency", inline = true) {
@@ -120,7 +121,8 @@ class Debug : BaseManagementCommand() {
             totalDuration = totalDuration,
             activeConnections = poolStats.activeConnections,
             idleConnections = poolStats.idleConnections,
-            threadsAwaitingConnection = poolStats.threadsAwaitingConnection
+            threadsAwaitingConnection = poolStats.threadsAwaitingConnection,
+			postQueryDuration = postQueryDuration
         )
     }
 
@@ -134,5 +136,6 @@ data class DetailedDbDiagnostics(
     val totalDuration: Duration,
     val activeConnections: Int,
     val idleConnections: Int,
-    val threadsAwaitingConnection: Int
+    val threadsAwaitingConnection: Int,
+	val postQueryDuration: Duration
 )

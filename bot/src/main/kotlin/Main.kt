@@ -33,6 +33,7 @@ import org.koin.dsl.module
 import org.koin.java.KoinJavaComponent.inject
 import org.slf4j.LoggerFactory
 
+@Suppress("UnnecessaryOptInAnnotation")
 @OptIn(ExperimentalDatabaseMigrationApi::class)
 fun main() = runBlocking {
     val dotenv = dotenv()
@@ -54,9 +55,10 @@ fun main() = runBlocking {
 //            Events,
 //            Clans,
 //            Points,
+//            PointAggregates,
 //            ServerLogs,
 //            scriptDirectory = "bot/src/main/resources/db/migration",
-//            scriptName = "V7__"
+//            scriptName = "V8__"
 //        )
 //    }
 

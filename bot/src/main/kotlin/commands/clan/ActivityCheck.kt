@@ -13,10 +13,7 @@ import com.jimmy.commands.SlashCommandContext
 import com.jimmy.commands.player.activitySummary
 import com.jimmy.database.*
 import com.jimmy.klash.api.KlashAPI
-import com.jimmy.klash.model.ClanCapitalRaidSeason
-import com.jimmy.klash.model.ClanWarResponse
-import com.jimmy.klash.model.ClanWarState
-import com.jimmy.klash.model.Village
+import com.jimmy.klash.model.*
 import dev.kord.common.entity.ButtonStyle
 import dev.kord.common.entity.DiscordPartialEmoji
 import dev.kord.core.behavior.channel.GuildMessageChannelBehavior
@@ -52,7 +49,7 @@ class ActivityCheck : BaseClanCommand() {
             distributed.addAll(checkWarActivity(context.event.interaction.channel, clan, current))
         }
 
-        api.getClanCapitalRaidSeasons(clanTag).items.filter{ it.endTime.isAfter(clan.lastRaidSeasonUpdate) }.sortedByDescending{ it.endTime }.forEach{
+        api.getClanCapitalRaidSeasons(clanTag).items.filter{ it.endTime.isAfter(clan.lastRaidSeasonUpdate) && it.state == ClanCapitalRaidSeasonState.Ended }.sortedByDescending{ it.endTime }.forEach{
             distributed.addAll(checkRaidActivity(tracked, it))
             val _ = clans.updateLastRaidSeasonUpdate(clan.id, it.endTime)
         }

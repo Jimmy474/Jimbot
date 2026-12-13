@@ -6,6 +6,7 @@ permalink: /legal/privacy/
 # Privacy Policy
 
 **Effective Date:** December 8, 2026  
+
 **Last Updated:** December 8, 2026
 
 ## 1. Introduction

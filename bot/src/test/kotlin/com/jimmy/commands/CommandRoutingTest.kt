@@ -43,14 +43,8 @@ class CommandRoutingTest {
     fun modalIdsResolveAndExtraDataIsPreserved() {
         assertEquals(ModalIds.ExitConfirmation, CommandRouter.resolveModalId("exit_confirmation"))
         assertNull(CommandRouter.resolveModalId("unregistered_modal"))
-        assertEquals(
-            "exit_confirmation" to "player:123",
-            CommandRouter.parseModalId("exit_confirmation[player:123]")
-        )
-        assertEquals(
-            "exit_confirmation" to null,
-            CommandRouter.parseModalId("exit_confirmation")
-        )
+        assertEquals("exit_confirmation" to "player:123", CommandRouter.parseModalId("exit_confirmation[player:123]"))
+        assertEquals("exit_confirmation" to null, CommandRouter.parseModalId("exit_confirmation"))
     }
 
     @Test

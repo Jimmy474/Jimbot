@@ -17,14 +17,15 @@ import dev.turingcomplete.textcaseconverter.StandardWordsSplitters
 import dev.turingcomplete.textcaseconverter.toTextCase
 import generated.ButtonIds
 import generated.ModalIds
+import kotlin.time.Clock
 import kotlin.time.Instant
 
-class Paging <T, K: PagingFilter>(
+class Paging<T, K : PagingFilter>(
     val filter: K,
     val getTitle: suspend (K) -> String,
     val getPageCount: suspend (K) -> Int,
     val getPage: suspend (Int, K) -> List<T>,
-    val pageConfig: PageConfig<T>
+    val pageConfig: PageConfig<T>,
 ) {
     var currentPage: Int = 0
         private set
@@ -32,7 +33,7 @@ class Paging <T, K: PagingFilter>(
     var maxPagesCount: Int = 0
         private set
 
-    suspend fun fromEmbed(embed: Embed){
+    suspend fun fromEmbed(embed: Embed) {
         embed.fields.forEach {
             if (it.name == "Page") currentPage = it.value.split("/")[0].toInt() - 1
         }
@@ -40,21 +41,21 @@ class Paging <T, K: PagingFilter>(
         maxPagesCount = getPageCount(filter)
     }
 
-    suspend fun fromMap(map: Map<String, String?>){
+    suspend fun fromMap(map: Map<String, String?>) {
         filter.fromFilterValues(map)
         maxPagesCount = getPageCount(filter)
     }
 
-    fun resetPage(){
+    fun resetPage() {
         currentPage = 0
     }
 
-    fun nextPage(){
-        if(hasNext()) currentPage++
+    fun nextPage() {
+        if (hasNext()) currentPage++
     }
 
-    fun previousPage(){
-        if(hasPrevious()) currentPage--
+    fun previousPage() {
+        if (hasPrevious()) currentPage--
     }
 
     fun jump(page: Int) {
@@ -67,28 +68,28 @@ class Paging <T, K: PagingFilter>(
     }
 
     fun hasNext() = currentPage < maxPagesCount - 1
+
     fun hasPrevious() = currentPage > 0
 
     context(bc: ButtonContext)
-    suspend fun buttonHandler(){
-        with(bc.event){
+    suspend fun buttonHandler() {
+        with(bc.event) {
             interaction.deferPublicMessageUpdate()
             showPage(interaction.message) {
-                if (bc.buttonId == pageConfig.previousId) previousPage()
-                else if (bc.buttonId == pageConfig.nextId) nextPage()
+                if (bc.buttonId == pageConfig.previousId) previousPage() else if (bc.buttonId == pageConfig.nextId) nextPage()
             }
         }
     }
 
     context(bc: ButtonContext)
-    suspend fun onJumpHandler(){
-        with(bc.event){
+    suspend fun onJumpHandler() {
+        with(bc.event) {
             val embed = interaction.message.embeds.firstOrNull() ?: return
             fromEmbed(embed)
-            interaction.modal(pageConfig.jumpModalId.title,pageConfig.jumpModalId.id){
-                label("Page"){
+            interaction.modal(pageConfig.jumpModalId.title, pageConfig.jumpModalId.id) {
+                label("Page") {
                     description = "Page to jump to, Max Page : $maxPagesCount"
-                    textInput(TextInputStyle.Short,"page"){
+                    textInput(TextInputStyle.Short, "page") {
                         required = true
                         allowedLength = 1..maxPagesCount.toString().length
                     }
@@ -98,17 +99,17 @@ class Paging <T, K: PagingFilter>(
     }
 
     context(m: ModalSubmitInteractionCreateEvent)
-    suspend fun onJumpModalSubmit(){
+    suspend fun onJumpModalSubmit() {
         val page = m.interaction.textInputs["page"]?.value?.toInt() ?: throw JimbotException.MissingArgument()
         m.interaction.deferPublicMessageUpdate()
-        m.interaction.message?.let{ msg ->
+        m.interaction.message?.let { msg ->
             showPage(msg) {
                 it.jump(page - 1)
             }
         }
     }
 
-    suspend fun showPage(message: Message, pageModification: (Paging<T, K>) -> Unit = {}){
+    suspend fun showPage(message: Message, pageModification: (Paging<T, K>) -> Unit = {}) {
         val embed = message.embeds.firstOrNull() ?: return
         fromEmbed(embed)
         pageModification(this)
@@ -120,7 +121,7 @@ class Paging <T, K: PagingFilter>(
     context(mb: MessageBuilder)
     suspend fun render() {
         mb.components?.clear()
-        if(maxPagesCount == 0){
+        if (maxPagesCount == 0) {
             mb.content = "The Applied Filters Yielded No Results\n${filter.toFilterValues().entries.joinToString("\n") { "${it.key}: ${it.value}" }}"
             return
         }
@@ -131,23 +132,26 @@ class Paging <T, K: PagingFilter>(
                 inline = true
             }
             filter.toFilterValues().forEach { [key, any] ->
-                any?.takeIf { it.isNotBlank() }?.let{
-                    field {
-                        name = key.toTextCase(StandardTextCases.PASCAL_SNAKE_CASE, StandardWordsSplitters.STRICT_UPPER_CASE).replace("_", " ")
-                        value = any
-                        inline = true
+                any?.takeIf { it.isNotBlank() }
+                    ?.let {
+                        field {
+                            name = key.toTextCase(StandardTextCases.PASCAL_SNAKE_CASE, StandardWordsSplitters.STRICT_UPPER_CASE).replace("_", " ")
+                            value = any
+                            inline = true
+                        }
                     }
-                }
             }
         }
         var i = (currentPage * filter.pageSize) + 1
         mb.embed {
             this.title = getTitle(filter)
-            description = if(currentPage in 0..<maxPagesCount) {
-                getPage(currentPage, filter).joinToString(pageConfig.separator, pageConfig.prefix, pageConfig.suffix){
-                    pageConfig.transform(i++, it)
-                }
-            } else "Given Page ${currentPage+1} is Out Of Bounds, Valid Page is in Range `1` to `$maxPagesCount`"
+            description =
+                if (currentPage in 0..<maxPagesCount) {
+                    getPage(currentPage, filter).joinToString(pageConfig.separator, pageConfig.prefix, pageConfig.suffix) {
+                        pageConfig.transform(i++, it)
+                    }
+                } else "Given Page ${currentPage+1} is Out Of Bounds, Valid Page is in Range `1` to `$maxPagesCount`"
+            timestamp = Clock.System.now()
         }
         mb.actionRow {
             interactionButton(ButtonStyle.Secondary, pageConfig.previousId.id) {
@@ -170,10 +174,9 @@ class Paging <T, K: PagingFilter>(
             }
         }
     }
-
 }
 
-data class PageConfig <T> (
+data class PageConfig<T>(
     val previousId: ButtonIds.ButtonId,
     val refreshId: ButtonIds.ButtonId,
     val jumpId: ButtonIds.ButtonId,
@@ -182,13 +185,13 @@ data class PageConfig <T> (
     val separator: String = "\n",
     val prefix: String = "",
     val suffix: String = "",
-    val transform: (Int,T) -> String
+    val transform: (Int, T) -> String,
 )
 
 abstract class PagingFilter(
     var pageSize: Int = 10,
     var before: Instant? = null,
-    var after: Instant? = null
+    var after: Instant? = null,
 ) {
 
     init {
