@@ -55,7 +55,7 @@ class FixFwaBase : BasePlayerCommand() {
 					}
 				}
 				embed {
-					title = "${emojiMap["siren"]} Fix Your FWA Base ${emojiMap["siren"]}"
+					title = "${emojiMap["siren"]} Fix Your FWA Base for Player ${player.name} ~ ${player.id} ${emojiMap["siren"]}"
 					description = message
 					color = Color(0xFF0853)
 					if (addImage) image = "attachment://th$th.png"

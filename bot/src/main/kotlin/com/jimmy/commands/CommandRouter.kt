@@ -2,22 +2,30 @@ package com.jimmy.commands
 
 import com.jimmy.JimbotStorage
 import com.jimmy.annotations.CooldownType
+import com.jimmy.asSnowflake
 import com.jimmy.classes.*
+import dev.kord.common.Color
 import dev.kord.core.Kord
+import dev.kord.core.behavior.channel.createMessage
+import dev.kord.core.behavior.getChannelOfOrNull
 import dev.kord.core.behavior.interaction.respondEphemeral
 import dev.kord.core.behavior.interaction.response.respond
+import dev.kord.core.entity.channel.TextChannel
+import dev.kord.core.entity.interaction.GuildChatInputCommandInteraction
 import dev.kord.core.entity.interaction.SubCommand
 import dev.kord.core.event.interaction.ButtonInteractionCreateEvent
 import dev.kord.core.event.interaction.GuildChatInputCommandInteractionCreateEvent
 import dev.kord.core.event.interaction.ModalSubmitInteractionCreateEvent
 import dev.kord.core.event.message.ReactionAddEvent
 import dev.kord.core.on
+import dev.kord.rest.builder.message.embed
 import generated.ButtonIds
 import generated.GeneratedCommands
 import generated.ModalIds
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlin.system.measureTimeMillis
+import kotlin.time.Clock
 
 object CommandRouter {
     val modules: Map<String,CommandModule> = GeneratedCommands.bySlashName
@@ -176,6 +184,7 @@ object CommandRouter {
                         if (autoDeferEphemeral) context.deferredEphemeral?.respond { createErrorMessage(e) }
                         else context.deferredPublic?.respond { createErrorMessage(e) }
                     }else interaction.respondEphemeral { createErrorMessage(e) }
+	                relayError(context.event.interaction,e)
                 }catch (e: Exception){
                     currentCoroutineContext().ensureActive()
                     commandLogger.error("ERROR executing /{}{} for {}[{}]: {}", root, sub, user.username, user.id, e.message, e)
@@ -183,8 +192,10 @@ object CommandRouter {
                         if (autoDeferEphemeral) context.deferredEphemeral?.respond { createErrorMessage(e) }
                         else context.deferredPublic?.respond { createErrorMessage(e) }
                     }else interaction.respondEphemeral { createErrorMessage(e) }
+	                relayError(context.event.interaction, e)
                 }
             }
+
 
             commandLogger.info(
                 "FINISHED: {}[{}] /{}{} in {}ms",
@@ -216,4 +227,22 @@ object CommandRouter {
         }
 
     }
+
+	suspend fun relayError(interaction: GuildChatInputCommandInteraction, e: Exception){
+		channelsList["errors"]?.let { interaction.guild.getChannelOfOrNull<TextChannel>(it.asSnowflake()) }?.createMessage {
+			content = roleAliasMap["tLead"]?.mention
+			embed{
+				title = "ERROR"
+				description = e.stackTraceToString().substring(0,4096)
+				color = Color(0xFF0853)
+				e.message?.let{
+					field {
+						name = "Message"
+						value = it
+					}
+				}
+				timestamp = Clock.System.now()
+			}
+		}
+	}
 }
